@@ -13,3 +13,5 @@
 @media(max-width:650px){.gjk-project-chat-row [data-ws-rename-chat],.gjk-project-chat-row [data-ws-open-chat]{font-size:10px;padding:7px 9px}}
 
 .gjk-main-history-heading{margin-top:22px}.gjk-linked-history,.gjk-main-history-available{display:grid;gap:8px;margin:10px 0 18px}.gjk-main-history-available h4{margin:8px 0 2px;font-size:13px;color:var(--text,#eef1ff)}.gjk-linked-history .gjk-project-chat-row,.gjk-main-history-available .gjk-project-chat-row{min-width:0}.gjk-project-chat-row .gjk-file-copy{min-width:0}.gjk-project-chat-row .gjk-file-copy b{overflow-wrap:anywhere}
+
+.gjk-linked-history .gjk-project-chat-row{flex-wrap:wrap}.gjk-linked-history .gjk-project-chat-row .gjk-file-copy{flex:1 1 150px}
