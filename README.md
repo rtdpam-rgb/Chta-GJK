@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v1.2
+## Current build: v1.3
 
 The repository currently includes:
 - Responsive chat interface with desktop sidebar and mobile drawer.
@@ -15,6 +15,7 @@ The repository currently includes:
 - Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
 - Search across locally saved conversation titles and messages.
 - JSON backup export and restore/merge for local conversations.
+- Editable local profile preferences (display name, language and response style).
 
 ## Run locally
 
@@ -25,7 +26,7 @@ Open `index.html` in a modern browser, or serve the repository with any static w
 - The chat assistant is a local demo. Messages are not sent to an AI model.
 - History is stored in browser local storage on the current device. It is not an account-based cloud sync.
 - JSON backup files are user-managed; keep them private because they may contain conversation text.
-- Attachments, voice, connected apps, login and profile controls are currently interface previews, not production integrations.
+- Attachments, voice, connected apps and login are currently interface previews, not production integrations. Profile preferences are saved locally on this browser only.
 - No installable Android APK is available yet.
 
 ## Security direction
