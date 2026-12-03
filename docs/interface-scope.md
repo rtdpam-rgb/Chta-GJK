@@ -1,0 +1,30 @@
+# Chta GJK — Interface Scope and Build Status
+
+This project is an original AI chat product with familiar conversational UX patterns. It is **not a pixel-for-pixel copy** of ChatGPT, and it does not use OpenAI branding, assets, or proprietary source code. The goal is feature parity where practical, with Chta GJK's own visual identity.
+
+## Implemented in the current frontend prototype
+- Responsive desktop/mobile shell with slide-out mobile sidebar.
+- Chta GJK brand mark, welcome view, prompt suggestions and chat composer.
+- Sidebar sections, recent conversation examples and chat search.
+- Dark/light theme switch.
+- Attachment picker UI and browser file selection.
+- Assistant response action controls (copy/feedback/share visual affordances).
+- Settings modal with General, Appearance, Personalization, Data Controls, Connected Apps and About panels.
+- Profile modal and voice conversation visual preview.
+- Keyboard shortcut for chat search.
+
+## Still required for a complete product
+- Real AI model connection through a secure backend.
+- Persistent account system and chat history database.
+- Working rename, pin, archive, delete, share and saved-chat flows.
+- Actual image/document upload processing and library storage.
+- Real-time voice transcription and speech output.
+- Connected-app OAuth and permissions.
+- Full error, offline, loading, empty, login/signup and recovery screens.
+- Accessibility audit, device/browser testing and Android packaging.
+
+## Technical safety
+Never put model-provider API keys in browser JavaScript. All AI calls must pass through a secured server-side endpoint with authentication, rate limits and appropriate data handling.
+
+## Android deliverable
+A web UI prototype is not an APK. Android packaging, signing, installation tests and a release build are separate tasks after the interface and backend are complete. The intended goal is a free-to-install APK; AI service and hosting costs depend on the eventual provider and deployment.
