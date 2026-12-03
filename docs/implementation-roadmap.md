@@ -87,3 +87,11 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Updated the service-worker cache version and asset list.
 - Attachments remain local only and are not uploaded or sent to an AI model.
 - Validation performed: source-level review only. File picker, PDF rendering, mobile layout, popup/print flow, and offline cache update require browser/device testing.
+
+
+## Version 1.21 — chat folders
+- Added local folders with create, rename, delete, and per-folder chat counts.
+- Added sidebar folder filters and a context-menu action to move a conversation into a folder or remove it from one.
+- Deleting a folder leaves its conversations intact in All chats.
+- Folder data is included in JSON backups and imported chats retain their folder assignment when the folder exists or is restored from backup.
+- Validation performed: source-level review only; backup round-trip, folder operations, mobile sidebar behavior, and browser persistence require testing.

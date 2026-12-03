@@ -102,3 +102,16 @@ body.light .autosave-status{color:#16865e}
 .search-snippet{font-size:11px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
 .search-result small{font-size:10px;color:var(--accent)}
 .history-tag{flex:0 0 auto;border:1px solid var(--line);border-radius:5px;padding:2px 5px;font-size:9px;color:var(--accent);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Chta GJK v1.21 — folder navigation. */
+.folder-section { padding:13px 0 5px; border-top:1px solid var(--line); margin-top:9px; }
+.folder-section-head { display:flex; align-items:center; justify-content:space-between; padding:0 12px 5px; }
+.folder-section-head .section-label { margin:0; }
+.folder-list { display:grid; gap:2px; }
+.folder-row { display:flex; align-items:center; gap:2px; padding:0 7px 0 9px; }
+.folder-item { display:flex; align-items:center; gap:9px; flex:1; min-width:0; padding:8px 7px; border:0; border-radius:8px; background:transparent; color:var(--muted); text-align:left; font-size:11px; cursor:pointer; }
+.folder-item:hover,.folder-item.selected { background:var(--surface); color:var(--text); }
+.folder-item>span:first-child { color:var(--accent); font-size:13px; }
+.folder-item-name { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.folder-item small { color:var(--muted); font-size:9px; }
+.folder-more { border:0; border-radius:7px; padding:5px 7px; background:transparent; color:var(--muted); opacity:.65; cursor:pointer; }
+.folder-more:hover { background:var(--surface); opacity:1; }
