@@ -2,16 +2,16 @@
 
 **A premium, original AI chat experience.**
 
-> Phase 1 — UI/UX and graphic design only. Application code, backend services, and AI integration are intentionally out of scope until the design system is approved.
+> Current phase — frontend prototype and browser-local chat experience. A secure AI backend, accounts, and cloud sync are still future work.
 
 ## Project status
 
 - [x] GitHub repository setup
-- [ ] Phase 1: Logo and app branding — **initial concept prepared; awaiting approval**
+- [x] Frontend chat interface prototype
 - [ ] Phase 2: AI assistant and user avatars
 - [ ] Phase 3: Colour system
 - [ ] Phase 4: Main chat screen
-- [ ] Phase 5: Sidebar and chat history
+- [x] Sidebar and chat history UI\n- [x] Browser-local conversation saving and restore
 - [ ] Phase 6: Buttons and icons
 - [ ] Phase 7: Profile and settings
 - [ ] Phase 8: Motion and transitions
@@ -41,4 +41,4 @@ Desktop, tablet, and mobile layouts; light and dark themes; chat, history, attac
 
 ## Current scope boundary
 
-This repository currently contains design documentation and vector brand concepts only. No app implementation or backend code has been added.
+The repository contains a working static frontend prototype. Conversations are stored in the current browser using localStorage; they are not synced to a server or account. AI responses are still preview placeholders, and no backend or authentication service is connected.
