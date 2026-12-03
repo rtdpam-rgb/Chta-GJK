@@ -92,3 +92,24 @@ function renderWorkspaceTab(tab){
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>renderWorkspaceTab(b.dataset.tab)));
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');renderWorkspaceTab(b.dataset.panel==='apps'?'apps':b.dataset.panel)}));
 $('#historyFilter').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').focus();toast('Search your conversation history')});
+
+/* Attachment tray: visual file previews, kept local in this UI prototype. */
+const tray=$('#attachmentTray');
+$('#fileInput').addEventListener('change',e=>{
+ const files=[...e.target.files];if(!files.length)return;
+ tray.classList.remove('hidden');
+ files.forEach(file=>{
+  const chip=document.createElement('div');chip.className='attachment-chip';
+  const symbol=document.createElement('span');symbol.className='file-symbol';symbol.textContent=file.type.startsWith('image/')?'▧':'▤';
+  const name=document.createElement('span');name.className='file-name';name.textContent=file.name;name.title=file.name;
+  const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+file.name);remove.addEventListener('click',()=>{chip.remove();if(!tray.children.length)tray.classList.add('hidden')});
+  chip.append(symbol,name,remove);tray.append(chip);
+ });
+ toast(files.length+' attachment'+(files.length===1?'':'s')+' added to preview');
+ e.target.value='';
+});
+const themeToggle=$('#themeToggle');
+if(localStorage.getItem('cgjk-theme')==='light')document.body.classList.add('light');
+themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');localStorage.setItem('cgjk-theme',light?'light':'dark')});
+const themeSelectNow=$('#themeSelect');
+if(themeSelectNow)themeSelectNow.value=document.body.classList.contains('light')?'Light':'Dark';
