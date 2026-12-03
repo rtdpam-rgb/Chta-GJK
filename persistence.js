@@ -1,71 +1,187 @@
-/* Chta GJK v1.0 — local conversation autosave
-   Stores the current conversation in this browser only. No server sync. */
+/* Chta GJK v1.1 — multi-conversation local history.
+   Data stays in this browser; there is no account or server sync. */
 (() => {
   const messages = document.querySelector('#messages');
+  const welcome = document.querySelector('#welcome');
+  const historyList = document.querySelector('#historyList');
+  const pinnedList = document.querySelector('#pinnedList');
   const input = document.querySelector('#promptInput');
-  if (!messages || !input) return;
+  if (!messages || !historyList || !pinnedList || !input) return;
 
-  const KEY = 'chta-gjk-current-chat-v1';
+  const KEY = 'chta-gjk-conversations-v2';
+  const ACTIVE_KEY = 'chta-gjk-active-conversation-v2';
   const status = document.createElement('span');
   status.className = 'autosave-status';
-  status.textContent = '● Local save on';
-  status.title = 'Your current conversation is saved in this browser only.';
+  status.textContent = '● Local history on';
+  status.title = 'Chats are saved only in this browser.';
   document.querySelector('.composer-hint')?.prepend(status);
 
-  let timer;
-  let restoring = false;
-  function setStatus(label) { status.textContent = label; }
-  function snapshot() {
-    return [...messages.querySelectorAll('.message')].map(row => ({
-      role: row.classList.contains('user') ? 'user' : 'assistant',
-      text: row.querySelector('.bubble')?.textContent || ''
-    })).filter(item => item.text.trim());
-  }
-  function save() {
-    if (restoring) return;
-    clearTimeout(timer);
-    setStatus('● Saving…');
-    timer = setTimeout(() => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(snapshot()));
-        setStatus('● Saved locally');
-      } catch (error) {
-        setStatus('! Local save unavailable');
-      }
-    }, 250);
-  }
+  const makeId = () => 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const readMessages = () => [...messages.querySelectorAll('.message')].map(row => ({
+    role: row.classList.contains('user') ? 'user' : 'assistant',
+    text: row.querySelector('.bubble')?.textContent || ''
+  })).filter(m => m.text.trim()).slice(-150);
 
-  // Restore only plain text through the app's own safe message renderer.
+  let chats = [];
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || '[]');
-    if (Array.isArray(saved) && saved.length && typeof window.addMessage === 'function') {
-      restoring = true;
-      document.querySelector('#welcome')?.classList.add('hidden');
-      saved.slice(-100).forEach(item => {
-        if (item && (item.role === 'user' || item.role === 'assistant') && typeof item.text === 'string') {
-          window.addMessage(item.text.slice(0, 20000), item.role);
-        }
-      });
-      restoring = false;
-      setStatus('● Restored from this browser');
+    const stored = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (Array.isArray(stored)) chats = stored.filter(c => c && typeof c.id === 'string' && typeof c.title === 'string' && Array.isArray(c.messages));
+  } catch (_) {}
+  if (!chats.length) {
+    chats = [{id:makeId(),title:'A fresh start with Chta GJK',messages:[],pinned:false,archived:false,updated:Date.now()}];
+    ['Ideas for a weekend project','Explain quantum computing','A simple study plan'].forEach(title => chats.push({id:makeId(),title,messages:[],pinned:false,archived:false,updated:Date.now()-1000}));
+  }
+  let activeId = localStorage.getItem(ACTIVE_KEY);
+  if (!chats.some(c => c.id === activeId && !c.archived)) activeId = chats.find(c => !c.archived)?.id || null;
+  let restoring = false, saveTimer;
+
+  const current = () => chats.find(c => c.id === activeId);
+  function persist() {
+    clearTimeout(saveTimer);
+    status.textContent = '● Saving…';
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(chats));
+        if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+        status.textContent = '● All chats saved locally';
+      } catch (_) { status.textContent = '! Browser storage full'; }
+    }, 180);
+  }
+  function updateCurrent() {
+    const chat = current();
+    if (!chat || restoring) return;
+    chat.messages = readMessages();
+    const firstUser = chat.messages.find(m => m.role === 'user')?.text;
+    if (firstUser && (!chat.title || chat.title === 'New chat' || chat.title === 'A fresh start with Chta GJK')) {
+      chat.title = firstUser.length > 38 ? firstUser.slice(0, 38) + '…' : firstUser;
     }
-  } catch (error) {
+    chat.updated = Date.now();
+    persist();
+    renderLists();
+  }
+  function renderLists() {
+    historyList.innerHTML = '';
+    pinnedList.innerHTML = '';
+    const activeChats = chats.filter(c => !c.archived && !c.pinned).sort((a,b) => b.updated-a.updated);
+    const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => b.updated-a.updated);
+    function addItem(chat, target) {
+      const button = document.createElement('button');
+      button.className = 'history-item' + (chat.id === activeId ? ' selected' : '');
+      button.dataset.chatId = chat.id;
+      const label = document.createElement('span');
+      label.className = 'history-title';
+      label.textContent = chat.title || 'New chat';
+      const more = document.createElement('span');
+      more.className = 'item-more';
+      more.textContent = '···';
+      more.setAttribute('aria-hidden','true');
+      button.append(label, more);
+      target.append(button);
+    }
+    activeChats.forEach(c => addItem(c, historyList));
+    pinnedChats.forEach(c => addItem(c, pinnedList));
+    if (!pinnedChats.length) pinnedList.innerHTML = '<span class="empty-pinned">Your pinned chats appear here</span>';
+    if (!activeChats.length) historyList.innerHTML = '<span class="empty-pinned">No recent chats</span>';
+  }
+  function renderChat(chat) {
+    restoring = true;
+    messages.innerHTML = '';
+    if (!chat || !chat.messages.length) welcome?.classList.remove('hidden');
+    else {
+      welcome?.classList.add('hidden');
+      chat.messages.forEach(m => window.addMessage?.(m.text, m.role));
+    }
     restoring = false;
-    setStatus('! Could not restore local chat');
+    activeId = chat?.id || null;
+    if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+    renderLists();
+    status.textContent = '● Chat loaded locally';
+  }
+  function createChat() {
+    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()};
+    chats.unshift(chat);
+    renderChat(chat);
+    persist();
   }
 
-  const observer = new MutationObserver(save);
-  observer.observe(messages, {childList:true, subtree:true, characterData:true});
+  renderLists();
+  renderChat(current());
+  const observer = new MutationObserver(() => { if (!restoring) updateCurrent(); });
+  observer.observe(messages, {childList:true,subtree:true,characterData:true});
 
-  // Explicitly persist a cleared chat so refresh does not bring back old messages.
-  document.querySelector('#newChat')?.addEventListener('click', () => {
-    setTimeout(() => {
-      try { localStorage.setItem(KEY, '[]'); setStatus('● New chat ready'); }
-      catch (error) { setStatus('! Local save unavailable'); }
-    }, 0);
+  document.querySelector('#newChat')?.addEventListener('click', () => setTimeout(createChat, 0));
+  document.addEventListener('click', event => {
+    const item = event.target.closest('.history-item[data-chat-id]');
+    if (!item) return;
+    const chat = chats.find(c => c.id === item.dataset.chatId && !c.archived);
+    if (chat) renderChat(chat);
+  }, true);
+
+  document.addEventListener('click', event => {
+    const more = event.target.closest('.item-more');
+    if (!more) return;
+    const item = more.closest('.history-item[data-chat-id]');
+    if (!item) return;
+    event.preventDefault();
+    event.stopPropagation();
+    activeId = item.dataset.chatId;
+    renderLists();
+    document.querySelector('#contextMenu')?.classList.remove('hidden');
+  }, true);
+
+  document.querySelector('#contextMenu')?.addEventListener('click', event => {
+    const actionButton = event.target.closest('[data-action]');
+    if (!actionButton) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const chat = current();
+    if (!chat) return;
+    const action = actionButton.dataset.action;
+    document.querySelector('#contextMenu').classList.add('hidden');
+    if (action === 'rename') {
+      const title = prompt('Rename conversation', chat.title);
+      if (title?.trim()) { chat.title = title.trim().slice(0, 80); chat.updated=Date.now(); persist(); renderLists(); }
+    } else if (action === 'pin') {
+      chat.pinned = !chat.pinned;
+      persist(); renderLists();
+      status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
+    } else if (action === 'archive') {
+      chat.archived = true;
+      persist();
+      const next = chats.find(c => !c.archived);
+      if (next) renderChat(next); else createChat();
+    } else if (action === 'delete') {
+      const confirmModal = document.querySelector('#confirmModal');
+      document.querySelector('#confirmTitle').textContent = 'Delete conversation?';
+      document.querySelector('#confirmText').textContent = 'This permanently removes this chat from this browser.';
+      confirmModal?.classList.remove('hidden');
+      const ok = document.querySelector('#confirmOk');
+      const cancel = document.querySelector('#confirmCancel');
+      const finish = () => { confirmModal?.classList.add('hidden'); ok?.removeEventListener('click', yes); cancel?.removeEventListener('click', no); };
+      const yes = () => {
+        chats = chats.filter(c => c.id !== chat.id);
+        finish(); persist();
+        const next = chats.find(c => !c.archived);
+        if (next) renderChat(next); else createChat();
+      };
+      const no = finish;
+      ok?.addEventListener('click', yes);
+      cancel?.addEventListener('click', no);
+    }
+  }, true);
+
+  document.querySelector('#searchInput')?.addEventListener('input', event => {
+    const q = event.target.value.toLowerCase();
+    historyList.querySelectorAll('.history-item').forEach(item => {
+      const chat = chats.find(c => c.id === item.dataset.chatId);
+      const haystack = chat ? chat.title + ' ' + chat.messages.map(m => m.text).join(' ') : '';
+      item.style.display = haystack.toLowerCase().includes(q) ? '' : 'none';
+    });
   });
-
   window.addEventListener('beforeunload', () => {
-    try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch (error) {}
+    const chat = current();
+    if (chat) chat.messages = readMessages();
+    try { localStorage.setItem(KEY, JSON.stringify(chats)); } catch (_) {}
   });
+  persist();
 })();
