@@ -1,0 +1,63 @@
+/* Chta GJK v1.7 — interface polish, accessibility and responsive refinements */
+:root{scroll-behavior:smooth}
+::selection{background:#8872ff55;color:var(--text)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+button:focus:not(:focus-visible){outline:none}
+button,.suggestion,.history-item,.side-link,.model-pill{ -webkit-tap-highlight-color:transparent }
+.sidebar,.chat-area,.settings-content,.search-results{scrollbar-width:thin;scrollbar-color:#65709a44 transparent}
+.sidebar::-webkit-scrollbar,.chat-area::-webkit-scrollbar,.settings-content::-webkit-scrollbar,.search-results::-webkit-scrollbar{width:7px}
+.sidebar::-webkit-scrollbar-thumb,.chat-area::-webkit-scrollbar-thumb,.settings-content::-webkit-scrollbar-thumb,.search-results::-webkit-scrollbar-thumb{background:#65709a44;border-radius:20px}
+.topbar{position:sticky;top:0;z-index:4;background:rgba(9,13,29,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+body.light .topbar{background:rgba(247,248,255,.88)}
+.suggestion,.composer,.model-pill,.icon-btn,.send-btn,.profile-row,.search-result,.modal,.context-menu{transition:border-color .2s ease,background .2s ease,box-shadow .2s ease,transform .2s ease}
+.suggestion:focus-visible,.send-btn:focus-visible,.new-chat:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.suggestion:hover{box-shadow:0 12px 32px #02040b45}
+.send-btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.send-btn:active{transform:translateY(0) scale(.96)}
+.message{animation:gjk-message-in .22s ease both}
+@keyframes gjk-message-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.welcome{animation:gjk-welcome-in .45s ease both}
+@keyframes gjk-welcome-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.composer{box-shadow:0 14px 48px #02040b66,0 1px 0 #ffffff08 inset}
+.composer:focus-within{box-shadow:0 0 0 3px #8872ff19,0 16px 50px #02040b70}
+.composer-hint{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.composer-count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.history-item{min-width:0}
+.history-item:focus-visible,.side-link:focus-visible,.icon-btn:focus-visible{outline-offset:-2px}
+.modal,.search-modal{max-height:min(88dvh,760px);overflow:auto;overscroll-behavior:contain}
+.confirm-modal{z-index:40}
+.toast{z-index:50}
+@media(max-width:760px){
+ .topbar{height:60px;padding:0 13px;gap:7px}
+ .topbar .model-pill{max-width:145px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:7px 9px;font-size:11px}
+ .topbar .icon-btn{width:34px;height:34px}
+ .chat-area{padding:30px 18px 18px}
+ .composer-wrap{padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+ .suggestions{gap:9px;margin-top:27px}
+ .suggestion{padding:13px;min-height:96px}
+ .welcome h1{letter-spacing:-1.7px}
+ .disclaimer{line-height:1.5}
+}
+@media(max-width:480px){
+ .topbar{gap:4px}
+ .topbar .model-pill{max-width:118px}
+ .topbar #exportChat,.topbar #shareTop{display:none}
+ .chat-area{padding:24px 13px 14px}
+ .hero-mark{width:58px;height:58px;margin-bottom:17px}
+ .eyebrow{font-size:9px;letter-spacing:1.8px}
+ .welcome h1{font-size:clamp(30px,9vw,40px);margin:13px 0 10px}
+ .welcome>p{font-size:12px;line-height:1.6;max-width:290px;margin:0 auto}
+ .suggestions{grid-template-columns:1fr;max-width:360px;margin-top:22px}
+ .suggestion{min-height:76px;padding:12px 13px 12px 52px}
+ .suggestion .s-icon{position:absolute;left:13px;top:15px;margin:0}
+ .suggestion b{padding-top:3px}
+ .composer{border-radius:16px;padding:8px}
+ .composer textarea{font-size:13px}
+ .composer-hint{font-size:9px;gap:6px}
+ .disclaimer{font-size:9px}
+ .disclaimer span{display:block;margin:3px 0 0}
+}
+@media(prefers-reduced-motion:reduce){
+ :root{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
