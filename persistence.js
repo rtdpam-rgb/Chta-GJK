@@ -308,7 +308,8 @@
     },
     exportData() {
       updateCurrent();
-      return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats)),folders:JSON.parse(JSON.stringify(folders))};
+      let savedMessages=[]; try { const raw=JSON.parse(localStorage.getItem('chta-gjk-message-bookmarks-v1')||'[]'); if(Array.isArray(raw))savedMessages=raw.filter(x=>x&&typeof x.id==='string'&&typeof x.text==='string').slice(0,500); } catch (_) {}
+      return {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats)),folders:JSON.parse(JSON.stringify(folders)),savedMessages};
     },
     search(query) {
       const q = String(query || '').trim().toLowerCase();
@@ -388,6 +389,12 @@
         known.add(raw.id);
         added++;
       });
+      if(Array.isArray(payload.savedMessages)){
+        let existing=[]; try{const raw=JSON.parse(localStorage.getItem('chta-gjk-message-bookmarks-v1')||'[]');if(Array.isArray(raw))existing=raw;}catch(_){}
+        const seen=new Set(existing.map(x=>x&&x.id).filter(Boolean));
+        payload.savedMessages.slice(0,500).forEach(raw=>{if(!raw||typeof raw.id!=='string'||typeof raw.text!=='string'||seen.has(raw.id))return;existing.push({id:raw.id.slice(0,100),text:raw.text.slice(0,20000),role:raw.role==='user'?'user':'assistant',title:typeof raw.title==='string'?raw.title.slice(0,90):raw.text.slice(0,90),savedAt:Number.isFinite(raw.savedAt)?raw.savedAt:Date.now()});seen.add(raw.id);});
+        try{localStorage.setItem('chta-gjk-message-bookmarks-v1',JSON.stringify(existing.slice(-500)));}catch(_){}
+      }
       renderLists();
       persist();
       return added;
