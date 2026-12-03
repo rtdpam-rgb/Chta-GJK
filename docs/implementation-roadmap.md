@@ -1,6 +1,6 @@
 # Chta GJK — Delivery Roadmap
 
-## What has been started (v1.0)
+## What has been started (v1.1)
 
 The repository now contains a responsive, interactive frontend prototype with:
 - Original Chta GJK chat-inspired brand mark based on the user-provided logo direction.
@@ -11,7 +11,8 @@ The repository now contains a responsive, interactive frontend prototype with:
 - Responsive layout rules for phone and desktop widths.
 - Markdown table rendering and local image preview gallery.
 - Slash-command picker and keyboard shortcuts for common navigation actions.
-- Browser-local autosave and restore for the current conversation.
+- Browser-local multi-chat history: create, switch, rename, pin, archive, delete and restore.
+- Search across locally saved chat titles and message text.
 
 ## Important prototype limits
 
