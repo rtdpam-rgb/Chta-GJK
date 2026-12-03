@@ -144,3 +144,19 @@ const previousRichAdd=addMessage;
 addMessage=function(text,who){const before=messages.children.length;previousRichAdd(text,who);const bubble=messages.children[before]?.querySelector('.bubble');if(bubble)bubble.innerHTML=who==='assistant'?renderRichText(text):escapeMarkup(text).replace(/\n/g,'<br>');};
 messages.addEventListener('click',e=>{const button=e.target.closest('.copy-code');if(!button)return;const code=button.closest('.code-card')?.querySelector('code')?.textContent||'';navigator.clipboard?.writeText(code);button.textContent='Copied';setTimeout(()=>button.textContent='Copy code',1500);});
 const countEl=$('#composerCount');function updateComposerCount(){if(countEl)countEl.textContent=input.value.length?input.value.length+' chars':'';}input.addEventListener('input',updateComposerCount);updateComposerCount();
+
+/* Keyboard quality-of-life shortcuts */
+document.addEventListener('keydown',event=>{
+ const target=event.target;
+ const typing=target instanceof HTMLElement && (target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(target.tagName));
+ if((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==='o'){
+  event.preventDefault();$('#newChat').click();return;
+ }
+ if(event.key==='/'&&!typing&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
+  event.preventDefault();input.focus();
+ }
+ if(event.key==='Escape'){
+  $('#attachMenu')?.classList.add('hidden');
+  $('#contextMenu')?.classList.add('hidden');
+ }
+});
