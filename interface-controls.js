@@ -24,6 +24,18 @@
     const toggle = $('#themeToggle'); if (toggle) { toggle.title = 'Theme: '+value; toggle.setAttribute('aria-label','Theme: '+value+' (click to change)'); }
   }
   applyTheme(theme());
+  function applyAccent(value) {
+    const palettes = {
+      'Violet / Cyan': ['#8872ff','#35d8e8'],
+      'Blue': ['#4d8dff','#58c8ff'],
+      'Emerald': ['#20b889','#64dfb2']
+    };
+    const [accent,cyan] = palettes[value] || palettes['Violet / Cyan'];
+    document.documentElement.style.setProperty('--accent',accent);
+    document.documentElement.style.setProperty('--cyan',cyan);
+    document.documentElement.dataset.accent = value.toLowerCase().replace(/[^a-z]+/g,'-');
+  }
+  applyAccent(prefs.accent);
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if(theme()==='System') applyTheme('System'); });
 
   // Theme button cycles predictably and uses the same persisted setting as Settings.
@@ -124,7 +136,8 @@
     ['gjkLanguage','gjkStyle','gjkAccent','gjkEnter'].forEach(id=>$('#'+id,settings)?.addEventListener('change',e=>{
       const key={gjkLanguage:'language',gjkStyle:'style',gjkAccent:'accent',gjkEnter:'enterToSend'}[id];
       prefs[key]=id==='gjkEnter'?e.target.value==='on':e.target.value;
-      try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));toast('Preference saved on this device');}catch(_){toast('Could not save this preference');}
+      if(id==='gjkAccent') applyAccent(prefs.accent);
+      try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));toast(id==='gjkAccent'?'Accent colour applied and saved':'Preference saved on this device');}catch(_){toast('Could not save this preference');}
     }));
     $('#gjkBackup',settings)?.addEventListener('click',()=>$('#exportChats')?.click());
     $('#gjkRestore',settings)?.addEventListener('click',()=>$('#importChats')?.click());
