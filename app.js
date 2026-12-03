@@ -70,3 +70,25 @@ $('#sendBtn').removeEventListener('click', oldSend);
 $('#sendBtn').addEventListener('click', send);
 $('#newChat').removeEventListener('click', newChat);
 $('#newChat').addEventListener('click', newChat);
+
+/* Rich visual panels for the workspace destinations. */
+tabContent.explore=['Explore assistants','Discover purpose-built AI helpers for different kinds of work.'];
+tabContent.library=['Library','A home for files, images and saved material you choose to keep.'];
+function renderWorkspaceTab(tab){
+ const d=tabContent[tab]||tabContent.general;const c=$('#settingsContent');
+ selectTab(tab);
+ if(['projects','gpts','saved','explore','library'].includes(tab)){
+  const cards={
+   projects:[['▱','Create a project','Group related chats, files and instructions.'],['✦','Project workspace','A focused space for a bigger goal.']],
+   gpts:[['✧','Writing partner','Draft, rewrite and refine ideas.'],['⌘','Study companion','Break down topics and practice concepts.']],
+   saved:[['☆','Saved answers','Keep useful responses close at hand.'],['▤','Saved files','Find documents you have added to your library.']],
+   explore:[['✎','Writing','Create polished text and brainstorm ideas.'],['◈','Learning','Understand difficult topics step by step.'],['⌘','Coding','Plan and review software projects.'],['▤','Research','Organize information and compare options.']],
+   library:[['▧','Files','Uploaded documents and images will appear here.'],['☆','Saved items','Your saved content will be collected here.']]
+  };
+  c.innerHTML='<h3>'+d[0]+'</h3><p>'+d[1]+'</p><div class="panel-grid">'+cards[tab].map(x=>'<button class="panel-card"><span class="panel-icon">'+x[0]+'</span><strong>'+x[1]+'</strong><small>'+x[2]+'</small></button>').join('')+'</div><div class="empty-panel"><b>Preview workspace</b>These are visual interface previews. Live AI tools, file storage and syncing will be connected in a later development phase.</div>';
+  c.querySelectorAll('.panel-card').forEach(card=>card.addEventListener('click',()=>toast(card.querySelector('strong').textContent+' · preview')));
+ }
+}
+document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>renderWorkspaceTab(b.dataset.tab)));
+document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');renderWorkspaceTab(b.dataset.panel==='apps'?'apps':b.dataset.panel)}));
+$('#historyFilter').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').focus();toast('Search your conversation history')});
