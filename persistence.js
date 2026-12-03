@@ -5,6 +5,7 @@
   const welcome = document.querySelector('#welcome');
   const historyList = document.querySelector('#historyList');
   const pinnedList = document.querySelector('#pinnedList');
+  const favoriteList = document.querySelector('#favoriteList');
   const input = document.querySelector('#promptInput');
   if (!messages || !historyList || !pinnedList || !input) return;
 
@@ -81,9 +82,10 @@
     const olderList = document.querySelector('#olderList');
     const previous7Head = document.querySelector('#previous7Head');
     const olderHead = document.querySelector('#olderHead');
-    [historyList, previous7List, olderList, pinnedList].forEach(list => { if (list) list.innerHTML = ''; });
+    [historyList, previous7List, olderList, pinnedList, favoriteList].forEach(list => { if (list) list.innerHTML = ''; });
     renderFolders();
     const activeChats = chats.filter(c => !c.archived && !c.pinned && (!activeFolderId || c.folderId===activeFolderId)).sort((a,b) => (b.updated||0)-(a.updated||0));
+    const favoriteChats = chats.filter(c => !c.archived && c.favorite && (!activeFolderId || c.folderId===activeFolderId)).sort((a,b)=>(b.updated||0)-(a.updated||0));
     const pinnedChats = chats.filter(c => !c.archived && c.pinned && (!activeFolderId || c.folderId===activeFolderId)).sort((a,b) => (b.updated||0)-(a.updated||0));
     function addItem(chat, target) {
       if (!target) return;
@@ -117,6 +119,8 @@
       addItem(chat, target);
     });
     pinnedChats.forEach(chat => addItem(chat, pinnedList));
+    favoriteChats.forEach(chat => addItem(chat, favoriteList));
+    if(favoriteList&&!favoriteChats.length)favoriteList.innerHTML='<span class="empty-pinned">Favorite chats appear here</span>';
     if (previous7Head) previous7Head.classList.toggle('hidden', !previous7List?.children.length);
     if (olderHead) olderHead.classList.toggle('hidden', !olderList?.children.length);
     if (!pinnedChats.length) pinnedList.innerHTML = '<span class="empty-pinned">Your pinned chats appear here</span>';
@@ -197,6 +201,8 @@
       chat.pinned = !chat.pinned;
       persist(); renderLists();
       status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
+    } else if (action === 'favorite') {
+      chat.favorite=!chat.favorite;chat.updated=Date.now();persist();renderLists();status.textContent=chat.favorite?'★ Added to favorites':'☆ Removed from favorites';
     } else if (action === 'folder') {
       const currentFolder=folders.find(f=>f.id===chat.folderId)?.name||'';
       const value=prompt('Move chat to a folder. Enter a folder name, or leave blank to remove it.',currentFolder);
@@ -251,7 +257,7 @@
   window.ChtaGJKHistory = {
     listChats() {
       updateCurrent();
-      return chats.filter(chat => !chat.archived).map(chat => ({id:chat.id,title:chat.title||'New chat',updated:chat.updated||0,messageCount:Array.isArray(chat.messages)?chat.messages.length:0,projectId:typeof chat.projectId==='string'?chat.projectId:'',projectChatId:typeof chat.projectChatId==='string'?chat.projectChatId:''}));
+      return chats.filter(chat => !chat.archived).map(chat => ({id:chat.id,title:chat.title||'New chat',updated:chat.updated||0,messageCount:Array.isArray(chat.messages)?chat.messages.length:0,pinned:!!chat.pinned,favorite:!!chat.favorite,tag:chat.tag||'',folderId:chat.folderId||'',archived:false,projectId:typeof chat.projectId==='string'?chat.projectId:'',projectChatId:typeof chat.projectChatId==='string'?chat.projectChatId:''}));
     },
     getProjectSyncData(chatId) {
       updateCurrent();
@@ -315,7 +321,7 @@
         const matched = message?.text || (chat.tag?.toLowerCase().includes(q) ? 'Tag: ' + chat.tag : title);
         const index = matched.toLowerCase().indexOf(q);
         const snippet = matched.length > 120 ? '…' + matched.slice(Math.max(0,index-45),Math.min(matched.length,index+75)) + '…' : matched;
-        return {id:chat.id,title,tag:chat.tag || '',folderId:chat.folderId||'',snippet,updated:chat.updated || 0,pinned:!!chat.pinned,archived:!!chat.archived};
+        return {id:chat.id,title,tag:chat.tag || '',folderId:chat.folderId||'',snippet,updated:chat.updated || 0,pinned:!!chat.pinned,favorite:!!chat.favorite,archived:!!chat.archived};
       }).filter(Boolean).sort((a,b)=>b.updated-a.updated);
     },
     selectChat(id) {
@@ -328,6 +334,8 @@
       renderChat(chat);
       return true;
     },
+    listFavorites(){return chats.filter(c=>!c.archived&&c.favorite).sort((a,b)=>(b.updated||0)-(a.updated||0)).map(c=>({id:c.id,title:c.title||'New chat',updated:c.updated||0}));},
+    toggleFavorite(chatId){const chat=chats.find(c=>c.id===chatId&&!c.archived);if(!chat)return false;chat.favorite=!chat.favorite;chat.updated=Date.now();persist();renderLists();return chat.favorite;},
     listFolders(){return folders.map(f=>({id:f.id,name:f.name,count:chats.filter(c=>!c.archived&&c.folderId===f.id).length}));},
     createFolder(name){const clean=String(name||'').trim().slice(0,32);if(!clean)return false;let folder=folders.find(f=>f.name.toLowerCase()===clean.toLowerCase());if(!folder){folder={id:makeId(),name:clean};folders.push(folder);}persist();renderLists();return folder.id;},
     moveToFolder(chatId,folderId){const chat=chats.find(c=>c.id===chatId&&!c.archived);if(!chat)return false;if(folderId&&!folders.some(f=>f.id===folderId))return false;chat.folderId=folderId||'';chat.updated=Date.now();persist();renderLists();return true;},
@@ -369,6 +377,7 @@
           title:(typeof raw.title === 'string' ? raw.title : 'Imported chat').slice(0,80),
           messages:safeMessages,
           pinned:raw.pinned === true,
+          favorite:raw.favorite === true,
           archived:raw.archived === true,
           tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
           projectId:typeof raw.projectId === 'string' ? raw.projectId.slice(0,100) : '',

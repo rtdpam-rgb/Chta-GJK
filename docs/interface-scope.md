@@ -77,3 +77,10 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Create, rename, delete folders; move chats from the chat context menu.
 - Deleting a folder never deletes its conversations.
 - Folder metadata is stored locally and included in JSON backups.
+
+
+## Version 1.22 additions
+- Favorite conversation state and sidebar list.
+- Search filters for All, Favorites, Pinned, and Archived.
+- Search result snippets, status metadata, and restore action for archived chats.
+- Ctrl/Cmd+F opens chat search.
