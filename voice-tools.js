@@ -121,6 +121,7 @@
   stopButton.addEventListener('click', stopAll);
 
   $('#voiceInsertTranscript')?.addEventListener('click', () => {
+    stopRecognition();
     const words = [finalTranscript, interimTranscript].filter(Boolean).join(' ').trim();
     if (!words) {
       showStatus('There is no transcript to insert yet.', 'error');
