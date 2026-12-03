@@ -1,7 +1,19 @@
-/* Attachment previews and drag/drop affordance */
-.gjk-file-chip{display:inline-flex;align-items:center;gap:9px;max-width:min(260px,70vw);padding:7px 9px}
-.gjk-file-thumb{width:38px;height:38px;flex:0 0 38px;border-radius:8px;object-fit:cover}
-.gjk-file-details{display:grid;min-width:0;gap:3px}.gjk-file-details .file-name{max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gjk-file-details small{font-size:10px;color:var(--muted)}
-.composer.gjk-drag-active{outline:2px dashed var(--cyan);outline-offset:5px;background:rgba(69,215,206,.06)}
-#attachmentTray{display:flex;flex-wrap:wrap;gap:7px;max-height:125px;overflow:auto}
+/* Chta GJK v1.20 — file preview and attachment management. */
+#attachmentTray { align-items:center; }
+.gjk-attachment-summary { color:var(--muted); font-size:10px; padding:3px 5px; }
+.gjk-clear-files { border:0; background:transparent; color:var(--muted); font-size:10px; text-decoration:underline; padding:4px 6px; }
+.gjk-file-open { display:block; max-width:175px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0; border:0; background:transparent; color:var(--text); font:inherit; font-size:11px; text-align:left; cursor:pointer; }
+.gjk-file-open:hover { color:var(--accent); text-decoration:underline; }
+.gjk-file-chip .file-symbol { display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; border-radius:8px; background:var(--panel2); color:var(--muted); font-size:9px; font-weight:800; }
+.gjk-file-preview { position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:18px; background:rgba(5,8,18,.72); backdrop-filter:blur(7px); }
+.gjk-file-preview.hidden { display:none; }
+.gjk-file-preview-card { width:min(760px,100%); max-height:min(88vh,900px); display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--line); border-radius:18px; background:var(--panel); box-shadow:0 24px 90px rgba(0,0,0,.35); }
+.gjk-file-preview-card header,.gjk-file-preview-card footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); color:var(--text); }
+.gjk-file-preview-card header strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+.gjk-file-preview-card header button,.gjk-file-preview-card footer button { border:1px solid var(--line); border-radius:9px; padding:7px 11px; background:var(--panel2); color:var(--text); }
+.gjk-file-preview-content { min-height:180px; overflow:auto; display:grid; place-items:center; padding:14px; }
+.gjk-file-preview-content img { display:block; max-width:100%; max-height:65vh; object-fit:contain; }
+.gjk-file-preview-content iframe { width:100%; height:65vh; min-height:360px; border:0; background:white; }
+.gjk-preview-file-info { padding:35px 20px; color:var(--muted); text-align:center; font-size:13px; }
+.gjk-file-preview-card footer { border-top:1px solid var(--line); border-bottom:0; color:var(--muted); font-size:11px; }
+@media(max-width:520px) { .gjk-file-preview { padding:8px; } .gjk-file-preview-card { max-height:94vh; } .gjk-file-preview-content iframe { height:70vh; min-height:280px; } }
