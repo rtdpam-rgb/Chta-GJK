@@ -78,3 +78,12 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Added accessible live status semantics and disabled the send button while the local preview is pending.
 - Updated service-worker cache version and precache list.
 - Validation performed: source-level review only; browser interaction and screen-reader testing remain pending.
+
+
+## Version 1.20 — file previews and PDF export
+- Improved local attachment selection with an eight-file cap, 20 MB per-file cap, 40 MB aggregate cap, and duplicate detection.
+- Added a remove-all action, file type labels, image preview, PDF preview where the browser supports it, and generic metadata preview for other document types.
+- Added printable conversation export; users can select Save as PDF in the browser's print dialog.
+- Updated the service-worker cache version and asset list.
+- Attachments remain local only and are not uploaded or sent to an AI model.
+- Validation performed: source-level review only. File picker, PDF rendering, mobile layout, popup/print flow, and offline cache update require browser/device testing.

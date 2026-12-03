@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v1.19
+## Current build: v1.20
 
 The repository currently includes:
 - Responsive chat interface with desktop sidebar and mobile drawer.
@@ -30,6 +30,8 @@ The repository currently includes:
 - Installable Progressive Web App (PWA) support with a web app manifest, browser install prompt, and cached offline app shell. Offline mode supports the cached interface and locally stored data; AI requests and online services are not available offline.
 - Browser-native voice tools: speech-to-text draft capture, transcript review before insertion, language selection, and text-to-speech playback of the typed draft where supported. Microphone permission is requested only after the user starts recording.
 - Message actions for copying, sharing, editing into the composer, and local feedback; loading animation while the local demo response is prepared. Regeneration is clearly marked as unavailable until the AI backend exists.
+- Improved local attachment manager with per-file and total-size limits, duplicate detection, remove-all control, image/PDF previews, and clearer file metadata.
+- Printable conversation export: use the PDF control to open a print-ready conversation and choose Save as PDF in the browser print dialog.
 
 ## Run locally
 
@@ -40,7 +42,7 @@ Open `index.html` in a modern browser, or serve the repository with any static w
 - The chat assistant is a local demo. Messages are not sent to an AI model.
 - History is stored in browser local storage on the current device. It is not an account-based cloud sync.
 - JSON backup files are user-managed; keep them private because they may contain conversation text.
-- Attachments, voice, connected apps and login are currently interface previews, not production integrations. Profile preferences are saved locally on this browser only.
+- Attachments are local previews only; they are not uploaded or included in an AI request. Voice uses browser-provided capabilities. Connected apps and login are not production integrations. Profile preferences are saved locally on this browser only.
 - No installable Android APK is available yet.
 
 ## Security direction
