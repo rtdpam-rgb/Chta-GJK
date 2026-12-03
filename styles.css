@@ -60,3 +60,9 @@ body.light .image-preview-modal{background:#111629f2}
 .autosave-status{display:inline-flex;align-items:center;gap:5px;margin-right:auto;color:#73d7b2;font-size:10px;white-space:nowrap}
 body.light .autosave-status{color:#16865e}
 @media(max-width:560px){.autosave-status{font-size:9px}.composer-hint{gap:7px}}
+
+/* v1.1 — multi-chat history list */
+.history-item{display:flex;align-items:center;gap:8px;text-align:left}
+.history-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.history-item .item-more{flex:0 0 auto;opacity:.55;padding:0 3px}
+.history-item:hover .item-more,.history-item.selected .item-more{opacity:1}
