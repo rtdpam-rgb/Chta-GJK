@@ -109,7 +109,12 @@
   const observer = new MutationObserver(() => { if (!restoring && !creatingNew) updateCurrent(); });
   observer.observe(messages, {childList:true,subtree:true,characterData:true});
 
-  document.addEventListener('click', event => {\n    if (!event.target.closest('#newChat')) return;\n    updateCurrent();\n    creatingNew = true;\n    setTimeout(() => { creatingNew = false; createChat(); }, 0);\n  }, true);
+  document.addEventListener('click', event => {
+    if (!event.target.closest('#newChat')) return;
+    updateCurrent();
+    creatingNew = true;
+    setTimeout(() => { creatingNew = false; createChat(); }, 0);
+  }, true);
   document.addEventListener('click', event => {
     const item = event.target.closest('.history-item[data-chat-id]');
     if (!item) return;
