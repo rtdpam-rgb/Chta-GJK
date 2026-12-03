@@ -115,3 +115,11 @@ body.light .autosave-status{color:#16865e}
 .folder-item small { color:var(--muted); font-size:9px; }
 .folder-more { border:0; border-radius:7px; padding:5px 7px; background:transparent; color:var(--muted); opacity:.65; cursor:pointer; }
 .folder-more:hover { background:var(--surface); opacity:1; }
+/* Chta GJK v1.22 — search filters and favorites. */
+.search-filters{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 12px}
+.search-filters button{border:1px solid var(--line);border-radius:999px;padding:6px 11px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer}
+.search-filters button:hover,.search-filters button.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--text)}
+#favoriteList{padding-bottom:5px}
+.search-result-row{display:flex;align-items:center;gap:8px}
+.search-result-row .search-result{flex:1;min-width:0}
+.search-result-row .search-result strong,.search-result-row .search-snippet{overflow-wrap:anywhere}
