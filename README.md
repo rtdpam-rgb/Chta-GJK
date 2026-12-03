@@ -1,44 +1,38 @@
 # Chta GJK
 
-**A premium, original AI chat experience.**
+**An original, chat-focused AI interface prototype.**
 
-> Phase 1 — UI/UX and graphic design only. Application code, backend services, and AI integration are intentionally out of scope until the design system is approved.
+Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Project status
+## Current build: v1.2
 
-- [x] GitHub repository setup
-- [ ] Phase 1: Logo and app branding — **initial concept prepared; awaiting approval**
-- [ ] Phase 2: AI assistant and user avatars
-- [ ] Phase 3: Colour system
-- [ ] Phase 4: Main chat screen
-- [ ] Phase 5: Sidebar and chat history
-- [ ] Phase 6: Buttons and icons
-- [ ] Phase 7: Profile and settings
-- [ ] Phase 8: Motion and transitions
-- [ ] Phase 9: Responsive review and UI testing
+The repository currently includes:
+- Responsive chat interface with desktop sidebar and mobile drawer.
+- Dark/light theme and keyboard shortcuts.
+- Message composer, local demo responses, Markdown formatting and code-copy controls.
+- Local image preview gallery (preview only; files are not uploaded to a server).
+- Slash commands for common interface actions.
+- Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
+- Search across locally saved conversation titles and messages.
+- JSON backup export and restore/merge for local conversations.
 
-## Brand concept — first proposal
+## Run locally
 
-- **Personality:** thoughtful, capable, calm, premium.
-- **Visual motif:** an abstract four-point conversation spark — a meeting of intelligence and dialogue.
-- **Primary palette:** midnight ink, electric violet, and a cool cyan highlight.
-- **Typography direction:** modern geometric sans-serif for headings, highly legible sans-serif for interface text.
-- **Design principle:** familiar chat usability with original Chta GJK identity; no copied ChatGPT logo or proprietary artwork.
+Open `index.html` in a modern browser, or serve the repository with any static web server. No build step is required for the current frontend prototype.
 
-## Design files
+## Important limitations
 
-- `assets/logo.svg` — proposed primary wordmark.
-- `assets/app-icon.svg` — proposed app icon.
-- `docs/brand-direction.md` — palette, typography, and usage notes.
+- The chat assistant is a local demo. Messages are not sent to an AI model.
+- History is stored in browser local storage on the current device. It is not an account-based cloud sync.
+- JSON backup files are user-managed; keep them private because they may contain conversation text.
+- Attachments, voice, connected apps, login and profile controls are currently interface previews, not production integrations.
+- No installable Android APK is available yet.
 
-## Approval workflow
+## Security direction
 
-Each design phase is presented for review. Work on the next phase starts only after approval. These files are proposals, not final approved brand assets.
+Do not place AI provider API keys or other secrets in frontend JavaScript. A future AI integration must use a secured backend with authentication, rate limits, input validation and appropriate privacy controls.
 
-## Planned experience
+## Project documentation
 
-Desktop, tablet, and mobile layouts; light and dark themes; chat, history, attachment, voice, profile, settings, and connected-app surfaces.
-
-## Current scope boundary
-
-This repository currently contains design documentation and vector brand concepts only. No app implementation or backend code has been added.
+- `docs/interface-scope.md` — implemented UI and remaining product scope.
+- `docs/implementation-roadmap.md` — delivery plan and current build status.
