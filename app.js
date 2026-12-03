@@ -16,7 +16,7 @@ $('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#
 $('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').focus()});
 $('#searchInput').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.history-item').forEach(item=>item.style.display=item.textContent.toLowerCase().includes(q)?'block':'none')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').focus()}});
-function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);messages.append(row);if(who==='assistant'){const actions=document.createElement('div');actions.className='message-actions';actions.innerHTML='<button title="Copy">Copy</button><button title="Helpful">♡</button><button title="Not helpful">♧</button><button title="Regenerate">↻</button><button title="Share">Share</button>';actions.querySelector('button').addEventListener('click',()=>{navigator.clipboard?.writeText(text);toast('Copied to clipboard')});messages.append(actions)}$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'})}
+function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'})}
 function send(){const text=input.value.trim();if(!text)return;welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';setTimeout(()=>addMessage('This is a local interface preview. Connect a secure AI backend to enable real Chta GJK responses. Your message is currently displayed in this browser only.', 'assistant'),450)}
 $('#sendBtn').addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
 document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.focus()}));
@@ -149,3 +149,47 @@ const previousRichAdd=addMessage;
 addMessage=function(text,who){const before=messages.children.length;previousRichAdd(text,who);const bubble=messages.children[before]?.querySelector('.bubble');if(bubble)bubble.innerHTML=who==='assistant'?renderRichText(text):escapeMarkup(text).replace(/\n/g,'<br>');};
 messages.addEventListener('click',e=>{const button=e.target.closest('.copy-code');if(!button)return;const code=button.closest('.code-card')?.querySelector('code')?.textContent||'';navigator.clipboard?.writeText(code);button.textContent='Copied';setTimeout(()=>button.textContent='Copy code',1500);});
 const countEl=$('#composerCount');function updateComposerCount(){if(countEl)countEl.textContent=input.value.length?input.value.length+' chars':'';}input.addEventListener('input',updateComposerCount);updateComposerCount();
+/* v1.5 — message-level edit and regenerate controls (local preview only). */
+messages.addEventListener('click', event => {
+ const button = event.target.closest('[data-message-action]');
+ if (!button) return;
+ const action = button.dataset.messageAction;
+ const row = button.closest('.message');
+ if (!row) return;
+ const bubble = row.querySelector('.bubble');
+ if (action === 'copy') {
+   const text = bubble?.textContent || '';
+   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
+   else toast('Clipboard is unavailable in this browser');
+ } else if (action === 'edit' && row.classList.contains('user')) {
+   const edited = window.prompt('Edit your message', bubble?.textContent || '');
+   if (edited === null || !edited.trim()) return;
+   bubble.textContent = edited.trim();
+   let next = row.nextElementSibling;
+   while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
+   toast('Message updated. Send it again to continue.');
+   input.value = edited.trim();
+   input.focus();
+   input.dispatchEvent(new Event('input', {bubbles:true}));
+ } else if (action === 'regenerate' && row.classList.contains('assistant')) {
+   const rows = [...messages.querySelectorAll('.message')];
+   const index = rows.indexOf(row);
+   const previousUser = rows.slice(0,index).reverse().find(item=>item.classList.contains('user'));
+   if (!previousUser) { toast('No prompt found to regenerate from'); return; }
+   let next = row;
+   while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
+   addMessage('This is a local interface preview. A connected AI backend is required to generate a new response. Your original prompt remains saved in this browser.', 'assistant');
+   toast('Preview response refreshed');
+ } else if (action === 'helpful') {
+   button.classList.toggle('feedback-selected');
+   toast(button.classList.contains('feedback-selected') ? 'Thanks for the feedback' : 'Feedback cleared');
+ } else if (action === 'not-helpful') {
+   button.classList.toggle('feedback-selected');
+   toast(button.classList.contains('feedback-selected') ? 'Feedback noted' : 'Feedback cleared');
+ } else if (action === 'share') {
+   const text = bubble?.textContent || '';
+   if (navigator.share) navigator.share({title:'Chta GJK response',text}).catch(()=>{});
+   else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied to share'));
+   else toast('Sharing is not available in this browser');
+ }
+});
