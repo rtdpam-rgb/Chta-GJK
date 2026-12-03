@@ -10,6 +10,10 @@
 
   const KEY = 'chta-gjk-conversations-v2';
   const ACTIVE_KEY = 'chta-gjk-active-conversation-v2';
+  const FOLDERS_KEY = 'chta-gjk-folders-v1';
+  let folders = [];
+  try { const saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
+  let activeFolderId = ''; 
   const status = document.createElement('span');
   status.className = 'autosave-status';
   status.textContent = '● Local history on';
@@ -42,6 +46,7 @@
     saveTimer = setTimeout(() => {
       try {
         localStorage.setItem(KEY, JSON.stringify(chats));
+        localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
         if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
         status.textContent = '● All chats saved locally';
       } catch (_) { status.textContent = '! Browser storage full'; }
@@ -59,14 +64,27 @@
     persist();
     renderLists();
   }
+  function renderFolders() {
+    const host = document.querySelector('#folderList');
+    if (!host) return;
+    host.replaceChildren();
+    const all = document.createElement('button'); all.type='button'; all.className='folder-item'+(!activeFolderId?' selected':''); all.dataset.folderFilter=''; all.innerHTML='<span>▦</span><span class="folder-item-name">All chats</span><small>'+chats.filter(c=>!c.archived).length+'</small>'; host.append(all);
+    folders.forEach(folder => {
+      const row=document.createElement('div');row.className='folder-row';
+      const button=document.createElement('button');button.type='button';button.className='folder-item'+(activeFolderId===folder.id?' selected':'');button.dataset.folderFilter=folder.id;
+      const icon=document.createElement('span');icon.textContent='▱';const name=document.createElement('span');name.className='folder-item-name';name.textContent=folder.name;const count=document.createElement('small');count.textContent=chats.filter(c=>!c.archived&&c.folderId===folder.id).length;button.append(icon,name,count);
+      const more=document.createElement('button');more.type='button';more.className='folder-more';more.dataset.folderManage=folder.id;more.setAttribute('aria-label','Manage '+folder.name);more.textContent='···';row.append(button,more);host.append(row);
+    });
+  }
   function renderLists() {
     const previous7List = document.querySelector('#previous7List');
     const olderList = document.querySelector('#olderList');
     const previous7Head = document.querySelector('#previous7Head');
     const olderHead = document.querySelector('#olderHead');
     [historyList, previous7List, olderList, pinnedList].forEach(list => { if (list) list.innerHTML = ''; });
-    const activeChats = chats.filter(c => !c.archived && !c.pinned).sort((a,b) => (b.updated||0)-(a.updated||0));
-    const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => (b.updated||0)-(a.updated||0));
+    renderFolders();
+    const activeChats = chats.filter(c => !c.archived && !c.pinned && (!activeFolderId || c.folderId===activeFolderId)).sort((a,b) => (b.updated||0)-(a.updated||0));
+    const pinnedChats = chats.filter(c => !c.archived && c.pinned && (!activeFolderId || c.folderId===activeFolderId)).sort((a,b) => (b.updated||0)-(a.updated||0));
     function addItem(chat, target) {
       if (!target) return;
       const button = document.createElement('button');
@@ -102,7 +120,9 @@
     if (previous7Head) previous7Head.classList.toggle('hidden', !previous7List?.children.length);
     if (olderHead) olderHead.classList.toggle('hidden', !olderList?.children.length);
     if (!pinnedChats.length) pinnedList.innerHTML = '<span class="empty-pinned">Your pinned chats appear here</span>';
-    if (!historyList.children.length) historyList.innerHTML = '<span class="empty-pinned">No chats today</span>';
+    if (!historyList.children.length) historyList.innerHTML = '<span class="empty-pinned">'+(activeFolderId?'No chats in this folder':'No chats today')+'</span>';
+    const folderName=folders.find(f=>f.id===activeFolderId)?.name;
+    const todayLabel=document.querySelector('.history-head .section-label'); if(todayLabel)todayLabel.textContent=folderName?folderName.toUpperCase():'TODAY';
   }
   function renderChat(chat) {
     restoring = true;
@@ -155,6 +175,12 @@
     document.querySelector('#contextMenu')?.classList.remove('hidden');
   }, true);
 
+  document.querySelector('#folderList')?.addEventListener('click',event=>{
+    const manage=event.target.closest('[data-folder-manage]');
+    if(manage){event.preventDefault();event.stopPropagation();const folder=folders.find(f=>f.id===manage.dataset.folderManage);if(!folder)return;const choice=prompt('Type R to rename or D to delete this folder. Chats will not be deleted.', '');if(!choice)return;if(choice.trim().toLowerCase()==='r'){const name=prompt('New folder name',folder.name);if(name?.trim()){folder.name=name.trim().slice(0,32);persist();renderLists();}}else if(choice.trim().toLowerCase()==='d'&&confirm('Delete folder "'+folder.name+'"? Chats will remain in All chats.')){chats.forEach(c=>{if(c.folderId===folder.id)c.folderId='';});folders=folders.filter(f=>f.id!==folder.id);if(activeFolderId===folder.id)activeFolderId='';persist();renderLists();}return;}
+    const filter=event.target.closest('[data-folder-filter]');if(filter){activeFolderId=filter.dataset.folderFilter||'';renderLists();}
+  });
+
   document.querySelector('#contextMenu')?.addEventListener('click', event => {
     const actionButton = event.target.closest('[data-action]');
     if (!actionButton) return;
@@ -171,6 +197,10 @@
       chat.pinned = !chat.pinned;
       persist(); renderLists();
       status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
+    } else if (action === 'folder') {
+      const currentFolder=folders.find(f=>f.id===chat.folderId)?.name||'';
+      const value=prompt('Move chat to a folder. Enter a folder name, or leave blank to remove it.',currentFolder);
+      if(value!==null){const name=value.trim().slice(0,32);if(!name){chat.folderId='';}else{let folder=folders.find(f=>f.name.toLowerCase()===name.toLowerCase());if(!folder){folder={id:makeId(),name};folders.push(folder);}chat.folderId=folder.id;}chat.updated=Date.now();persist();renderLists();status.textContent=name?'● Chat moved to '+name:'● Chat removed from folder';}
     } else if (action === 'tag') {
       const value = prompt('Add a short tag (leave empty to remove)', chat.tag || '');
       if (value !== null) {
@@ -271,7 +301,7 @@
     },
     exportData() {
       updateCurrent();
-      return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};
+      return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats)),folders:JSON.parse(JSON.stringify(folders))};
     },
     search(query) {
       const q = String(query || '').trim().toLowerCase();
@@ -284,7 +314,7 @@
         const matched = message?.text || (chat.tag?.toLowerCase().includes(q) ? 'Tag: ' + chat.tag : title);
         const index = matched.toLowerCase().indexOf(q);
         const snippet = matched.length > 120 ? '…' + matched.slice(Math.max(0,index-45),Math.min(matched.length,index+75)) + '…' : matched;
-        return {id:chat.id,title,tag:chat.tag || '',snippet,updated:chat.updated || 0,pinned:!!chat.pinned,archived:!!chat.archived};
+        return {id:chat.id,title,tag:chat.tag || '',folderId:chat.folderId||'',snippet,updated:chat.updated || 0,pinned:!!chat.pinned,archived:!!chat.archived};
       }).filter(Boolean).sort((a,b)=>b.updated-a.updated);
     },
     selectChat(id) {
@@ -297,6 +327,9 @@
       renderChat(chat);
       return true;
     },
+    listFolders(){return folders.map(f=>({id:f.id,name:f.name,count:chats.filter(c=>!c.archived&&c.folderId===f.id).length}));},
+    createFolder(name){const clean=String(name||'').trim().slice(0,32);if(!clean)return false;let folder=folders.find(f=>f.name.toLowerCase()===clean.toLowerCase());if(!folder){folder={id:makeId(),name:clean};folders.push(folder);}persist();renderLists();return folder.id;},
+    moveToFolder(chatId,folderId){const chat=chats.find(c=>c.id===chatId&&!c.archived);if(!chat)return false;if(folderId&&!folders.some(f=>f.id===folderId))return false;chat.folderId=folderId||'';chat.updated=Date.now();persist();renderLists();return true;},
     listArchived() {
       return chats.filter(chat => chat.archived).sort((a,b)=>(b.updated||0)-(a.updated||0)).map(chat=>({
         id:chat.id,title:chat.title||'Archived chat',updated:chat.updated||0,
@@ -324,6 +357,7 @@
       if (!payload || payload.format !== 'chta-gjk-local-backup' || !Array.isArray(payload.chats)) {
         throw new Error('This file is not a valid Chta GJK backup.');
       }
+      if(Array.isArray(payload.folders))payload.folders.slice(0,100).forEach(raw=>{if(raw&&typeof raw.id==='string'&&typeof raw.name==='string'&&!folders.some(f=>f.id===raw.id))folders.push({id:raw.id.slice(0,100),name:raw.name.trim().slice(0,32)});});
       const known = new Set(chats.map(chat => chat.id));
       let added = 0;
       payload.chats.slice(0,500).forEach(raw => {
@@ -338,6 +372,7 @@
           tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
           projectId:typeof raw.projectId === 'string' ? raw.projectId.slice(0,100) : '',
           projectChatId:typeof raw.projectChatId === 'string' ? raw.projectChatId.slice(0,100) : '',
+          folderId:typeof raw.folderId === 'string' ? raw.folderId.slice(0,100) : '',
           updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
         });
         known.add(raw.id);
