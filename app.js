@@ -13,9 +13,29 @@ function openModal(id){closeModals();$('#'+id).classList.remove('hidden');overla
 function closeModals(){document.querySelectorAll('.modal,.search-modal').forEach(x=>x.classList.add('hidden'));if(!sidebar.classList.contains('open'))overlay.classList.add('hidden')}
 document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',closeModals));
 $('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',closeModals);
-$('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').focus()});
-$('#searchInput').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.history-item').forEach(item=>item.style.display=item.textContent.toLowerCase().includes(q)?'block':'none')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').focus()}});
+$('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()});
+const searchInput=$('#searchInput'),searchResults=$('#searchResults');
+function renderSearchResults(){
+ if(!searchInput||!searchResults)return;
+ const q=searchInput.value.trim();
+ if(!q){searchResults.innerHTML='<div class="search-empty">Start typing to search your conversations.</div>';return;}
+ const results=window.ChtaGJKHistory?.search(q)||[];
+ if(!results.length){searchResults.innerHTML='<div class="search-empty">No matching conversations found.</div>';return;}
+ searchResults.innerHTML='';
+ results.slice(0,30).forEach(result=>{
+  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;
+  const title=document.createElement('strong');title.textContent=result.title;
+  const snippet=document.createElement('span');snippet.className='search-snippet';snippet.textContent=result.snippet;
+  const meta=document.createElement('small');meta.textContent=[result.tag?'#'+result.tag:'',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ')||'Conversation';
+  button.append(title,snippet,meta);searchResults.append(button);
+ });
+}
+searchInput?.addEventListener('input',renderSearchResults);
+searchResults?.addEventListener('click',event=>{
+ const result=event.target.closest('.search-result[data-chat-id]');if(!result)return;
+ if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'})}
 function send(){const text=input.value.trim();if(!text)return;welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';setTimeout(()=>addMessage('This is a local interface preview. Connect a secure AI backend to enable real Chta GJK responses. Your message is currently displayed in this browser only.', 'assistant'),450)}
 $('#sendBtn').addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
