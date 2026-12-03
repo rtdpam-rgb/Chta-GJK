@@ -84,3 +84,9 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Search filters for All, Favorites, Pinned, and Archived.
 - Search result snippets, status metadata, and restore action for archived chats.
 - Ctrl/Cmd+F opens chat search.
+
+
+## Version 1.23 additions
+- Bookmark individual messages.
+- Search, copy, and remove entries in a Saved Messages collection.
+- Store bookmarks locally in the browser; no cross-device sync or cloud upload.
