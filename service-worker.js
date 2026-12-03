@@ -1,6 +1,6 @@
 /* Chta GJK v1.17 — offline app shell. */
 'use strict';
-const CACHE_NAME = 'chta-gjk-shell-v1.19';
+const CACHE_NAME = 'chta-gjk-shell-v1.20';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const APP_SHELL = [
   './pwa.css',
   './voice-tools.css',
   './chat-experience.css',
+  './chat-export.js',
   './app.js',
   './enhancements.js',
   './shortcuts.js',
