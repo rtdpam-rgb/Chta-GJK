@@ -55,3 +55,10 @@ body.light .topbar{background:#f5f6fbe8}
  html{scroll-behavior:auto}
  .sidebar{transition:none}
 }
+
+/* Live accent palette driven by the Appearance settings */
+:root{--accent:#8872ff;--accent-soft:#8872ff2b;--accent-glow:#8872ff55;--accent-cyan:#35d8e8}
+.send-btn{background:linear-gradient(135deg,color-mix(in srgb,var(--accent),white 14%),var(--accent));box-shadow:0 4px 15px var(--accent-glow)}
+.plus-btn,.eyebrow{color:var(--accent)}
+.model-pill i{background:#5de0bd}
+.preference-note{font-size:10px!important;line-height:1.5;color:var(--muted);margin-top:4px}
