@@ -69,3 +69,12 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Speech recognition availability and audio processing depend on browser support and browser-vendor policies; no Chta GJK voice backend is connected.
 - Updated the service-worker cache version and precache list for the voice assets.
 - Validation performed: source-level review only. Microphone, speech recognition, speech playback, and offline cache updates require browser/device testing.
+
+
+## Version 1.19 — chat interaction polish
+- Added a reduced-motion-aware loading indicator during the local demo response delay.
+- Added copy, share, helpful/not-helpful feedback, and edit-to-composer behavior for message action buttons.
+- Regenerate now clearly explains that a real backend is required instead of pretending to rerun an AI model.
+- Added accessible live status semantics and disabled the send button while the local preview is pending.
+- Updated service-worker cache version and precache list.
+- Validation performed: source-level review only; browser interaction and screen-reader testing remain pending.
