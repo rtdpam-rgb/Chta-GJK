@@ -257,7 +257,7 @@
   window.ChtaGJKHistory = {
     listChats() {
       updateCurrent();
-      return chats.filter(chat => !chat.archived).map(chat => ({id:chat.id,title:chat.title||'New chat',updated:chat.updated||0,messageCount:Array.isArray(chat.messages)?chat.messages.length:0,projectId:typeof chat.projectId==='string'?chat.projectId:'',projectChatId:typeof chat.projectChatId==='string'?chat.projectChatId:''}));
+      return chats.filter(chat => !chat.archived).map(chat => ({id:chat.id,title:chat.title||'New chat',updated:chat.updated||0,messageCount:Array.isArray(chat.messages)?chat.messages.length:0,pinned:!!chat.pinned,favorite:!!chat.favorite,tag:chat.tag||'',folderId:chat.folderId||'',archived:false,projectId:typeof chat.projectId==='string'?chat.projectId:'',projectChatId:typeof chat.projectChatId==='string'?chat.projectChatId:''}));
     },
     getProjectSyncData(chatId) {
       updateCurrent();
