@@ -111,3 +111,10 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Added a dedicated Saved Messages collection with text search, copy, remove, and saved date.
 - Bookmarks are stored in a separate browser-local key and capped at 500 items.
 - Validation performed: source-level review only; bookmark persistence, duplicate-text behavior, clipboard permissions, modal accessibility, and mobile layout require browser/device testing.
+
+
+## Version 1.24 — editing, reactions, and portable saved items
+- Added inline editing for sent user messages; saving updates the local conversation history.
+- Added quick assistant-message reactions (👍, ❤️, 🤔). These are session-only visual feedback and are not uploaded.
+- Extended JSON backup export/import to include and merge up to 500 saved messages.
+- Validation: source-level review only; test editing across chat switches, backup round-trip, reaction state, and mobile layouts in browsers.
