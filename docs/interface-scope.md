@@ -58,3 +58,9 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Text-to-speech playback of the typed draft, language selection, and stop controls.
 - Graceful unsupported-browser, microphone-permission, and speech-service error messaging.
 - Voice features are browser-dependent and may require a network connection; no server-side voice or AI conversation is implemented.
+
+
+## Version 1.19 additions
+- Animated local-preview loading state with reduced-motion support and live status announcement.
+- Message copy/share actions, edit-to-composer, and local feedback notifications.
+- Regeneration remains unavailable until a real AI backend is integrated; the interface communicates this explicitly.
