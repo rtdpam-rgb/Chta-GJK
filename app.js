@@ -50,10 +50,9 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
 
-$('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));$('#chatMore').addEventListener('click',()=>toast('Conversation menu preview'));selectTab('general');
+$('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));selectTab('general');
 
 $('#collapseSidebar').addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
-$('#shareTop').addEventListener('click',()=>toast('Share links will be available when chat sync is connected'));
 $('#exportChat').addEventListener('click',()=>{const rows=[...messages.querySelectorAll('.message')];if(!rows.length){toast('There are no messages to export yet');return;}const lines=rows.map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||''));const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chta-gjk-conversation.txt';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);toast('Conversation exported as a text file')});
 $('#chatMore').addEventListener('click',e=>{e.stopPropagation();$('#contextMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#contextMenu')&&!e.target.closest('#chatMore'))$('#contextMenu').classList.add('hidden')});
@@ -79,13 +78,7 @@ $('#contextMenu').querySelectorAll('[data-action]').forEach(b=>b.addEventListene
  if(action==='archive'&&item){item.remove();toast('Conversation archived')}
  if(action==='delete'&&item){showConfirm('Delete conversation?','This will remove the conversation from this local preview.',()=>{item.remove();if(!$('#historyList').children.length)$('#historyList').innerHTML='<span class="empty-pinned">No conversations yet</span>';toast('Conversation deleted')})}
 }));
-const originalAddMessage=addMessage;
-addMessage=function(text,who){
- const before=messages.children.length;originalAddMessage(text,who);const row=messages.children[before];if(!row)return;
- const bubble=row.querySelector('.bubble');
- if(who==='user'){const actions=document.createElement('div');actions.className='message-actions user-actions';actions.innerHTML='<button data-act="edit" title="Edit message">✎ Edit</button><button data-act="copy" title="Copy message">Copy</button>';messages.insertBefore(actions,row.nextSibling);actions.querySelector('[data-act="edit"]').addEventListener('click',()=>{input.value=bubble.textContent;input.focus();bubble.parentElement.remove();actions.remove()});actions.querySelector('[data-act="copy"]').addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Message copied')})}
- else {const actions=messages.children[before+1];if(actions){const buttons=[...actions.querySelectorAll('button')];buttons[1]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Thanks for your feedback')});buttons[2]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Feedback noted')});buttons[3]?.addEventListener('click',()=>{toast('Regeneration needs an AI connection')});buttons[4]?.addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Response copied for sharing')})}}
-};
+/* Message actions are handled once by the delegated [data-message-action] listener below. */
 const oldSend=send;
 send=function(){const value=input.value.trim();if(!value)return;if(!activeConversation||!activeHistoryButton())addHistory(value.length> thirty?value.slice(0,30)+'…':value);oldSend()};
 const thirty=30;
