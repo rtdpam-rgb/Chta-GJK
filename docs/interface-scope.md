@@ -90,3 +90,9 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Bookmark individual messages.
 - Search, copy, and remove entries in a Saved Messages collection.
 - Store bookmarks locally in the browser; no cross-device sync or cloud upload.
+
+
+## Version 1.24 additions
+- Inline editing of sent user messages with Save and Cancel controls.
+- Quick emoji reactions on assistant messages (session-only, not persisted or sent).
+- Saved Messages included in portable JSON backups and merged during restore.
