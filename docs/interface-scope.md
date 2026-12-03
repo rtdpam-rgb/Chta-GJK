@@ -64,3 +64,9 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Animated local-preview loading state with reduced-motion support and live status announcement.
 - Message copy/share actions, edit-to-composer, and local feedback notifications.
 - Regeneration remains unavailable until a real AI backend is integrated; the interface communicates this explicitly.
+
+
+## Version 1.20 additions
+- Local attachment validation, duplicate detection, file count and size limits, remove-all control, image preview, and browser-based PDF preview.
+- Printable conversation export with browser Print / Save as PDF; this uses the browser print dialog rather than a server-side PDF generator.
+- Attachments remain local and are not transmitted to any AI service.
