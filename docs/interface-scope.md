@@ -51,3 +51,10 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Native install prompt handling with a responsive Install action when the browser supports it.
 - Service-worker app-shell caching and offline navigation fallback.
 - Offline mode keeps browser-local chats and workspace data available, but does not provide AI responses, account sync, or online integrations.
+
+
+## Version 1.18 additions
+- Browser-native speech-to-text tools with an explicit transcript review and insertion step.
+- Text-to-speech playback of the typed draft, language selection, and stop controls.
+- Graceful unsupported-browser, microphone-permission, and speech-service error messaging.
+- Voice features are browser-dependent and may require a network connection; no server-side voice or AI conversation is implemented.

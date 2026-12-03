@@ -59,3 +59,13 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Added responsive styling and linked the PWA assets from the main document.
 - Offline support covers the cached frontend and browser-local data only; no AI backend or cloud sync is implied.
 - Validation performed in this change: source-level review only. Browser install and offline behavior still require testing on supported browsers and devices.
+
+
+## Version 1.18 — browser voice tools
+- Replaced the voice preview with speech-to-text capture using the browser's Web Speech API where available.
+- Added transcript review and an explicit Add to message action so captured words are not sent automatically.
+- Added language selection and text-to-speech playback for the current composer draft where supported.
+- Added microphone stop/cancel handling, unsupported-browser messaging, and permission/network error states.
+- Speech recognition availability and audio processing depend on browser support and browser-vendor policies; no Chta GJK voice backend is connected.
+- Updated the service-worker cache version and precache list for the voice assets.
+- Validation performed: source-level review only. Microphone, speech recognition, speech playback, and offline cache updates require browser/device testing.

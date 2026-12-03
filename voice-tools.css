@@ -1,0 +1,21 @@
+/* Chta GJK v1.18 — accessible voice tools. */
+.voice-tools-modal { width:min(520px, calc(100vw - 28px)); }
+.voice-tools-modal .voice-orb { margin:8px auto 18px; }
+.voice-tools-modal .voice-tool-copy { color:var(--muted); font-size:13px; line-height:1.6; max-width:420px; margin:8px auto 18px; }
+.voice-tools-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin:18px 0; }
+.voice-tools-controls button { border:1px solid var(--line); border-radius:11px; padding:10px 14px; background:var(--panel2); color:var(--text); font-size:13px; font-weight:650; }
+.voice-tools-controls button:disabled { opacity:.42; cursor:not-allowed; }
+.voice-tools-controls #voiceMicStart { background:linear-gradient(110deg,#7862ed,#426edc); border-color:transparent; color:#fff; }
+.voice-tools-language { display:flex; align-items:center; justify-content:center; gap:10px; margin:14px 0; color:var(--muted); font-size:12px; }
+.voice-tools-language select { border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:var(--panel2); color:var(--text); }
+#voiceStatus { min-height:22px; margin:12px 0; color:var(--muted); font-size:12px; }
+#voiceStatus[data-state="active"] { color:var(--cyan); }
+#voiceStatus[data-state="error"] { color:#ff8b9b; }
+#voiceStatus[data-state="success"] { color:#63d6a6; }
+#voiceTranscript { min-height:76px; max-height:150px; overflow:auto; padding:13px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--text); font-size:13px; line-height:1.6; text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; }
+#voiceTranscript:empty::before { content:"Your recognized words will appear here…"; color:var(--muted); }
+.voice-tools-note { display:block; margin:14px auto 0; max-width:440px; color:var(--muted); font-size:10px; line-height:1.55; }
+@media(max-width:520px) {
+ .voice-tools-controls { display:grid; grid-template-columns:1fr 1fr; }
+ .voice-tools-controls button { min-height:44px; }
+}
