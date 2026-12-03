@@ -66,6 +66,13 @@
     document.addEventListener('click',e=>{if(!e.target.closest('#chatMore')&&!e.target.closest('#chatPopover')){menu.classList.add('hidden');moreButton.setAttribute('aria-expanded','false');}});
   }
 
+  // Route the top-bar export control to the same verified backup workflow as Settings.
+  $('#exportChat')?.addEventListener('click',event=>{
+    event.preventDefault();event.stopImmediatePropagation();
+    const backupButton=$('#exportChats');
+    if(backupButton)backupButton.click();else toast('Backup controls are not ready yet.');
+  },true);
+
   // Share the current visible conversation through native share or clipboard.
   $('#shareTop')?.addEventListener('click',async e=>{
     e.preventDefault();e.stopImmediatePropagation();
