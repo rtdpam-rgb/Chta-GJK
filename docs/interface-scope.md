@@ -44,3 +44,10 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Search results show message snippets and conversation status; selecting a result opens that conversation.
 - Conversation tags can be added, changed or removed from the chat context menu. Tags are included in local JSON backups.
 - Pinned conversations remain the built-in favorites workflow.
+
+
+## Version 1.17 additions
+- Web app manifest and standalone display configuration for supported browsers.
+- Native install prompt handling with a responsive Install action when the browser supports it.
+- Service-worker app-shell caching and offline navigation fallback.
+- Offline mode keeps browser-local chats and workspace data available, but does not provide AI responses, account sync, or online integrations.
