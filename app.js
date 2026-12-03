@@ -28,7 +28,8 @@ document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener(
 $('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));$('#chatMore').addEventListener('click',()=>toast('Conversation menu preview'));selectTab('general');
 
 $('#collapseSidebar').addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
-$('#shareTop').addEventListener('click',()=>toast('Share link will be available when chat sync is connected'));
+$('#shareTop').addEventListener('click',()=>toast('Share links will be available when chat sync is connected'));
+$('#exportChat').addEventListener('click',()=>{const rows=[...messages.querySelectorAll('.message')];if(!rows.length){toast('There are no messages to export yet');return;}const lines=rows.map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||''));const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chta-gjk-conversation.txt';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);toast('Conversation exported as a text file')});
 $('#chatMore').addEventListener('click',e=>{e.stopPropagation();$('#contextMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#contextMenu')&&!e.target.closest('#chatMore'))$('#contextMenu').classList.add('hidden')});
 $('#contextMenu').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{toast(b.textContent.trim()+' · preview');$('#contextMenu').classList.add('hidden')}));
