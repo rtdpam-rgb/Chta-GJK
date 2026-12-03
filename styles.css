@@ -27,3 +27,21 @@ body.light .context-menu{background:#fff}body.light .context-menu button{color:#
 
 /* Export action and polished compact toolbar */
 #exportChat{font-size:18px}#exportChat:hover{background:#8872ff1c;color:#c3b8ff}.topbar .icon-btn{transition:background .18s,color .18s,transform .18s}.topbar .icon-btn:active{transform:scale(.94)}
+
+/* v0.8 — Markdown tables and local image gallery */
+.table-scroll{max-width:100%;overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px}
+.markdown-table{width:100%;border-collapse:collapse;font-size:12px;min-width:340px;background:#ffffff03}
+.markdown-table th,.markdown-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.markdown-table th{font-weight:700;color:#c9c0ff;background:#8872ff16;white-space:nowrap}
+.markdown-table tr:last-child td{border-bottom:0}
+.markdown-table tbody tr:nth-child(even){background:#ffffff04}
+.image-preview-tray{display:flex;gap:8px;flex-wrap:wrap;padding:7px 0 2px}
+.image-preview-thumb{width:58px;height:58px;border:1px solid var(--line);border-radius:9px;padding:3px;background:#ffffff08;overflow:hidden}
+.image-preview-thumb:hover{border-color:#a99aff;transform:translateY(-1px)}
+.image-preview-thumb img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+.image-preview-modal{position:fixed;inset:0;z-index:30;background:#050713ed;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:55px 20px 25px}
+.image-preview-modal img{max-width:min(92vw,1100px);max-height:78vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 80px #0009}
+.image-preview-close{position:absolute;right:22px;top:18px;width:42px;height:42px;border:1px solid #ffffff30;border-radius:50%;background:#ffffff12;color:white;font-size:27px}
+.image-preview-caption{color:#d9def4;font-size:12px;margin-top:13px;text-align:center}
+body.light .markdown-table th{color:#5c4cae;background:#8872ff13}
+body.light .image-preview-modal{background:#111629f2}
