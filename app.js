@@ -1,11 +1,11 @@
 const $=s=>document.querySelector(s),input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay');
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2300)}
 function newChat(){messages.innerHTML='';welcome.classList.remove('hidden');input.value='';input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
-$('#newChat').addEventListener('click',newChat);$('#themeToggle').addEventListener('click',()=>document.body.classList.toggle('light'));
+$('#newChat').addEventListener('click',newChat);
 $('#attachToggle').addEventListener('click',e=>{e.stopPropagation();$('#attachMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#attachMenu')&&!e.target.closest('#attachToggle'))$('#attachMenu').classList.add('hidden')});
 $('#attachMenu').querySelectorAll('[data-file]').forEach(b=>b.addEventListener('click',()=>{$('#fileInput').accept=b.dataset.file;$('#fileInput').click();$('#attachMenu').classList.add('hidden')}));
-$('#fileInput').addEventListener('change',e=>{if(e.target.files.length){[...e.target.files].forEach(f=>toast('Selected: '+f.name));e.target.value=''}});
+
 $('#openSidebar').addEventListener('click',()=>{sidebar.classList.add('open');overlay.classList.remove('hidden')});
 function closeSidebar(){sidebar.classList.remove('open');if(document.querySelectorAll('.modal:not(.hidden),.search-modal:not(.hidden)').length===0)overlay.classList.add('hidden')}
 $('#closeSidebar').addEventListener('click',closeSidebar);overlay.addEventListener('click',()=>{closeSidebar();closeModals()});
@@ -110,6 +110,19 @@ $('#fileInput').addEventListener('change',e=>{
 });
 const themeToggle=$('#themeToggle');
 if(localStorage.getItem('cgjk-theme')==='light')document.body.classList.add('light');
-themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');localStorage.setItem('cgjk-theme',light?'light':'dark')});
+themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');localStorage.setItem('cgjk-theme',light?'light':'dark');const sel=$('#themeSelect');if(sel)sel.value=light?'Light':'Dark'});
 const themeSelectNow=$('#themeSelect');
 if(themeSelectNow)themeSelectNow.value=document.body.classList.contains('light')?'Light':'Dark';
+
+/* Timestamp metadata for each message in the visual prototype. */
+const addMessageWithTimestamp=addMessage;
+addMessage=function(text,who){
+ const before=messages.children.length;
+ addMessageWithTimestamp(text,who);
+ const row=messages.children[before];
+ if(!row||!row.classList.contains('message'))return;
+ const stamp=document.createElement('div');
+ stamp.className='message-timestamp '+(who==='user'?'timestamp-user':'timestamp-assistant');
+ stamp.textContent=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date());
+ row.append(stamp);
+};
