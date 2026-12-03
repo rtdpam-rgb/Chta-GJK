@@ -23,6 +23,7 @@ The repository currently includes:
 - Add or remove conversation tags; pin chats as favorites.
 - Projects workspace: create, open, rename and delete projects; save project-specific instructions; link Library files to a project.
 - Library: add files up to 20 MB each, search and filter files, preview/download them, and delete them.
+- Link existing unassigned Library files to a project, or unlink files without deleting them.
 - Project metadata is stored in localStorage and file contents in IndexedDB on the current browser; no cloud sync is implied.
 
 ## Run locally
