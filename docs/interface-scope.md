@@ -96,3 +96,8 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Inline editing of sent user messages with Save and Cancel controls.
 - Quick emoji reactions on assistant messages (session-only, not persisted or sent).
 - Saved Messages included in portable JSON backups and merged during restore.
+
+
+## Version 1.25 additions
+- Per-chat notes editor with autosave and character count.
+- Notes are local-only and are included in conversation backup data.

@@ -138,3 +138,10 @@ body.light .autosave-status{color:#16865e}
 .bookmark-message-action{margin-left:3px}
 .bookmark-card-actions button:hover,.bookmark-message-action:hover{border-color:var(--accent);color:var(--accent)}
 .bookmark-empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:12px}
+
+/* v1.25 private per-conversation notes */
+#chatNotesModal{width:min(560px,calc(100vw - 28px))}
+.chat-notes-help{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.6}
+#chatNotesInput{display:block;width:100%;min-height:220px;max-height:55vh;resize:vertical;box-sizing:border-box;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;line-height:1.65}
+#chatNotesInput:focus{outline:2px solid var(--accent);outline-offset:1px}
+.chat-notes-footer{display:flex;justify-content:space-between;gap:12px;margin-top:9px;color:var(--muted);font-size:10px}
