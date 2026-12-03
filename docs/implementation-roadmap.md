@@ -1,6 +1,6 @@
 # Chta GJK — Delivery Roadmap
 
-## What has been started (v0.9)
+## What has been started (v1.0)
 
 The repository now contains a responsive, interactive frontend prototype with:
 - Original Chta GJK chat-inspired brand mark based on the user-provided logo direction.
@@ -11,10 +11,11 @@ The repository now contains a responsive, interactive frontend prototype with:
 - Responsive layout rules for phone and desktop widths.
 - Markdown table rendering and local image preview gallery.
 - Slash-command picker and keyboard shortcuts for common navigation actions.
+- Browser-local autosave and restore for the current conversation.
 
 ## Important prototype limits
 
-This is a frontend UI prototype, not a connected AI product yet. Messages are not sent to an AI model and are not persisted. The attachment options are visual placeholders. Voice, account sign-in, history storage, connected apps, and settings still need implementation.
+This is a frontend UI prototype, not a connected AI product yet. Messages are not sent to an AI model. The current conversation can be saved in local browser storage on that device only; it is not synced to an account or server. The attachment options are visual placeholders. Voice, account sign-in, history storage, connected apps, and settings still need implementation.
 
 ## Delivery sequence
 
