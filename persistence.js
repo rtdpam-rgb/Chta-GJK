@@ -194,6 +194,17 @@
       updateCurrent();
       return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};
     },
+    clearAll() {
+      chats = [{id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()}];
+      activeId = chats[0].id;
+      messages.innerHTML = '';
+      welcome?.classList.remove('hidden');
+      input.value = '';
+      renderLists();
+      persist();
+      renderChat(chats[0]);
+      return true;
+    },
     importData(payload) {
       if (!payload || payload.format !== 'chta-gjk-local-backup' || !Array.isArray(payload.chats)) {
         throw new Error('This file is not a valid Chta GJK backup.');
