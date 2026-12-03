@@ -223,6 +223,12 @@
       updateCurrent();
       return chats.filter(chat => !chat.archived).map(chat => ({id:chat.id,title:chat.title||'New chat',updated:chat.updated||0,messageCount:Array.isArray(chat.messages)?chat.messages.length:0,projectId:typeof chat.projectId==='string'?chat.projectId:'',projectChatId:typeof chat.projectChatId==='string'?chat.projectChatId:''}));
     },
+    getProjectSyncData(chatId) {
+      updateCurrent();
+      const chat=chats.find(item=>item.id===chatId&&!item.archived&&typeof item.projectChatId==='string'&&item.projectChatId);
+      if(!chat)return false;
+      return {projectChatId:chat.projectChatId,projectId:chat.projectId||'',title:chat.title||'Project chat',messages:(chat.messages||[]).slice(-150).filter(item=>item&&(item.role==='user'||item.role==='assistant')&&typeof item.text==='string').map(item=>({role:item.role,text:item.text.slice(0,20000)}))};
+    },
     assignToProject(chatId, projectId) {
       if (typeof projectId !== 'string' || !projectId.trim() || projectId.length > 100) return false;
       const chat=chats.find(item=>item.id===chatId&&!item.archived);
