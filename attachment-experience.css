@@ -1,0 +1,7 @@
+/* Attachment previews and drag/drop affordance */
+.gjk-file-chip{display:inline-flex;align-items:center;gap:9px;max-width:min(260px,70vw);padding:7px 9px}
+.gjk-file-thumb{width:38px;height:38px;flex:0 0 38px;border-radius:8px;object-fit:cover}
+.gjk-file-details{display:grid;min-width:0;gap:3px}.gjk-file-details .file-name{max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gjk-file-details small{font-size:10px;color:var(--muted)}
+.composer.gjk-drag-active{outline:2px dashed var(--cyan);outline-offset:5px;background:rgba(69,215,206,.06)}
+#attachmentTray{display:flex;flex-wrap:wrap;gap:7px;max-height:125px;overflow:auto}
