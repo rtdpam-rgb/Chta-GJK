@@ -18,20 +18,36 @@ const searchInput=$('#searchInput'),searchResults=$('#searchResults');
 function renderSearchResults(){
  if(!searchInput||!searchResults)return;
  const q=searchInput.value.trim();
- if(!q){searchResults.innerHTML='<div class="search-empty">Start typing to search your conversations.</div>';return;}
+ searchResults.innerHTML='';
+ if(!q){
+  const archived=window.ChtaGJKHistory?.listArchived?.()||[];
+  const intro=document.createElement('div');intro.className='search-empty';intro.textContent='Search titles, messages and tags—or restore an archived chat.';searchResults.append(intro);
+  if(archived.length){
+   const heading=document.createElement('div');heading.className='archive-heading';heading.textContent='ARCHIVED CHATS';searchResults.append(heading);
+   archived.slice(0,30).forEach(result=>appendSearchResult(result,true));
+  } else {
+   const empty=document.createElement('div');empty.className='search-empty archive-empty';empty.textContent='No archived conversations.';searchResults.append(empty);
+  }
+  return;
+ }
  const results=window.ChtaGJKHistory?.search(q)||[];
  if(!results.length){searchResults.innerHTML='<div class="search-empty">No matching conversations found.</div>';return;}
- searchResults.innerHTML='';
- results.slice(0,30).forEach(result=>{
-  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;
-  const title=document.createElement('strong');title.textContent=result.title;
-  const snippet=document.createElement('span');snippet.className='search-snippet';snippet.textContent=result.snippet;
-  const meta=document.createElement('small');meta.textContent=[result.tag?'#'+result.tag:'',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ')||'Conversation';
-  button.append(title,snippet,meta);searchResults.append(button);
- });
+ results.slice(0,30).forEach(result=>appendSearchResult(result,false));
+}
+function appendSearchResult(result,showRestore){
+ const item=document.createElement('div');item.className='search-result-row';
+ const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;
+ const title=document.createElement('strong');title.textContent=result.title;
+ const snippet=document.createElement('span');snippet.className='search-snippet';snippet.textContent=result.snippet;
+ const meta=document.createElement('small');meta.textContent=[result.tag?'#'+result.tag:'',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ')||'Conversation';
+ button.append(title,snippet,meta);item.append(button);
+ if(showRestore||result.archived){const restore=document.createElement('button');restore.type='button';restore.className='archive-restore';restore.dataset.restoreChat=result.id;restore.textContent='Restore';item.append(restore);}
+ searchResults.append(item);
 }
 searchInput?.addEventListener('input',renderSearchResults);
 searchResults?.addEventListener('click',event=>{
+ const restore=event.target.closest('[data-restore-chat]');
+ if(restore){if(window.ChtaGJKHistory?.restoreArchived(restore.dataset.restoreChat)){toast('Conversation restored');renderSearchResults();}return;}
  const result=event.target.closest('.search-result[data-chat-id]');if(!result)return;
  if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
 });
