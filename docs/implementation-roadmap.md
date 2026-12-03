@@ -1,6 +1,6 @@
 # Chta GJK — Delivery Roadmap
 
-## What has been started (v1.5)
+## What has been started (v1.6)
 
 The repository now contains a responsive, interactive frontend prototype with:
 - Original Chta GJK chat-inspired brand mark based on the user-provided logo direction.
@@ -44,3 +44,9 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - AI integration: not started
 - Android packaging: not started
 - Release APK: not available yet
+
+
+## Version 1.6 progress
+- Added full-text search with snippets across local conversation titles, messages and tags.
+- Added conversation tags and search navigation, including archived conversations.
+- Pinned conversations continue to act as favorites; tag metadata travels with local backups.
