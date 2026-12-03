@@ -219,6 +219,26 @@
   });
   // Public, narrowly-scoped API for local backup/restore controls.
   window.ChtaGJKHistory = {
+    createFromProject(projectChat) {
+      if (!projectChat || typeof projectChat.title !== 'string' || !Array.isArray(projectChat.messages)) return false;
+      const safeMessages = projectChat.messages.slice(-150)
+        .filter(item => item && (item.role === 'user' || item.role === 'assistant') && typeof item.text === 'string' && item.text.trim())
+        .map(item => ({role:item.role,text:item.text.slice(0,20000)}));
+      const chat = {
+        id:makeId(),
+        title:(projectChat.title.trim() || 'Project chat').slice(0,80),
+        messages:safeMessages,
+        pinned:false,
+        archived:false,
+        tag:'Project',
+        projectId:typeof projectChat.projectId === 'string' ? projectChat.projectId.slice(0,100) : '',
+        updated:Date.now()
+      };
+      chats.unshift(chat);
+      renderChat(chat);
+      persist();
+      return chat.id;
+    },
     exportData() {
       updateCurrent();
       return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};

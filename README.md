@@ -25,7 +25,7 @@ The repository currently includes:
 - Library: add files up to 20 MB each, search and filter files, preview/download them, and delete them.
 - Link existing unassigned Library files to a project, or unlink files without deleting them.
 - Create project-specific chat threads, save messages locally, reopen threads, and delete them independently.
-- Project chat threads are local conversation notes only; generated AI responses require a connected backend.
+- Project chat threads are local conversation notes only; they can be copied into the main chat history for continued use. Generated AI responses still require a connected backend.
 - Project metadata is stored in localStorage and file contents in IndexedDB on the current browser; no cloud sync is implied.
 
 ## Run locally
