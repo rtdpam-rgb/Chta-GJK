@@ -71,6 +71,12 @@
       const label = document.createElement('span');
       label.className = 'history-title';
       label.textContent = chat.title || 'New chat';
+      if (chat.tag) {
+        const tag = document.createElement('span');
+        tag.className = 'history-tag';
+        tag.textContent = chat.tag;
+        button.append(tag);
+      }
       const more = document.createElement('span');
       more.className = 'item-more';
       more.textContent = '···';
@@ -150,6 +156,14 @@
       chat.pinned = !chat.pinned;
       persist(); renderLists();
       status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
+    } else if (action === 'tag') {
+      const value = prompt('Add a short tag (leave empty to remove)', chat.tag || '');
+      if (value !== null) {
+        chat.tag = value.trim().slice(0,24);
+        chat.updated = Date.now();
+        persist(); renderLists();
+        status.textContent = chat.tag ? '● Tag saved' : '● Tag removed';
+      }
     } else if (action === 'archive') {
       chat.archived = true;
       persist();
@@ -194,6 +208,30 @@
       updateCurrent();
       return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};
     },
+    search(query) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return [];
+      return chats.map(chat => {
+        const title = chat.title || 'New chat';
+        const message = chat.messages.find(item => item.text.toLowerCase().includes(q));
+        const haystack = [title, chat.tag || '', ...chat.messages.map(item => item.text)].join(' ').toLowerCase();
+        if (!haystack.includes(q)) return null;
+        const matched = message?.text || (chat.tag?.toLowerCase().includes(q) ? 'Tag: ' + chat.tag : title);
+        const index = matched.toLowerCase().indexOf(q);
+        const snippet = matched.length > 120 ? '…' + matched.slice(Math.max(0,index-45),Math.min(matched.length,index+75)) + '…' : matched;
+        return {id:chat.id,title,tag:chat.tag || '',snippet,updated:chat.updated || 0,pinned:!!chat.pinned,archived:!!chat.archived};
+      }).filter(Boolean).sort((a,b)=>b.updated-a.updated);
+    },
+    selectChat(id) {
+      const chat = chats.find(item => item.id === id);
+      if (!chat) return false;
+      if (chat.archived) {
+        chat.archived = false;
+        persist();
+      }
+      renderChat(chat);
+      return true;
+    },
     clearAll() {
       chats = [{id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()}];
       activeId = chats[0].id;
@@ -220,6 +258,7 @@
           messages:safeMessages,
           pinned:raw.pinned === true,
           archived:raw.archived === true,
+          tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
           updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
         });
         known.add(raw.id);
