@@ -1,6 +1,6 @@
 /* Chta GJK v1.17 — offline app shell. */
 'use strict';
-const CACHE_NAME = 'chta-gjk-shell-v1.24';
+const CACHE_NAME = 'chta-gjk-shell-v1.25';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './folder-controls.js',
   './search-experience.js',
   './message-bookmarks.js',
+  './chat-notes.js',
   './app.js',
   './enhancements.js',
   './shortcuts.js',
