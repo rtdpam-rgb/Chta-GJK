@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v1.15
+## Current build: v1.16
 
 The repository currently includes:
 - Responsive chat interface with desktop sidebar and mobile drawer.
@@ -25,7 +25,7 @@ The repository currently includes:
 - Library: add files up to 20 MB each, search and filter files, preview/download them, and delete them.
 - Link existing unassigned Library files to a project, or unlink files without deleting them.
 - Create project-specific chat threads, save messages locally, reopen, rename, search and delete them independently.
-- Project chat threads are local conversation notes only; they can be synced into a linked main-history conversation. Repeated sync updates the same main-history copy instead of creating duplicates. Existing main-history chats can also be linked to a project and later unlinked without deleting the chat. Project associations are preserved in JSON backups. Generated AI responses still require a connected backend.
+- Project chat threads are local conversation notes only; they can be synced into a linked main-history conversation. Repeated sync updates the same main-history copy instead of creating duplicates. Linked copies can also be synced back into their original project chat. Existing main-history chats can also be linked to a project and later unlinked without deleting the chat. Project associations are preserved in JSON backups. Generated AI responses still require a connected backend.
 - Project metadata is stored in localStorage and file contents in IndexedDB on the current browser; no cloud sync is implied.
 
 ## Run locally
