@@ -219,6 +219,21 @@
   });
   // Public, narrowly-scoped API for local backup/restore controls.
   window.ChtaGJKHistory = {
+    listChats() {
+      updateCurrent();
+      return chats.filter(chat => !chat.archived).map(chat => ({id:chat.id,title:chat.title||'New chat',updated:chat.updated||0,messageCount:Array.isArray(chat.messages)?chat.messages.length:0,projectId:typeof chat.projectId==='string'?chat.projectId:''}));
+    },
+    assignToProject(chatId, projectId) {
+      if (typeof projectId !== 'string' || !projectId.trim() || projectId.length > 100) return false;
+      const chat=chats.find(item=>item.id===chatId&&!item.archived);
+      if(!chat)return false;
+      chat.projectId=projectId;chat.tag='Project';chat.updated=Date.now();persist();renderLists();return true;
+    },
+    unassignFromProject(chatId, projectId) {
+      const chat=chats.find(item=>item.id===chatId&&!item.archived);
+      if(!chat||chat.projectId!==projectId)return false;
+      chat.projectId='';if(chat.tag==='Project')chat.tag='';chat.updated=Date.now();persist();renderLists();return true;
+    },
     createFromProject(projectChat) {
       if (!projectChat || typeof projectChat.title !== 'string' || !Array.isArray(projectChat.messages)) return false;
       const safeMessages = projectChat.messages.slice(-150)
