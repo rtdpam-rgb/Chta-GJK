@@ -2,7 +2,7 @@
 
 This project is an original AI chat product with familiar conversational UX patterns. It is **not a pixel-for-pixel copy** of ChatGPT, and it does not use OpenAI branding, assets, or proprietary source code. The goal is feature parity where practical, with Chta GJK's own visual identity.
 
-## Implemented in the current frontend prototype (v1.5)
+## Implemented in the current frontend prototype (v1.6)
 - Responsive desktop/mobile shell with slide-out mobile sidebar.
 - Chta GJK brand mark, welcome view, prompt suggestions and chat composer.
 - Sidebar sections, recent conversation examples and chat search.
@@ -37,3 +37,10 @@ Never put model-provider API keys in browser JavaScript. All AI calls must pass 
 
 ## Android deliverable
 A web UI prototype is not an APK. Android packaging, signing, installation tests and a release build are separate tasks after the interface and backend are complete. The intended goal is a free-to-install APK; AI service and hosting costs depend on the eventual provider and deployment.
+
+
+## Version 1.6 additions
+- Full-text search across conversation titles, message text and tags, including archived conversations.
+- Search results show message snippets and conversation status; selecting a result opens that conversation.
+- Conversation tags can be added, changed or removed from the chat context menu. Tags are included in local JSON backups.
+- Pinned conversations remain the built-in favorites workflow.
