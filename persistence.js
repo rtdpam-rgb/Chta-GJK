@@ -221,7 +221,7 @@
   window.ChtaGJKHistory = {
     listChats() {
       updateCurrent();
-      return chats.filter(chat => !chat.archived).map(chat => ({id:chat.id,title:chat.title||'New chat',updated:chat.updated||0,messageCount:Array.isArray(chat.messages)?chat.messages.length:0,projectId:typeof chat.projectId==='string'?chat.projectId:''}));
+      return chats.filter(chat => !chat.archived).map(chat => ({id:chat.id,title:chat.title||'New chat',updated:chat.updated||0,messageCount:Array.isArray(chat.messages)?chat.messages.length:0,projectId:typeof chat.projectId==='string'?chat.projectId:'',projectChatId:typeof chat.projectChatId==='string'?chat.projectChatId:''}));
     },
     assignToProject(chatId, projectId) {
       if (typeof projectId !== 'string' || !projectId.trim() || projectId.length > 100) return false;
@@ -233,6 +233,15 @@
       const chat=chats.find(item=>item.id===chatId&&!item.archived);
       if(!chat||chat.projectId!==projectId)return false;
       chat.projectId='';if(chat.tag==='Project')chat.tag='';chat.updated=Date.now();persist();renderLists();return true;
+    },
+    syncFromProject(projectChat) {
+      if (!projectChat || typeof projectChat.id !== 'string' || !projectChat.id.trim() || typeof projectChat.title !== 'string' || !Array.isArray(projectChat.messages)) return false;
+      const safeMessages=projectChat.messages.slice(-150).filter(item=>item&&(item.role==='user'||item.role==='assistant')&&typeof item.text==='string'&&item.text.trim()).map(item=>({role:item.role,text:item.text.slice(0,20000)}));
+      let chat=chats.find(item=>item.projectChatId===projectChat.id);
+      const now=Date.now();
+      if(chat){chat.title=(projectChat.title.trim()||'Project chat').slice(0,80);chat.messages=safeMessages;chat.projectId=typeof projectChat.projectId==='string'?projectChat.projectId.slice(0,100):'';chat.tag='Project';chat.archived=false;chat.updated=now;}
+      else {chat={id:makeId(),title:(projectChat.title.trim()||'Project chat').slice(0,80),messages:safeMessages,pinned:false,archived:false,tag:'Project',projectId:typeof projectChat.projectId==='string'?projectChat.projectId.slice(0,100):'',projectChatId:projectChat.id.slice(0,100),updated:now};chats.unshift(chat);}
+      renderChat(chat);persist();return chat.id;
     },
     createFromProject(projectChat) {
       if (!projectChat || typeof projectChat.title !== 'string' || !Array.isArray(projectChat.messages)) return false;
@@ -321,6 +330,8 @@
           pinned:raw.pinned === true,
           archived:raw.archived === true,
           tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
+          projectId:typeof raw.projectId === 'string' ? raw.projectId.slice(0,100) : '',
+          projectChatId:typeof raw.projectChatId === 'string' ? raw.projectChatId.slice(0,100) : '',
           updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
         });
         known.add(raw.id);
