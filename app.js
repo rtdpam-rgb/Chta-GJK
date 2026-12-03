@@ -64,3 +64,9 @@ const oldSend=send;
 send=function(){const value=input.value.trim();if(!value)return;if(!activeConversation||!activeHistoryButton())addHistory(value.length> thirty?value.slice(0,30)+'…':value);oldSend()};
 const thirty=30;
 newChat=function(){activeConversation=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
+
+/* Rebind controls after wrapping the preview handlers above. */
+$('#sendBtn').removeEventListener('click', oldSend);
+$('#sendBtn').addEventListener('click', send);
+$('#newChat').removeEventListener('click', newChat);
+$('#newChat').addEventListener('click', newChat);
