@@ -42,3 +42,22 @@ Desktop, tablet, and mobile layouts; light and dark themes; chat, history, attac
 ## Current scope boundary
 
 The repository contains a working static frontend prototype. Conversations are stored in the current browser using localStorage; they are not synced to a server or account. AI responses are still preview placeholders, and no backend or authentication service is connected.
+
+
+## Run the app locally
+
+Requirements: Node.js 20 or newer.
+
+1. Copy `.env.example` to `.env`.
+2. Add your provider key to `AI_API_KEY` in `.env`. Keep this file private.
+3. Optionally set `AI_BASE_URL` and `AI_MODEL` for your OpenAI-compatible provider.
+4. Run `npm start`.
+5. Open `http://localhost:3000`.
+
+Run the automated server checks with `npm test`.
+
+### AI connection and security
+
+The browser sends chat messages to the same-origin `/api/chat` route. The Node server forwards them to the configured OpenAI-compatible chat-completions endpoint. The API key stays on the server and is never sent to the browser. The server includes request-size and message validation, a basic per-IP rate limit, a provider timeout, and same-origin checks.
+
+The app can still show its interface without a configured key, but sending a message will return a clear setup error until `AI_API_KEY` is configured. This is a starter backend: before public deployment, add production-grade rate limiting, user authentication, abuse monitoring, and an appropriate privacy policy. Browser-local chat history is not cloud synced.
