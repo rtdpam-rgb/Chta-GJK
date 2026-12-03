@@ -2,7 +2,7 @@
 
 This project is an original AI chat product with familiar conversational UX patterns. It is **not a pixel-for-pixel copy** of ChatGPT, and it does not use OpenAI branding, assets, or proprietary source code. The goal is feature parity where practical, with Chta GJK's own visual identity.
 
-## Implemented in the current frontend prototype (v1.0)
+## Implemented in the current frontend prototype (v1.1)
 - Responsive desktop/mobile shell with slide-out mobile sidebar.
 - Chta GJK brand mark, welcome view, prompt suggestions and chat composer.
 - Sidebar sections, recent conversation examples and chat search.
@@ -11,7 +11,8 @@ This project is an original AI chat product with familiar conversational UX patt
 - GitHub-style Markdown tables with horizontal scrolling.
 - Local image thumbnail previews and full-screen image gallery (preview only; no upload processing).
 - Slash-command picker for common actions and keyboard shortcuts.
-- Browser-local autosave and restore for the current conversation (no account sync or server storage).
+- Browser-local multi-conversation history with create, switch, rename, pin, archive, delete and restore.
+- Local chat search across conversation titles and message text.
 - Assistant response action controls (copy/feedback/share visual affordances).
 - Settings modal with General, Appearance, Personalization, Data Controls, Connected Apps and About panels.
 - Profile modal and voice conversation visual preview.
