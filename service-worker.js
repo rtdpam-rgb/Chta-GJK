@@ -1,6 +1,6 @@
 /* Chta GJK v1.17 — offline app shell. */
 'use strict';
-const CACHE_NAME = 'chta-gjk-shell-v1.17';
+const CACHE_NAME = 'chta-gjk-shell-v1.18';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const APP_SHELL = [
   './attachment-experience.css',
   './workspace.css',
   './pwa.css',
+  './voice-tools.css',
   './app.js',
   './enhancements.js',
   './shortcuts.js',
@@ -21,6 +22,7 @@ const APP_SHELL = [
   './account.js',
   './workspace.js',
   './pwa.js',
+  './voice-tools.js',
   './assets/brand-mark.svg'
 ];
 
