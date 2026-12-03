@@ -50,3 +50,12 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Added full-text search with snippets across local conversation titles, messages and tags.
 - Added conversation tags and search navigation, including archived conversations.
 - Pinned conversations continue to act as favorites; tag metadata travels with local backups.
+
+
+## Version 1.17 — installable PWA and offline shell
+- Added a web app manifest with standalone display mode and Chta GJK branding.
+- Added a browser install action when the browser exposes the native install prompt.
+- Added a service worker to cache the app shell, serve the interface offline, and clean up older Chta GJK caches.
+- Added responsive styling and linked the PWA assets from the main document.
+- Offline support covers the cached frontend and browser-local data only; no AI backend or cloud sync is implied.
+- Validation performed in this change: source-level review only. Browser install and offline behavior still require testing on supported browsers and devices.
