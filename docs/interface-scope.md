@@ -70,3 +70,10 @@ A web UI prototype is not an APK. Android packaging, signing, installation tests
 - Local attachment validation, duplicate detection, file count and size limits, remove-all control, image preview, and browser-based PDF preview.
 - Printable conversation export with browser Print / Save as PDF; this uses the browser print dialog rather than a server-side PDF generator.
 - Attachments remain local and are not transmitted to any AI service.
+
+
+## Version 1.21 additions
+- Sidebar folder navigation with All chats and per-folder filters.
+- Create, rename, delete folders; move chats from the chat context menu.
+- Deleting a folder never deletes its conversations.
+- Folder metadata is stored locally and included in JSON backups.
