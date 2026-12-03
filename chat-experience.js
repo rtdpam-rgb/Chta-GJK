@@ -26,6 +26,25 @@
     } catch (_) { return false; }
   };
   messages.addEventListener('click', async event => {
+    const reaction = event.target.closest('[data-message-reaction]');
+    if (reaction) {
+      const row = reaction.closest('.message');
+      if (!row || !row.classList.contains('assistant')) return;
+      const active = reaction.getAttribute('aria-pressed') === 'true';
+      row.querySelectorAll('[data-message-reaction]').forEach(button => { button.setAttribute('aria-pressed','false'); button.classList.remove('reaction-active'); });
+      if (!active) { reaction.setAttribute('aria-pressed','true'); reaction.classList.add('reaction-active'); notify('Reaction selected. Session-only feedback.'); }
+      else notify('Reaction cleared.');
+      return;
+    }
+    const editControl = event.target.closest('[data-inline-edit]');
+    if (editControl) {
+      const row = editControl.closest('.message'), bubble = row?.querySelector('.bubble'), editor = row?.querySelector('.inline-message-editor');
+      if (!row || !bubble || !editor) return;
+      if (editControl.dataset.inlineEdit === 'cancel') { editor.remove(); bubble.classList.remove('editing-source'); row.querySelector('.message-actions')?.classList.remove('editing-actions'); return; }
+      const updated = editor.value.trim();
+      if (!updated) { notify('A message cannot be empty.'); editor.focus(); return; }
+      bubble.textContent = updated; editor.remove(); bubble.classList.remove('editing-source'); row.querySelector('.message-actions')?.classList.remove('editing-actions'); notify('Message updated in this conversation.'); return;
+    }
     const button = event.target.closest('[data-message-action]');
     if (!button) return;
     const row = button.closest('.message');
@@ -35,11 +54,14 @@
     if (action === 'copy') {
       notify(await copyText(text) ? 'Message copied.' : 'Could not copy this message.');
     } else if (action === 'edit' && row.classList.contains('user')) {
-      composer.value = text;
-      composer.dispatchEvent(new Event('input', {bubbles:true}));
-      composer.focus();
-      composer.setSelectionRange(composer.value.length, composer.value.length);
-      notify('Message copied to the composer. Your original message is unchanged.');
+      if (row.querySelector('.inline-message-editor')) return;
+      const bubble = row.querySelector('.bubble'), editor = document.createElement('textarea'), controls = document.createElement('div');
+      editor.className = 'inline-message-editor'; editor.value = text; editor.maxLength = 20000; editor.setAttribute('aria-label','Edit your message');
+      controls.className = 'inline-message-edit-controls';
+      const save = document.createElement('button'); save.type='button'; save.dataset.inlineEdit='save'; save.textContent='Save edit';
+      const cancel = document.createElement('button'); cancel.type='button'; cancel.dataset.inlineEdit='cancel'; cancel.textContent='Cancel';
+      controls.append(save,cancel); bubble.classList.add('editing-source'); bubble.after(editor,controls);
+      row.querySelector('.message-actions')?.classList.add('editing-actions'); editor.focus(); editor.setSelectionRange(editor.value.length,editor.value.length);
     } else if (action === 'share') {
       try {
         if (navigator.share) await navigator.share({title:'Chta GJK message', text});
