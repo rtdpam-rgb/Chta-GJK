@@ -247,6 +247,18 @@
       renderChat(chat);
       return true;
     },
+    listArchived() {
+      return chats.filter(chat => chat.archived).sort((a,b)=>(b.updated||0)-(a.updated||0)).map(chat=>({
+        id:chat.id,title:chat.title||'Archived chat',updated:chat.updated||0,
+        snippet:chat.messages.find(item=>item.role==='user')?.text?.slice(0,120)||'No messages',
+        pinned:!!chat.pinned,tag:chat.tag||''
+      }));
+    },
+    restoreArchived(id) {
+      const chat=chats.find(item=>item.id===id&&item.archived);
+      if(!chat)return false;
+      chat.archived=false;chat.updated=Date.now();persist();renderLists();return true;
+    },
     clearAll() {
       chats = [{id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()}];
       activeId = chats[0].id;
