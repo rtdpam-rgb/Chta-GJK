@@ -1,0 +1,36 @@
+# Chta GJK — Delivery Roadmap
+
+## What has been started
+
+The repository now contains a responsive, interactive frontend prototype with:
+- Original Chta GJK chat-inspired brand mark based on the user-provided logo direction.
+- Desktop sidebar and mobile slide-out drawer.
+- Welcome screen and suggestion cards.
+- Chat message layout and local demo response.
+- Message composer, attachment menu, search modal, and light/dark theme toggle.
+- Responsive layout rules for phone and desktop widths.
+
+## Important prototype limits
+
+This is a frontend UI prototype, not a connected AI product yet. Messages are not sent to an AI model and are not persisted. The attachment options are visual placeholders. Voice, account sign-in, history storage, connected apps, and settings still need implementation.
+
+## Delivery sequence
+
+1. Finalize brand mark and UI direction.
+2. Complete screen designs and responsive states.
+3. Add secure backend and AI model integration (never expose provider secrets in browser code).
+4. Add authentication, chat persistence, file handling, and safety/error states.
+5. Package the approved mobile experience for Android and test on real devices.
+6. Produce a signed release APK and document installation.
+
+## APK expectations
+
+An APK is a compiled Android application package. GitHub source files alone are not an installable APK. A reliable release requires an Android build configuration, tested build environment, signing configuration, and device testing. The project can be prepared for a free-to-install APK; AI inference may still incur provider or hosting costs unless a genuinely free model/hosting option is selected.
+
+## Build status
+
+- UI prototype: started
+- Backend: not started
+- AI integration: not started
+- Android packaging: not started
+- Release APK: not available yet
