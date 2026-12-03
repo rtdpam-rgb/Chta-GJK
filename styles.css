@@ -66,3 +66,9 @@ body.light .autosave-status{color:#16865e}
 .history-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .history-item .item-more{flex:0 0 auto;opacity:.55;padding:0 3px}
 .history-item:hover .item-more,.history-item.selected .item-more{opacity:1}
+
+/* v1.2 — local chat backup controls */
+.backup-controls{display:inline-flex;align-items:center;gap:5px;margin-left:6px}
+.backup-controls button{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:7px;padding:4px 7px;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}
+.backup-controls button:hover{color:var(--text);border-color:var(--accent)}
+@media(max-width:640px){.composer-hint{flex-wrap:wrap}.backup-controls{margin-left:0}}
