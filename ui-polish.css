@@ -62,3 +62,11 @@ body.light .topbar{background:#f5f6fbe8}
 .plus-btn,.eyebrow{color:var(--accent)}
 .model-pill i{background:#5de0bd}
 .preference-note{font-size:10px!important;line-height:1.5;color:var(--muted);margin-top:4px}
+
+/* Local profile editor */
+.profile-form{display:grid;gap:12px;margin:18px 0;padding:15px;border:1px solid var(--line);border-radius:12px}
+.profile-form label{display:grid;gap:6px;font-size:11px;color:var(--muted)}
+.profile-form input{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:#ffffff08;color:var(--text);font-size:13px}
+.profile-form input:focus{outline:2px solid var(--accent,#8872ff);outline-offset:2px}
+.profile-save{justify-self:end;padding:9px 14px;border:0;border-radius:8px;background:var(--accent,#8872ff);color:white;font-weight:700;font-size:11px;cursor:pointer}
+.profile-local-note{font-size:10px;line-height:1.5;color:var(--muted);padding:8px 2px}
