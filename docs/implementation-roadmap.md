@@ -95,3 +95,12 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Deleting a folder leaves its conversations intact in All chats.
 - Folder data is included in JSON backups and imported chats retain their folder assignment when the folder exists or is restored from backup.
 - Validation performed: source-level review only; backup round-trip, folder operations, mobile sidebar behavior, and browser persistence require testing.
+
+
+## Version 1.22 — favorites and advanced search
+- Added a dedicated Favorites section and a favorite toggle in the conversation context menu.
+- Added search filter chips for All, Favorites, Pinned, and Archived conversations.
+- Search results show matching snippets and state metadata; archived results can be restored from the search panel.
+- Added Ctrl/Cmd+F as a shortcut to open conversation search.
+- Favorite state is preserved in local JSON backups.
+- Validation performed: source-level review only; keyboard navigation, filter combinations, restore flow, and responsive search layout require browser/device testing.
