@@ -7,15 +7,16 @@
   const composer=document.querySelector('.composer');
   const picker=document.querySelector('#cameraPick');
   if(!input||!tray||!composer)return;
-  let selected=[];
+  let selected=[];let objectUrls=[];
   const formatSize=bytes=>bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(1)+' MB';
   const render=()=>{
+    objectUrls.forEach(url=>URL.revokeObjectURL(url));objectUrls=[];
     tray.replaceChildren();
     tray.classList.toggle('hidden',selected.length===0);
     selected.forEach((file,index)=>{
       const chip=document.createElement('div');chip.className='attachment-chip gjk-file-chip';
       if(file.type.startsWith('image/')){
-        const image=document.createElement('img');image.className='gjk-file-thumb';image.alt='';image.src=URL.createObjectURL(file);chip.append(image);
+        const image=document.createElement('img');image.className='gjk-file-thumb';image.alt='';image.src=URL.createObjectURL(file);objectUrls.push(image.src);chip.append(image);
       } else {
         const symbol=document.createElement('span');symbol.className='file-symbol';symbol.textContent='▤';chip.append(symbol);
       }
@@ -56,7 +57,7 @@
   }));
   document.addEventListener('paste',event=>{
     const images=[...(event.clipboardData?.items||[])].filter(item=>item.type.startsWith('image/')).map(item=>item.getAsFile()).filter(Boolean);
-    if(images.length){addFiles(images.map((file,index)=>new File([file],'pasted-image-'+(selected.length+index+1)+'.png',{type:file.type||'image/png'})));window.toast?.('Pasted image added to local preview');}
+    if(images.length){addFiles(images.map((file,index)=>new File([file],'pasted-image-'+(selected.length+index+1)+'.png',{type:file.type||'image/png'})));const toast=document.querySelector('#toast');if(toast){toast.textContent='Pasted image added to local preview';toast.classList.remove('hidden');setTimeout(()=>toast.classList.add('hidden'),2200);}}
   });
   window.ChtaGJKAttachments={get count(){return selected.length;},clear(){selected=[];render();},list(){return selected.map(file=>({name:file.name,type:file.type,size:file.size}));}};
 })();
