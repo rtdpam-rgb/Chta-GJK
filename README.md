@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v1.18
+## Current build: v1.19
 
 The repository currently includes:
 - Responsive chat interface with desktop sidebar and mobile drawer.
@@ -29,6 +29,7 @@ The repository currently includes:
 - Project metadata is stored in localStorage and file contents in IndexedDB on the current browser; no cloud sync is implied.
 - Installable Progressive Web App (PWA) support with a web app manifest, browser install prompt, and cached offline app shell. Offline mode supports the cached interface and locally stored data; AI requests and online services are not available offline.
 - Browser-native voice tools: speech-to-text draft capture, transcript review before insertion, language selection, and text-to-speech playback of the typed draft where supported. Microphone permission is requested only after the user starts recording.
+- Message actions for copying, sharing, editing into the composer, and local feedback; loading animation while the local demo response is prepared. Regeneration is clearly marked as unavailable until the AI backend exists.
 
 ## Run locally
 
