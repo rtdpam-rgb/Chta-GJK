@@ -118,3 +118,10 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Added quick assistant-message reactions (👍, ❤️, 🤔). These are session-only visual feedback and are not uploaded.
 - Extended JSON backup export/import to include and merge up to 500 saved messages.
 - Validation: source-level review only; test editing across chat switches, backup round-trip, reaction state, and mobile layouts in browsers.
+
+
+## Version 1.25 — conversation notes and settings polish
+- Added private notes per conversation, with autosave, character counter, and 5,000-character limit.
+- Notes are stored with each local conversation and therefore travel with the existing JSON chat backup.
+- Added a notes shortcut in the chat toolbar and a dedicated notes dialog.
+- Validation: source-level review only; test autosave timing, chat switching, backup round-trip, modal focus, and responsive layout in browsers.
