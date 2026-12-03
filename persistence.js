@@ -139,7 +139,7 @@
     status.textContent = '● Chat loaded locally';
   }
   function createChat() {
-    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()};
+    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,folderId:activeFolderId||'',updated:Date.now()};
     chats.unshift(chat);
     renderChat(chat);
     persist();
@@ -292,6 +292,7 @@
         archived:false,
         tag:'Project',
         projectId:typeof projectChat.projectId === 'string' ? projectChat.projectId.slice(0,100) : '',
+        folderId:activeFolderId||'',
         updated:Date.now()
       };
       chats.unshift(chat);
