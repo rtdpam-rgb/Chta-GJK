@@ -183,5 +183,37 @@
     if (chat) chat.messages = readMessages();
     try { localStorage.setItem(KEY, JSON.stringify(chats)); } catch (_) {}
   });
+  // Public, narrowly-scoped API for local backup/restore controls.
+  window.ChtaGJKHistory = {
+    exportData() {
+      updateCurrent();
+      return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};
+    },
+    importData(payload) {
+      if (!payload || payload.format !== 'chta-gjk-local-backup' || !Array.isArray(payload.chats)) {
+        throw new Error('This file is not a valid Chta GJK backup.');
+      }
+      const known = new Set(chats.map(chat => chat.id));
+      let added = 0;
+      payload.chats.slice(0,500).forEach(raw => {
+        if (!raw || typeof raw.id !== 'string' || known.has(raw.id) || !Array.isArray(raw.messages)) return;
+        const safeMessages = raw.messages.slice(-150).filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').map(m => ({role:m.role,text:m.text.slice(0,20000)}));
+        chats.push({
+          id:raw.id.slice(0,100),
+          title:(typeof raw.title === 'string' ? raw.title : 'Imported chat').slice(0,80),
+          messages:safeMessages,
+          pinned:raw.pinned === true,
+          archived:raw.archived === true,
+          updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
+        });
+        known.add(raw.id);
+        added++;
+      });
+      renderLists();
+      persist();
+      return added;
+    }
+  };
+
   persist();
 })();
