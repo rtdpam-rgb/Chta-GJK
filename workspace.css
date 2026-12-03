@@ -11,3 +11,5 @@
 
 .gjk-project-chat-search{display:grid;gap:6px;margin:0 0 12px;color:#9da8c8;font-size:11px;font-weight:700}.gjk-project-chat-search input{width:100%;box-sizing:border-box;border:1px solid #aebeff29;border-radius:10px;background:#0d1428;color:#f4f6ff;padding:10px 12px;font:12px 'DM Sans',sans-serif}.gjk-project-chat-row[hidden]{display:none!important}body.light .gjk-project-chat-search input{background:#fff;color:#20263b;border-color:#dce1ef}
 @media(max-width:650px){.gjk-project-chat-row [data-ws-rename-chat],.gjk-project-chat-row [data-ws-open-chat]{font-size:10px;padding:7px 9px}}
+
+.gjk-main-history-heading{margin-top:22px}.gjk-linked-history,.gjk-main-history-available{display:grid;gap:8px;margin:10px 0 18px}.gjk-main-history-available h4{margin:8px 0 2px;font-size:13px;color:var(--text,#eef1ff)}.gjk-linked-history .gjk-project-chat-row,.gjk-main-history-available .gjk-project-chat-row{min-width:0}.gjk-project-chat-row .gjk-file-copy{min-width:0}.gjk-project-chat-row .gjk-file-copy b{overflow-wrap:anywhere}
