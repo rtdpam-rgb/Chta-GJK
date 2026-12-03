@@ -21,3 +21,11 @@
 .gjk-help{display:block;margin-top:8px}
 .gjk-feature-card{display:flex;align-items:flex-start;gap:12px}.gjk-feature-card>span{font-size:22px}.gjk-feature-card em{margin-left:auto;color:var(--muted);font-size:10px;white-space:nowrap}
 @media(max-width:560px){.gjk-setting-row{align-items:flex-start;flex-direction:column}.gjk-setting-row select{max-width:none;width:100%}.gjk-popover{right:-8px}.gjk-feature-card{flex-wrap:wrap}}
+
+/* Archived conversation search and restore controls */
+.archive-heading{padding:12px 10px 6px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1.3px}
+.search-result-row{display:flex;align-items:center;gap:8px;padding:3px;border-bottom:1px solid var(--border)}
+.search-result-row .search-result{flex:1;min-width:0}
+.archive-restore{flex:0 0 auto;border:1px solid var(--border);border-radius:8px;padding:7px 10px;background:transparent;color:var(--text);font-size:11px;cursor:pointer}
+.archive-restore:hover{border-color:var(--cyan);background:rgba(53,216,232,.08)}
+.archive-empty{padding-top:2px}
