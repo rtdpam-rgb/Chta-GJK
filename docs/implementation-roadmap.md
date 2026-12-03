@@ -104,3 +104,10 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Added Ctrl/Cmd+F as a shortcut to open conversation search.
 - Favorite state is preserved in local JSON backups.
 - Validation performed: source-level review only; keyboard navigation, filter combinations, restore flow, and responsive search layout require browser/device testing.
+
+
+## Version 1.23 — saved messages
+- Added per-message save/remove controls for user and assistant messages.
+- Added a dedicated Saved Messages collection with text search, copy, remove, and saved date.
+- Bookmarks are stored in a separate browser-local key and capped at 500 items.
+- Validation performed: source-level review only; bookmark persistence, duplicate-text behavior, clipboard permissions, modal accessibility, and mobile layout require browser/device testing.

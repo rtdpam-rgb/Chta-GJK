@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v1.22
+## Current build: v1.23
 
 The repository currently includes:
 - Responsive chat interface with desktop sidebar and mobile drawer.
@@ -34,6 +34,7 @@ The repository currently includes:
 - Printable conversation export: use the PDF control to open a print-ready conversation and choose Save as PDF in the browser print dialog.
 - Browser-local chat folders with create, rename, delete, filter, and move-chat actions. Folder metadata is included in local backups.
 - Favorite conversations with a dedicated sidebar list, plus search filters for all, favorites, pinned, and archived chats.
+- Save individual user or assistant messages to a searchable Saved Messages collection; copy or remove saved items. Saved messages remain local to the browser.
 
 ## Run locally
 
