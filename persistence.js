@@ -60,34 +60,49 @@
     renderLists();
   }
   function renderLists() {
-    historyList.innerHTML = '';
-    pinnedList.innerHTML = '';
-    const activeChats = chats.filter(c => !c.archived && !c.pinned).sort((a,b) => b.updated-a.updated);
-    const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => b.updated-a.updated);
+    const previous7List = document.querySelector('#previous7List');
+    const olderList = document.querySelector('#olderList');
+    const previous7Head = document.querySelector('#previous7Head');
+    const olderHead = document.querySelector('#olderHead');
+    [historyList, previous7List, olderList, pinnedList].forEach(list => { if (list) list.innerHTML = ''; });
+    const activeChats = chats.filter(c => !c.archived && !c.pinned).sort((a,b) => (b.updated||0)-(a.updated||0));
+    const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => (b.updated||0)-(a.updated||0));
     function addItem(chat, target) {
+      if (!target) return;
       const button = document.createElement('button');
+      button.type = 'button';
       button.className = 'history-item' + (chat.id === activeId ? ' selected' : '');
       button.dataset.chatId = chat.id;
       const label = document.createElement('span');
       label.className = 'history-title';
       label.textContent = chat.title || 'New chat';
+      const more = document.createElement('span');
+      more.className = 'item-more';
+      more.textContent = '···';
+      more.setAttribute('aria-hidden','true');
+      button.append(label);
       if (chat.tag) {
         const tag = document.createElement('span');
         tag.className = 'history-tag';
         tag.textContent = chat.tag;
         button.append(tag);
       }
-      const more = document.createElement('span');
-      more.className = 'item-more';
-      more.textContent = '···';
-      more.setAttribute('aria-hidden','true');
-      button.append(label, more);
+      button.append(more);
       target.append(button);
     }
-    activeChats.forEach(c => addItem(c, historyList));
-    pinnedChats.forEach(c => addItem(c, pinnedList));
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const weekStart = todayStart - 7 * 24 * 60 * 60 * 1000;
+    activeChats.forEach(chat => {
+      const updated = Number(chat.updated) || 0;
+      const target = updated >= todayStart ? historyList : updated >= weekStart ? previous7List : olderList;
+      addItem(chat, target);
+    });
+    pinnedChats.forEach(chat => addItem(chat, pinnedList));
+    if (previous7Head) previous7Head.classList.toggle('hidden', !previous7List?.children.length);
+    if (olderHead) olderHead.classList.toggle('hidden', !olderList?.children.length);
     if (!pinnedChats.length) pinnedList.innerHTML = '<span class="empty-pinned">Your pinned chats appear here</span>';
-    if (!activeChats.length) historyList.innerHTML = '<span class="empty-pinned">No recent chats</span>';
+    if (!historyList.children.length) historyList.innerHTML = '<span class="empty-pinned">No chats today</span>';
   }
   function renderChat(chat) {
     restoring = true;
