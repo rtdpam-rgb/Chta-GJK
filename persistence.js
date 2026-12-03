@@ -33,7 +33,7 @@
   }
   let activeId = localStorage.getItem(ACTIVE_KEY);
   if (!chats.some(c => c.id === activeId && !c.archived)) activeId = chats.find(c => !c.archived)?.id || null;
-  let restoring = false, saveTimer;
+  let restoring = false, creatingNew = false, saveTimer;
 
   const current = () => chats.find(c => c.id === activeId);
   function persist() {
@@ -106,10 +106,10 @@
 
   renderLists();
   renderChat(current());
-  const observer = new MutationObserver(() => { if (!restoring) updateCurrent(); });
+  const observer = new MutationObserver(() => { if (!restoring && !creatingNew) updateCurrent(); });
   observer.observe(messages, {childList:true,subtree:true,characterData:true});
 
-  document.querySelector('#newChat')?.addEventListener('click', () => setTimeout(createChat, 0));
+  document.addEventListener('click', event => {\n    if (!event.target.closest('#newChat')) return;\n    updateCurrent();\n    creatingNew = true;\n    setTimeout(() => { creatingNew = false; createChat(); }, 0);\n  }, true);
   document.addEventListener('click', event => {
     const item = event.target.closest('.history-item[data-chat-id]');
     if (!item) return;
