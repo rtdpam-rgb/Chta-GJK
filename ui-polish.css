@@ -1,0 +1,57 @@
+/* Interface polish pass 1: accessibility, responsive spacing and touch targets */
+:root{--focus-ring:0 0 0 3px #9b8aff55}
+html{scroll-behavior:smooth}
+body{min-width:320px}
+button,input,textarea,select{font:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #a99aff;outline-offset:3px}
+.skip-link{position:fixed;top:10px;left:10px;z-index:30;padding:10px 14px;border-radius:9px;background:#fff;color:#15182a;font-size:13px;font-weight:700;transform:translateY(-160%);transition:transform .18s}
+.skip-link:focus{transform:translateY(0)}
+.main{min-height:100dvh}
+.sidebar{height:100dvh;position:sticky;top:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sidebar::-webkit-scrollbar,.settings-nav::-webkit-scrollbar,.settings-content::-webkit-scrollbar{width:5px}
+.sidebar::-webkit-scrollbar-thumb,.settings-nav::-webkit-scrollbar-thumb,.settings-content::-webkit-scrollbar-thumb{background:#8791b433;border-radius:10px}
+.topbar{position:sticky;top:0;z-index:4;background:#090d1de8;backdrop-filter:blur(18px)}
+body.light .topbar{background:#f5f6fbe8}
+.chat-area{min-height:0;overscroll-behavior:contain}
+.composer-wrap{position:sticky;bottom:0;z-index:3;background:linear-gradient(180deg,transparent 0%,var(--bg) 20%);padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.composer{backdrop-filter:blur(18px)}
+.icon-btn,.tiny-btn,.send-btn{touch-action:manipulation}
+.icon-btn{min-width:38px;min-height:38px}
+.suggestion{min-height:108px}
+.search-modal,.modal{max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain}
+.settings-content{overflow:auto;max-height:62vh}
+.context-menu{z-index:12}
+#promptInput{scrollbar-width:thin}
+@media(max-width:760px){
+ .sidebar{position:fixed;inset:0 auto 0 0;height:100dvh;max-width:min(86vw,320px);overflow-y:auto;transform:translateX(-105%);transition:transform .24s ease;box-shadow:var(--shadow)}
+ .sidebar.open{transform:translateX(0)}
+ .topbar{height:60px}
+ .chat-area{width:100%;padding-top:24px}
+ .welcome{margin:auto 0}
+ .hero-mark{width:58px;height:58px;margin-bottom:16px}
+ .suggestions{max-width:560px}
+ .composer-wrap{width:100%;padding-left:10px;padding-right:10px}
+ .composer-hint{font-size:9px}
+ .modal{top:3vh;max-height:94dvh}
+ .settings-layout{min-height:0}
+ .settings-content{max-height:70vh}
+ .message .bubble{max-width:88%}
+}
+@media(max-width:420px){
+ .topbar{gap:3px;padding-inline:8px}
+ .topbar>.icon-btn{width:32px;min-width:32px;padding:0}
+ .mobile-brand{font-size:15px}
+ .suggestion{min-height:100px}
+ .suggestion b{font-size:11px}
+ .composer textarea{font-size:16px}
+ .composer-hint span:first-child{display:none}
+ .disclaimer{line-height:1.5;padding-inline:8px}
+}
+@media(hover:none){
+ .history-item .item-more{opacity:1}
+ .suggestion:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .sidebar{transition:none}
+}
