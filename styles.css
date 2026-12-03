@@ -80,3 +80,8 @@ body.light .autosave-status{color:#16865e}
 .profile-form input:focus,.profile-form select:focus{border-color:var(--accent)}
 .profile-save{border:0;border-radius:9px;padding:10px 14px;background:var(--accent);color:white;font-weight:600;font-size:12px;cursor:pointer}
 .profile-note{padding:11px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:10px;line-height:1.5}
+
+/* v1.4 — privacy controls and persistent appearance settings */
+.data-description{color:var(--muted);font-size:11px;line-height:1.55;margin:10px 0}
+.danger-action{border:1px solid #d95b6b88;background:#d95b6b12;color:#e98291;border-radius:9px;padding:10px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-align:left}
+.danger-action:hover{background:#d95b6b22;border-color:#d95b6b}
