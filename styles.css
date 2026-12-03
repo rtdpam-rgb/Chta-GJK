@@ -55,3 +55,8 @@ body.light .image-preview-modal{background:#111629f2}
 .slash-option:hover,.slash-option.active{background:#8872ff20}
 .slash-option.active strong{color:#c2b6ff}
 .slash-menu.hidden{display:none}
+
+/* v1.0 — discreet local autosave indicator */
+.autosave-status{display:inline-flex;align-items:center;gap:5px;margin-right:auto;color:#73d7b2;font-size:10px;white-space:nowrap}
+body.light .autosave-status{color:#16865e}
+@media(max-width:560px){.autosave-status{font-size:9px}.composer-hint{gap:7px}}
