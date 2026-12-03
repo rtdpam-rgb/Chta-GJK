@@ -1,0 +1,28 @@
+/* Chta GJK v1.17 — install action in the top bar. */
+.install-app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(136, 114, 255, .42);
+  border-radius: 11px;
+  background: rgba(136, 114, 255, .12);
+  color: var(--text, #f5f6ff);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.install-app-btn:hover {
+  background: rgba(136, 114, 255, .2);
+  border-color: rgba(136, 114, 255, .7);
+  transform: translateY(-1px);
+}
+.install-app-btn[hidden] { display: none !important; }
+@media (max-width: 520px) {
+  .install-app-btn { min-height: 34px; padding: 0 9px; font-size: 11px; }
+}
