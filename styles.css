@@ -302,3 +302,17 @@ body.light .inline-code{background:#eee;color:#222}
  .suggestion b,.suggestion small{display:block}
  .composer-hint{font-size:9px}
 }
+
+
+/* v3.15 — keyboard-friendly, touch-safe conversation search */
+.search-result{scroll-margin-block:8px;touch-action:manipulation}
+.search-result:focus-visible{outline:2px solid var(--accent);outline-offset:2px;background:var(--surface)}
+.search-results{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:600px){
+ .search-modal{top:max(8%,env(safe-area-inset-top));width:calc(100% - 20px);padding:15px;border-radius:15px}
+ .search-results{max-height:min(58dvh,480px);gap:8px}
+ .search-result{padding:14px;min-height:64px}
+ .search-result strong{font-size:13px}
+ .search-snippet{font-size:12px}
+ .search-result small{font-size:10px;line-height:1.4}
+}
