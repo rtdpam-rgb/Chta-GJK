@@ -90,7 +90,7 @@ test('normalizes extracted document line endings and preserves tabs', async () =
   const file = { name: 'report.docx', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
   assert.equal(
     await extractDocumentText(file, { async docx() { return '\\uFEFFfirst\\r\\nsecond\\tcolumn'; } }),
-    'first\\nsecond\\tcolumn'
+    'first\nsecond\tcolumn'
   );
 });
 
