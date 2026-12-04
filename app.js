@@ -15,6 +15,19 @@ document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',
 $('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',closeModals);
 $('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()});
 const searchInput=$('#searchInput'),searchResults=$('#searchResults');
+searchInput?.setAttribute('aria-controls','searchResults');
+searchInput?.setAttribute('aria-keyshortcuts','ArrowDown');
+searchResults?.setAttribute('role','list');
+searchResults?.setAttribute('aria-label','Matching conversations');
+function searchResultButtons(){return [...(searchResults?.querySelectorAll('.search-result[data-chat-id]')||[])];}
+function focusSearchResult(index){
+ const buttons=searchResultButtons();
+ if(!buttons.length)return false;
+ const target=buttons[Math.max(0,Math.min(index,buttons.length-1))];
+ target.focus();
+ target.scrollIntoView?.({block:'nearest'});
+ return true;
+}
 function renderSearchResults(){
  if(!searchInput||!searchResults)return;
  const q=searchInput.value.trim();
@@ -23,7 +36,7 @@ function renderSearchResults(){
  if(!results.length){searchResults.innerHTML='<div class="search-empty">No matching conversations found.</div>';return;}
  searchResults.innerHTML='';
  results.slice(0,30).forEach(result=>{
-  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;
+  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;button.setAttribute('role','listitem');
   const title=document.createElement('strong');title.textContent=result.title;
   const snippet=document.createElement('span');snippet.className='search-snippet';snippet.textContent=result.snippet;
   const meta=document.createElement('small');meta.textContent=[result.matchCount?result.matchCount+' matching message'+(result.matchCount===1?'':'s'):'Title or tag match',result.matchedRole==='assistant'?'Assistant reply':result.matchedRole==='user'?'Your message':result.matchedRole==='tag'?'Tag':'Title',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ');
@@ -34,6 +47,20 @@ searchInput?.addEventListener('input',renderSearchResults);
 searchResults?.addEventListener('click',event=>{
  const result=event.target.closest('.search-result[data-chat-id]');if(!result)return;
  if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
+});
+searchInput?.addEventListener('keydown',event=>{
+ if(event.key==='ArrowDown'&&focusSearchResult(0)){event.preventDefault();}
+});
+searchResults?.addEventListener('keydown',event=>{
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+ const buttons=searchResultButtons(),current=buttons.indexOf(document.activeElement);
+ if(!buttons.length)return;
+ event.preventDefault();
+ if(event.key==='Home')focusSearchResult(0);
+ else if(event.key==='End')focusSearchResult(buttons.length-1);
+ else if(event.key==='ArrowDown')focusSearchResult(current<0?0:Math.min(current+1,buttons.length-1));
+ else if(current<=0)searchInput?.focus();
+ else focusSearchResult(current-1);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
