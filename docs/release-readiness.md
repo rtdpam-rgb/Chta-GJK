@@ -24,6 +24,7 @@
 - [ ] Test install, upgrade, app icon, splash screen, back navigation, keyboard, status bar, network failures, and offline behavior on physical devices.
 
 ## Store and legal readiness
+- [x] Add an in-app Data controls disclosure explaining local browser storage, the last-20-message AI request context, attachment text handling, and server/provider processing.
 - [ ] Review and complete `docs/privacy-policy-draft.md`, then publish a policy that matches the deployed server and AI-provider data flow.
 - [ ] Confirm whether terms of service are required and publish them if applicable.
 - [ ] Complete Google Play Data safety and content-rating declarations.
