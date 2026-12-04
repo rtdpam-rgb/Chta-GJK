@@ -30,6 +30,11 @@ export function checksumRecoveryData(data) {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
+function recoveryContentChecksum(data) {
+  const { exportedAt, ...content } = data || {};
+  return checksumRecoveryData(content);
+}
+
 export function createRecoveryEnvelope(backup, createdAt = Date.now()) {
   if (!backup || typeof backup !== 'object' || Array.isArray(backup) ||
       backup.format !== 'chta-gjk-local-backup' || !Array.isArray(backup.chats) ||
@@ -74,7 +79,7 @@ export async function saveRecoverySnapshot(backup, options = {}) {
       const all = store.getAll();
       all.onsuccess = () => {
         const records = all.result;
-        const duplicate = records.some(item => inspectRecoveryEnvelope(item) && item.checksum === envelope.checksum);
+        const duplicate = records.some(item => inspectRecoveryEnvelope(item) && recoveryContentChecksum(item.data) === recoveryContentChecksum(envelope.data));
         if (!duplicate) {
           store.put(envelope);
           saved = true;
