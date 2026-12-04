@@ -244,13 +244,14 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
 }
 
 
-export function normalizeStoredChat(raw, remainingChars = 2_000_000) {
+export function normalizeStoredChat(raw, maxMessages = 150, remainingChars = 2_000_000) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
       typeof raw.id !== 'string' || !raw.id.trim() ||
       typeof raw.title !== 'string' || !Array.isArray(raw.messages)) return null;
   const id = raw.id.trim().slice(0, 100);
   if (!id) return null;
-  const safeMessages = sanitizeImportedMessages(raw.messages, remainingChars);
+  const messageLimit = Number.isFinite(maxMessages) ? Math.max(0, Math.min(150, Math.floor(maxMessages))) : 150;
+  const safeMessages = sanitizeImportedMessages(raw.messages.slice(-messageLimit), remainingChars);
   return {
     id,
     title: raw.title.trim().slice(0, 80) || 'New chat',
@@ -270,7 +271,8 @@ export function normalizeStoredFolders(rawFolders) {
   const ids = new Set();
   const names = new Set();
   const folders = [];
-  for (const raw of rawFolders.slice(0, 100)) {
+  for (const raw of rawFolders.slice(0, 500)) {
+    if (folders.length >= 100) break;
     const folder = normalizeImportedFolder(raw);
     if (!folder) continue;
     const nameKey = folder.name.toLocaleLowerCase();
@@ -289,7 +291,7 @@ export function normalizeStoredChats(rawChats, maxChats = 500, maxChars = 2_000_
   const ids = new Set();
   const chats = [];
   for (const raw of rawChats.slice(0, chatLimit)) {
-    const chat = normalizeStoredChat(raw, remainingChars);
+    const chat = normalizeStoredChat(raw, 150, remainingChars);
     if (!chat || ids.has(chat.id)) continue;
     ids.add(chat.id);
     chats.push(chat);
