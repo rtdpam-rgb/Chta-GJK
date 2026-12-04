@@ -1,5 +1,6 @@
 /* Chta GJK — recover deleted messages from a local recycle bin. */
 import { keepDialogFocus } from './dialog-utils.mjs';
+import { removeItemAfterSuccessfulWrite } from './storage-utils.mjs';
 
 (() => {
   'use strict';
@@ -60,8 +61,9 @@ import { keepDialogFocus } from './dialog-utils.mjs';
     if (!id) return;
     const items = read(), index = items.findIndex(item => item.id === id);
     if (index < 0) return;
-    const [item] = items.splice(index, 1);
-    if (!write(items)) return;
+    const removal = removeItemAfterSuccessfulWrite(items, index, write);
+    if (!removal) return;
+    const { item } = removal;
     if (restore) {
       const row = document.createElement('div'); row.className = 'message ' + (item.role === 'assistant' ? 'assistant' : 'user');
       if (item.role === 'assistant') { const mark = document.createElement('div'); mark.className = 'assistant-mark'; const img = document.createElement('img'); img.src = 'assets/brand-mark.svg'; img.alt = 'Chta GJK'; mark.append(img); row.append(mark); }
