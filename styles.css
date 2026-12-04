@@ -172,3 +172,6 @@ body.light .workspace-form select{background:#fff;color:#20263b}
 
 /* v3.12.0: organized history and archive controls */
 .history-date-group{padding:12px 10px 5px;color:var(--muted,#999);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.archived-head{margin-top:8px}.archived-head #toggleArchived{width:100%;text-align:left}.archived-list{padding-bottom:6px}.archived-restore{font-size:11px;color:var(--accent,#8b9cff);margin-left:auto;padding:3px 6px;border-radius:6px}.archived-restore:hover{background:var(--surface-hover,rgba(128,128,128,.12))}.archived-list .history-item{opacity:.82}
+
+/* v3.13.0: archive row actions */
+.archived-list .history-row{gap:5px}.archived-restore{border:1px solid var(--line);background:transparent;cursor:pointer;flex:0 0 auto}.archived-restore:hover{background:#8872ff20}
