@@ -121,7 +121,7 @@ export function filterChatFolders(folders, query = '') {
 }
 
 
-export function createChatExportBundle(chats, selectedIds) {
+export function createChatExportBundle(chats, selectedIds, folders = []) {
   if (!Array.isArray(chats) || !Array.isArray(selectedIds)) return null;
   const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
   if (!ids.size) return null;
@@ -130,7 +130,9 @@ export function createChatExportBundle(chats, selectedIds) {
     messages: Array.isArray(chat.messages) ? chat.messages.filter(Boolean).map(message => ({ ...message })) : []
   }));
   if (!conversations.length) return null;
-  return { format: 'chta-gjk-chat-export', version: 1, exportedAt: new Date().toISOString(), conversations };
+  const folderIds = new Set(conversations.map(chat => chat.folderId).filter(id => typeof id === 'string' && id));
+  const includedFolders = Array.isArray(folders) ? folders.filter(folder => folder && folderIds.has(folder.id)).map(folder => ({ ...folder })) : [];
+  return { format: 'chta-gjk-chat-export', version: 1, exportedAt: new Date().toISOString(), folders: includedFolders, conversations };
 }
 
 
