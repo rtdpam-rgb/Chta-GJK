@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, summarizeChatImport } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, summarizeChatImport, sanitizeImportedMessages } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -552,11 +552,14 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         });
       }
       let added = 0;
+      let remainingImportChars = 2_000_000;
       incomingChats.slice(0,500).forEach(raw => {
         if (!raw || typeof raw !== 'object' || !Array.isArray(raw.messages)) return;
         const importedId = claimImportedChatId(raw.id, known);
         if (!importedId) return;
-        const safeMessages = raw.messages.slice(-150).filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').map(m => ({role:m.role,text:m.text.slice(0,20000)}));
+        const sanitized = sanitizeImportedMessages(raw.messages, remainingImportChars);
+        const safeMessages = sanitized.messages;
+        remainingImportChars -= sanitized.consumedChars;
         chats.push({
           id:importedId,
           title:(typeof raw.title === 'string' ? raw.title : 'Imported chat').slice(0,80),
