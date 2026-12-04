@@ -1,3 +1,10 @@
+## Version 3.2.0 progress
+- Added a device-local API server URL setting to support a separately hosted backend from a future Android wrapper.
+- Added a backend health-check UI that distinguishes reachability from server-side AI provider configuration.
+- Added restricted CORS support for the Capacitor Android origin and exact origins configured through APP_ORIGINS.
+- Added preflight handling and tests proving the Android origin is allowed while unknown external origins remain blocked.
+- Kept provider credentials on the backend; the mobile app stores only the backend URL.
+
 ## Version 3.1.0 progress
 - Added a web app manifest with standalone display mode and branded app icon metadata.
 - Added a service worker to pre-cache the local application shell and provide offline navigation after the first successful online load.
@@ -114,7 +121,7 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Response preferences: locally saved language and response style are forwarded as bounded server-side prompt preferences
 - Cross-chat memory, account sync and server-side conversation storage: not implemented
 - Authentication and cloud sync: not started
-- Android packaging: PWA installability and offline app shell implemented; native wrapper/build still pending
+- Android packaging: PWA installability, offline shell and configurable mobile-to-backend connection implemented; native wrapper/build still pending
 - Release APK: not available yet; requires native Android build and signing
 
 ## Version 1.7 progress
