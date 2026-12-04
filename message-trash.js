@@ -51,7 +51,8 @@ import { keepDialogFocus } from './dialog-utils.mjs';
     if (event.target.closest('[data-trash-empty]')) {
       if (!read().length) return;
       if (!window.confirm('Permanently delete every message in the Recycle Bin?')) return;
-      write([]); render(); notify('Recycle Bin emptied'); return;
+      if (!write([])) return;
+      render(); notify('Recycle Bin emptied'); return;
     }
     const restore = event.target.closest('[data-trash-restore]');
     const remove = event.target.closest('[data-trash-remove]');
@@ -60,6 +61,7 @@ import { keepDialogFocus } from './dialog-utils.mjs';
     const items = read(), index = items.findIndex(item => item.id === id);
     if (index < 0) return;
     const [item] = items.splice(index, 1);
+    if (!write(items)) return;
     if (restore) {
       const row = document.createElement('div'); row.className = 'message ' + (item.role === 'assistant' ? 'assistant' : 'user');
       if (item.role === 'assistant') { const mark = document.createElement('div'); mark.className = 'assistant-mark'; const img = document.createElement('img'); img.src = 'assets/brand-mark.svg'; img.alt = 'Chta GJK'; mark.append(img); row.append(mark); }
@@ -71,7 +73,7 @@ import { keepDialogFocus } from './dialog-utils.mjs';
       messages.insertBefore(row, messages.children[Math.min(item.position, messages.children.length)] || null);
       notify('Message restored');
     } else notify('Message permanently deleted');
-    write(items); render();
+    render();
   });
   document.addEventListener('keydown', event => keepDialogFocus(event, dialog, close));
   window.ChtaGJKTrash = { refresh() { count(); if (!dialog.hidden) render(); }, save(row) {
