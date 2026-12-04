@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chta-gjk-shell-v3.5.2';
+const CACHE_NAME = 'chta-gjk-shell-v3.5.3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const APP_SHELL = [
   './message-trash.js',
   './message-versions.js',
   './chat-search.js',
+  './quick-prompts.js',
   './enhancements.js',
   './shortcuts.js',
   './persistence.js',
