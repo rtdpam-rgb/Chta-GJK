@@ -66,6 +66,36 @@ searchResults?.addEventListener('keydown',event=>{
  else focusSearchResult(current-1);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
+function renderAssistantContent(container,source){
+ container.replaceChildren();
+ const addInline=(parent,value)=>{
+  const pattern=/(\x60[^\x60]+?\x60|\\*\\*[^*]+?\\*\\*|\\*[^*]+?\\*|\\[[^\\]]+\\]\\(https?:\\/\\/[^\\s)]+\\))/g;
+  let last=0,match;
+  while((match=pattern.exec(value))){
+   if(match.index>last)parent.append(document.createTextNode(value.slice(last,match.index)));
+   const token=match[0];let node;
+   if(token.startsWith('\x60')){node=document.createElement('code');node.textContent=token.slice(1,-1);}
+   else if(token.startsWith('**')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}
+   else if(token.startsWith('*')){node=document.createElement('em');node.textContent=token.slice(1,-1);}
+   else{node=document.createElement('a');node.textContent=token.slice(1,token.indexOf(']'));node.href=token.slice(token.indexOf('](')+2,-1);node.target='_blank';node.rel='noopener noreferrer';}
+   parent.append(node);last=pattern.lastIndex;
+  }
+  if(last<value.length)parent.append(document.createTextNode(value.slice(last)));
+ };
+ const lines=String(source||'').replace(/\\r\\n?/g,'\\n').split('\\n');let paragraph=[],list=null;
+ const flushParagraph=()=>{if(!paragraph.length)return;const p=document.createElement('p');addInline(p,paragraph.join(' '));container.append(p);paragraph=[];};
+ const flushList=()=>{if(!list)return;container.append(list);list=null;};
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],fence=line.match(/^\\s*\x60\x60\x60([^\x60]*)$/);
+  if(fence){flushParagraph();flushList();const codeLines=[];i++;while(i<lines.length&&!/^\\s*\x60\x60\x60\\s*$/.test(lines[i]))codeLines.push(lines[i++]);const wrap=document.createElement('div');wrap.className='code-block';const head=document.createElement('div');head.className='code-block-head';const lang=document.createElement('span');lang.textContent=(fence[1]||'code').trim()||'code';const copy=document.createElement('button');copy.type='button';copy.className='code-copy';copy.textContent='Copy code';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(codeLines.join('\\n'));copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy code',1400);}catch{toast('Could not copy code');}});head.append(lang,copy);const pre=document.createElement('pre'),code=document.createElement('code');code.textContent=codeLines.join('\\n');pre.append(code);wrap.append(head,pre);container.append(wrap);continue;}
+  if(!line.trim()){flushParagraph();flushList();continue;}
+  const heading=line.match(/^#{1,3}\\s+(.+)$/);if(heading){flushParagraph();flushList();const h=document.createElement('h'+Math.min(line.match(/^#+/)[0].length+1,4));addInline(h,heading[1]);container.append(h);continue;}
+  const item=line.match(/^\\s*[-*+]\\s+(.+)$/),numbered=line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+  if(item||numbered){flushParagraph();const tag=numbered?'ol':'ul';if(!list||list.tagName.toLowerCase()!==tag){flushList();list=document.createElement(tag);}const li=document.createElement('li');addInline(li,(item||numbered)[1]);list.append(li);continue;}
+  flushList();paragraph.push(line.trim());
+ }
+ flushParagraph();flushList();
+}
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button><button type="button" data-message-action="copy" title="Copy message">Copy</button><button type="button" data-message-action="delete" title="Delete message">Delete</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="bookmark" title="Bookmark response" aria-pressed="false">☆ Bookmark</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button><button type="button" data-message-action="delete" title="Delete response">Delete</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}row.append(actions);if(who==='assistant'){const bookmark=actions.querySelector('[data-message-action="bookmark"]');const storedText=String(text||'').trim().slice(0,6000);try{const saved=JSON.parse(localStorage.getItem('chta-gjk-library-v1')||'[]');if(Array.isArray(saved)&&saved.some(item=>item&&item.category==='Bookmarks'&&item.body===storedText)){bookmark.classList.add('active');bookmark.textContent='★ Bookmarked';bookmark.setAttribute('aria-pressed','true');}}catch{}}messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 let activeChatRequest=null;
@@ -131,6 +161,7 @@ async function send(){
   buffer+=decoder.decode();
   if(buffer.trim())applyStreamEvent(buffer);
   if(!reply.trim())throw new Error('The AI provider returned an empty response.');
+  if(loadingBubble)renderAssistantContent(loadingBubble,reply);
  }catch(error){
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
