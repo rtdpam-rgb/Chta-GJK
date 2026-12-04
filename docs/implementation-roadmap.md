@@ -213,3 +213,7 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Extended bundle validation to verify every service-worker app-shell entry exists in the generated native web bundle.
 - Added the chat edit/regenerate history utility to the service-worker precache list and advanced the shell cache version so installed clients receive the updated offline shell.
 - Corrected the web-build completion message newline.
+
+## v3.16 — bundled runtime syntax coverage
+- Added a regression test that runs Node's syntax checker against every JavaScript and ES module included in the web/Android runtime bundle.
+- The new check is part of the existing Node test suite, so malformed bundled scripts fail CI before Android packaging.
