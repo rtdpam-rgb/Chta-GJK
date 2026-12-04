@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterProjectChats, unassignProjectChats } from '../workspace-utils.mjs';
+import { filterProjectChats, unassignProjectChats, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -35,4 +35,21 @@ test('returns an empty list for invalid or unknown project filters', () => {
   assert.deepEqual(filterProjectChats(null, 'project-1'), []);
   assert.deepEqual(filterProjectChats([{ id: 'a', projectId: 'project-1' }], ''), []);
   assert.deepEqual(filterProjectChats([{ id: 'a', projectId: 'project-1' }], 'missing'), []);
+});
+
+test('updates a Library note while preserving its id and creation date', () => {
+  const items = [{ id: 'note-1', title: 'Old title', body: 'Old body', createdAt: '2026-01-01T00:00:00.000Z' }];
+  assert.equal(updateLibraryItem(items, 'note-1', { title: ' New title ', body: ' New body ' }), true);
+  assert.equal(items[0].title, 'New title');
+  assert.equal(items[0].body, 'New body');
+  assert.equal(items[0].id, 'note-1');
+  assert.equal(items[0].createdAt, '2026-01-01T00:00:00.000Z');
+  assert.ok(items[0].updatedAt);
+});
+
+test('rejects missing Library notes and empty replacement content', () => {
+  const items = [{ id: 'note-1', title: 'Keep', body: 'Keep body' }];
+  assert.equal(updateLibraryItem(items, 'missing', { title: 'New', body: 'Text' }), false);
+  assert.equal(updateLibraryItem(items, 'note-1', { title: '', body: 'Text' }), false);
+  assert.equal(items[0].title, 'Keep');
 });

@@ -1,3 +1,8 @@
+## Version 2.8.0 progress
+- Added in-place editing for saved Library notes while preserving stable IDs and original creation timestamps.
+- Added instant local search across Library titles and note bodies.
+- Added regression tests for valid note updates and missing or empty update attempts.
+
 ## Version 2.7.0 progress
 - Project cards can expand to show active conversations assigned to that Project.
 - Added direct navigation from a Project's chat list into the selected conversation.
