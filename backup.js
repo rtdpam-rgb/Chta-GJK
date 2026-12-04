@@ -4,7 +4,7 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><button type="button" id="storageHealth" title="Check recovery snapshot integrity">Storage Health</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const notify = message => {
@@ -47,6 +47,16 @@
     if (!window.confirm('Recover from IndexedDB snapshot?\\n\\nCreated: ' + new Date(latest.createdAt).toLocaleString() + '\\nChats: ' + latest.chatCount + '\\n\\nCurrent chats will be replaced. A safety backup will be kept first.')) return;
     const restored = await api.restoreFromIndexedDB();
     notify(restored ? restored + ' chat(s) recovered from Storage Recovery' : 'Storage Recovery could not restore this snapshot');
+  });
+  controls.querySelector('#storageHealth').addEventListener('click', async () => {
+    const api = window.ChtaGJKHistory;
+    if (!api) { notify('Chat history is not ready yet'); return; }
+    const health = await api.getStorageHealth();
+    if (!health.available) { notify('Recovery storage is not available in this browser'); return; }
+    const message = health.corruptedSnapshots
+      ? `Storage check: ${health.verifiedSnapshots} verified, ${health.corruptedSnapshots} corrupted, ${health.duplicateSnapshots} duplicate snapshot(s).`
+      : `Storage check passed: ${health.verifiedSnapshots} verified snapshot(s), no corruption detected.`;
+    notify(message);
   });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
