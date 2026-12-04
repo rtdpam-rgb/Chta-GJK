@@ -14,11 +14,14 @@ function closeModals(){document.querySelectorAll('.modal,.search-modal').forEach
 document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',closeModals));
 $('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',closeModals);
 $('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()});
-const searchInput=$('#searchInput'),searchResults=$('#searchResults');
+const searchInput=$('#searchInput'),searchResults=$('#searchResults'),searchModal=$('#searchModal');
+searchModal?.setAttribute('role','dialog');searchModal?.setAttribute('aria-modal','true');searchModal?.setAttribute('aria-label','Search conversations');
+searchInput?.setAttribute('aria-label','Search conversations, messages and tags');
 searchInput?.setAttribute('aria-controls','searchResults');
 searchInput?.setAttribute('aria-keyshortcuts','ArrowDown');
 searchResults?.setAttribute('role','list');
 searchResults?.setAttribute('aria-label','Matching conversations');
+searchResults?.setAttribute('aria-live','polite');
 function searchResultButtons(){return [...(searchResults?.querySelectorAll('.search-result[data-chat-id]')||[])];}
 function focusSearchResult(index){
  const buttons=searchResultButtons();
