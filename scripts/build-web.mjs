@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REQUIRED_FILES = [
   'index.html',
+  'offline.html',
   'styles.css',
   'app.js',
   'enhancements.js',
