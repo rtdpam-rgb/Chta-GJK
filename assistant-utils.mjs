@@ -44,3 +44,25 @@ export function sortAssistants(items, options = {}) {
     return String(a?.name || '').localeCompare(String(b?.name || ''));
   });
 }
+
+
+// Import backups without silently overwriting assistants already on this device.
+export function importAssistants(existing, incoming, now = Date.now()) {
+  if (!Array.isArray(existing) || !Array.isArray(incoming)) return { items: Array.isArray(existing) ? [...existing] : [], imported: 0, skipped: Array.isArray(incoming) ? incoming.length : 0 };
+  const items = [...existing];
+  const used = new Set(items.map(item => item?.id).filter(id => typeof id === 'string' && id));
+  let imported = 0, skipped = 0, sequence = 0;
+  for (const raw of incoming) {
+    const assistant = normalizeAssistant(raw);
+    if (!assistant) { skipped++; continue; }
+    if (!assistant.id || used.has(assistant.id)) {
+      let id;
+      do { id = 'assistant-import-' + String(now) + '-' + (++sequence); } while (used.has(id));
+      assistant.id = id;
+    }
+    used.add(assistant.id);
+    items.push(assistant);
+    imported++;
+  }
+  return { items, imported, skipped };
+}
