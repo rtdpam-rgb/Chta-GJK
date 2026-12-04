@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.12.0
+## Current build: v3.13.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -17,6 +17,7 @@ The repository currently includes:
 - Organize conversations into local folders, filter the history by folder, move chats between folders, and keep chats when a folder is deleted.
 - Bulk-manage selected conversations: archive, pin, unpin, move to a folder, or delete; select all visible chats and review the selection count.
 - Organize chat history into Today, Yesterday, Previous 7 days and month/year groups; browse archived chats in a dedicated collapsible section and restore them with one tap.
+- Duplicate conversations with their message history, or export an individual chat as a plain-text TXT file.
 - Multi-word local conversation search across titles, tags and message text, with ranked results, snippets and matching-message counts.
 - Refined dark/light visual themes, accessible focus states, improved message readability and mobile composer spacing.
 - Added a clear animated assistant typing state, accessible generation status, and composer feedback while an AI response is being prepared.
@@ -47,6 +48,13 @@ Requirements: Node.js 20 or newer.
 5. Run the automated checks with `npm test` (45 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.13.0 — duplicate conversations and TXT export
+
+- Added Duplicate conversation to the history context menu; it creates a separate local copy with the same messages and without pin/archive state.
+- Added Export as TXT to download a readable transcript of the selected conversation.
+- Added duplicateChat() and exportChatText() to the local history API.
+- Improved archived-chat Restore controls so the action is a separate accessible button beside the chat row.
 
 ## Version 3.12.0 — organized history and archive management
 
