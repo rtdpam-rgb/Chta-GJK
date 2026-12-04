@@ -42,9 +42,18 @@ async function send(){
  const text=input.value.trim();if(!text||sendingMessage)return;
  welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';
  const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
- const loadingRow=addMessage('Chta GJK is thinking…','assistant');
+
+ const loadingRow=addMessage('','assistant');
  const loadingBubble=loadingRow?.querySelector('.bubble');
- sendingMessage=true;$('#sendBtn').disabled=true;
+ loadingRow?.classList.add('assistant-thinking');
+ if(loadingBubble){
+  loadingBubble.setAttribute('aria-label','Chta GJK is generating a response');
+  loadingBubble.innerHTML='<span class="typing-indicator" role="status" aria-label="Chta GJK is thinking"><i></i><i></i><i></i></span><span class="thinking-label">Thinking</span>';
+ }
+ sendingMessage=true;
+ $('#sendBtn').disabled=true;
+ $('#sendBtn').classList.add('is-sending');
+ input.setAttribute('aria-busy','true');
  try{
   let preferences={language:'Auto',style:'Balanced'};
   try{
@@ -56,11 +65,11 @@ async function send(){
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'The AI request could not be completed.');
   if(typeof result.reply!=='string'||!result.reply.trim())throw new Error('The AI provider returned an empty response.');
-  if(loadingBubble)loadingBubble.textContent=result.reply.trim();
+  if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent=result.reply.trim();}
  }catch(error){
-  if(loadingBubble){loadingBubble.textContent='Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}
+  if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}
  }finally{
-  sendingMessage=false;$('#sendBtn').disabled=false;input.focus();
+  sendingMessage=false;$('#sendBtn').disabled=false;$('#sendBtn').classList.remove('is-sending');input.removeAttribute('aria-busy');input.focus();
  }
 }
 $('#sendBtn').addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
