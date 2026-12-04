@@ -48,6 +48,7 @@ Do not place AI provider API keys or other secrets in frontend JavaScript. A fut
 
 A separate Python training track now lives alongside the existing frontend:
 - `src/model.py` — tiny decoder-only Transformer (character-level baseline).
+- `src/tokenizer.py` — shared Unicode-safe character tokenizer for Hindi, English and symbols.
 - `src/train.py` — trains from JSONL records using next-character prediction.
 - `src/chat.py` — local command-line generation from a saved checkpoint.
 - `data/seed.jsonl` — a small hand-written Hindi/English starter corpus.\n- `data/curriculum.jsonl` — generated foundational examples for counting (1–1000), tables (1–100), Hindi number names (0–100), alphabets and arithmetic.
@@ -66,4 +67,4 @@ python -m src.train --steps 1000
 python -m src.chat --checkpoint checkpoints/model.pt
 ```
 
-The training script reads all three JSONL datasets by default and reports both training and validation loss. The chat loop keeps the last four exchanges as temporary context; use `/reset` to clear it and `/exit` to quit. Change the context window with `--history-turns`, and generation with `--temperature` and `--top-k`. Run `python -m unittest discover -s tests -v` to check curriculum arithmetic and JSONL dataset loading. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Next work is to build a verified, substantially larger dataset, add validation/evaluation, and improve tokenization and training before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
+The training script reads all three JSONL datasets by default and reports both training and validation loss. The chat loop keeps the last four exchanges as temporary context; use `/reset` to clear it and `/exit` to quit. Change the context window with `--history-turns`, and generation with `--temperature` and `--top-k`. Run `python -m unittest discover -s tests -v` to check curriculum arithmetic, JSONL loading, tokenizer behavior and model basics. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Next work is to build a verified, substantially larger dataset, add validation/evaluation, and improve tokenization and training before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
