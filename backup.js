@@ -4,7 +4,7 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="showAutoBackups" title="Browse, download, restore, and delete local snapshots">Backup History</button><button type="button" id="deviceTransfer" title="Create a verified file to move chats to another device">Export Transfer ⇄</button><button type="button" id="importTransfer" title="Import a transfer pack received from another device">Import Transfer ↑</button><button type="button" id="exportEncrypted" title="Encrypt a backup with a passphrase">Encrypted Backup 🔒</button><button type="button" id="importEncrypted" title="Decrypt and restore a protected backup">Import Encrypted 🔓</button><input id="encryptedBackupFile" type="file" accept="application/json,.json" hidden><div id="autoBackupHistory" class="auto-backup-history" hidden></div><input id="backupFile" type="file" accept="application/json,.json" hidden><input id="transferFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="showAutoBackups" title="Browse, download, restore, and delete local snapshots">Backup History</button><button type="button" id="deviceTransfer" title="Create a verified file to move chats to another device">Export Transfer ⇄</button><button type="button" id="importTransfer" title="Import a transfer pack received from another device">Import Transfer ↑</button><button type="button" id="exportEncrypted" title="Encrypt a backup with a passphrase">Encrypted Backup 🔒</button><button type="button" id="importEncrypted" title="Decrypt and restore a protected backup">Import Encrypted 🔓</button><button type="button" id="verifyBackup" title="Check a backup file without importing it">Verify Backup ✓</button><input id="verifyBackupFile" type="file" accept="application/json,.json" hidden><input id="encryptedBackupFile" type="file" accept="application/json,.json" hidden><div id="autoBackupHistory" class="auto-backup-history" hidden></div><input id="backupFile" type="file" accept="application/json,.json" hidden><input id="transferFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const transferInput = controls.querySelector('#transferFile');
@@ -134,5 +134,39 @@
       const backup=await decryptBackup(JSON.parse(await file.text()),passphrase);
       await importPayload(backup,'encrypted backup');
     } catch(error) { notify(error.message||'Could not decrypt backup'); }
+  });
+
+  const verifyInput=controls.querySelector('#verifyBackupFile');
+  controls.querySelector('#verifyBackup').addEventListener('click',()=>verifyInput.click());
+  verifyInput.addEventListener('change',async()=>{
+    const file=verifyInput.files?.[0];verifyInput.value='';if(!file)return;
+    if(file.size>5*1024*1024){notify('Backup file is too large (5 MB maximum)');return;}
+    const api=window.ChtaGJKHistory;
+    if(!api){notify('Chat history is not ready yet');return;}
+    try {
+      const payload=JSON.parse(await file.text());
+      let passphrase;
+      if(payload?.format==='chta-gjk-encrypted-backup') {
+        passphrase=window.prompt('Enter the passphrase to verify this encrypted backup. The file will not be imported.');
+        if(passphrase===null)return;
+      }
+      const [{verifyBackupPayload},{inspectTransferPack},{decryptBackup}]=await Promise.all([
+        import('./backup-verifier.mjs'),
+        import('./transfer-utils.mjs'),
+        import('./encrypted-backup-utils.mjs')
+      ]);
+      const result=await verifyBackupPayload(payload,{
+        inspectImportData:api.inspectImportData,
+        inspectTransferPack,
+        decryptBackup,
+        passphrase
+      });
+      if(!result.valid) {
+        notify(result.requiresPassphrase?'A passphrase is required to verify this encrypted backup.':'Backup verification failed: '+result.reason);
+        return;
+      }
+      const meta=result.metadata;
+      notify('Backup verified ✓ '+result.type+' · '+meta.chatCount+' chats · '+meta.folderCount+' folders');
+    } catch(error) { notify(error.message||'Could not verify this backup file'); }
   });
 })();
