@@ -38,6 +38,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
       }).catch(error => { docxParserPromise = null; throw error; });
   };
   const isDocument = file => /\.(pdf|docx)$/i.test(file?.name || '');
+  const isImage = file => /^image\/(jpeg|png|webp|gif)$/i.test(file?.type || '');
   const notify = message => {
     const toast = document.querySelector('#toast');
     if (!toast) return;
@@ -65,7 +66,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
     });
     const note = document.createElement('small');
     note.className = 'file-context-note';
-    note.textContent = 'File contents are extracted in this browser and added to your prompt; files are not uploaded or stored.';
+    note.textContent = files.some(isImage) ? 'Images are sent securely to your configured AI provider with your prompt. JPG, PNG, WEBP and GIF · up to 4 images.' : 'File contents are extracted in this browser and added to your prompt; files are not uploaded or stored.';
     tray.append(note);
   };
   const addFiles = selected => {
@@ -74,7 +75,17 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
     for (const file of selected) {
       if (files.some(item => item.name === file.name && item.size === file.size)) continue;
       const documentCount = files.filter(isDocument).length;
-      const validation = isDocument(file) ? validateDocumentAttachment(file, documentCount) : validateTextAttachment(file, files.length);
+      const imageCount = files.filter(isImage).length;
+      const imageBytes = files.filter(isImage).reduce((total, item) => total + item.size, 0);
+      let validation;
+      if (isImage(file)) {
+        if (imageCount >= 4) { notify('You can attach up to 4 images at once'); break; }
+        if (file.size > 5 * 1024 * 1024) { notify(file.name + ' is over the 5 MB image limit'); continue; }
+        if (imageBytes + file.size > 8 * 1024 * 1024) { notify('Combined image size must be 8 MB or smaller'); continue; }
+        validation = 'ok';
+      } else {
+        validation = isDocument(file) ? validateDocumentAttachment(file, documentCount) : validateTextAttachment(file, files.length);
+      }
       if (files.length >= ATTACHMENT_LIMITS.maxFiles) { notify('You can attach up to ' + ATTACHMENT_LIMITS.maxFiles + ' files at once'); break; }
       if (validation === 'unsupported') { rejected++; continue; }
       if (validation === 'too-large') { notify(file.name + (isDocument(file) ? ' is over the 5 MB document limit' : ' is over the 2 MB text-file limit')); continue; }
@@ -124,6 +135,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
       let remaining = ATTACHMENT_LIMITS.maxTextChars;
       for (const file of files) {
         if (remaining <= 0) break;
+        if (isImage(file)) continue;
         let content;
         try {
           content = isDocument(file)
@@ -137,6 +149,15 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
         remaining -= content.length;
       }
       return buildAttachmentContext(entries);
+    },
+    async readImages() {
+      const selected = files.filter(isImage);
+      return Promise.all(selected.map(file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve({ name: file.name, dataUrl: reader.result }) : reject(new Error(file.name + ': Could not read image.'));
+        reader.onerror = () => reject(new Error(file.name + ': Could not read image.'));
+        reader.readAsDataURL(file);
+      })));
     },
     clear() { files = []; render(); window.dispatchEvent(new Event('chta:attachments-cleared')); }
   };
