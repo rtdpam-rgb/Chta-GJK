@@ -1,6 +1,7 @@
 function normalizeSearchText(value) {
   return String(value || '')
     .normalize('NFKC')
+    .replace(/[\u200B\u2060\uFEFF]/g, ' ')
     .toLocaleLowerCase()
     .replace(/[\p{P}\p{S}]+/gu, ' ')
     .replace(/\s+/g, ' ')
