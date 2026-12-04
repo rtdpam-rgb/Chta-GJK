@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -178,6 +178,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createProjectChatRecor
     if (!historyList.children.length) historyList.innerHTML = '<span class="empty-pinned">No recent chats</span>';
     const bulk=document.querySelector('#bulkChatToolbar');
     if(bulk){ bulk.classList.toggle('hidden',!selectionMode); const count=bulk.querySelector('[data-selected-count]'); if(count) count.textContent=selectedChatIds.size+' selected'; const selectAll=bulk.querySelector('#selectVisibleChats'); if(selectAll) selectAll.checked=activeChats.every(chat=>selectedChatIds.has(chat.id)) && activeChats.length>0; }
+    const folderSelect=document.querySelector('#bulkFolderSelect');
+    if(folderSelect){ const search=document.querySelector('#bulkFolderSearch')?.value||''; const previous=folderSelect.value; folderSelect.innerHTML=''; const none=document.createElement('option'); none.value=''; none.textContent='No folder'; folderSelect.append(none); filterChatFolders(folders,search).forEach(folder=>{const option=document.createElement('option');option.value=folder.id;option.textContent=folder.name;folderSelect.append(option);}); if([...folderSelect.options].some(option=>option.value===previous))folderSelect.value=previous; }
     const selectButton=document.querySelector('#toggleChatSelection'); if(selectButton){selectButton.textContent=selectionMode?'Cancel selection':'Select chats'; selectButton.setAttribute('aria-pressed',String(selectionMode));}
   }
   function renderChat(chat) {
@@ -261,6 +263,16 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createProjectChatRecor
     document.querySelectorAll('.is-dragging,.folder-drop-target').forEach(node => node.classList.remove('is-dragging','folder-drop-target'));
   });
 
+  document.querySelector('#bulkFolderSearch')?.addEventListener('input', () => renderLists());
+  document.addEventListener('keydown', event => {
+    const target=event.target;
+    const typing=target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+    if(event.key==='Escape' && selectionMode){ selectedChatIds.clear(); selectionMode=false; renderLists(); return; }
+    if(typing || !(event.ctrlKey||event.metaKey) || !event.shiftKey || event.altKey) return;
+    if(event.key.toLowerCase()==='s'){event.preventDefault();selectionMode=!selectionMode;selectedChatIds.clear();renderLists();}
+    else if(event.key.toLowerCase()==='a' && selectionMode){event.preventDefault();const visible=[...historyList.querySelectorAll('.history-item[data-chat-id]')].map(item=>item.dataset.chatId);visible.forEach(id=>selectedChatIds.add(id));renderLists();}
+  });
+
   document.addEventListener('change', event => {
     const check=event.target.closest('[data-select-chat]');
     if(check){ if(check.checked) selectedChatIds.add(check.dataset.selectChat); else selectedChatIds.delete(check.dataset.selectChat); renderLists(); return; }
@@ -279,9 +291,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createProjectChatRecor
       if(!ids.length){status.textContent='! Select at least one chat';return;}
       if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
       if(action==='move'){
-        const choices=['No folder',...folders.map(folder=>folder.name)]; const answer=prompt('Move selected chats to folder:\n'+choices.map((name,index)=>`${index}: ${name}`).join('\n'),'0');
-        if(answer===null)return; const index=Number(answer); if(!Number.isInteger(index)||index<0||index>=choices.length)return;
-        chats.forEach(chat=>{if(selectedChatIds.has(chat.id)){chat.folderId=index===0?'':folders[index-1].id;chat.updated=Date.now();}});
+        const folderId=document.querySelector('#bulkFolderSelect')?.value||'';
+        if(folderId && !folders.some(folder=>folder.id===folderId)){status.textContent='! Choose a valid destination folder';return;}
+        chats.forEach(chat=>{if(selectedChatIds.has(chat.id)){chat.folderId=folderId;chat.updated=Date.now();}});
       } else {
         chats=chats.filter(chat=>{if(!selectedChatIds.has(chat.id))return true;if(action==='delete')return false;if(action==='archive'){chat.archived=true;chat.pinned=false;}if(action==='pin')chat.pinned=true;if(action==='unpin')chat.pinned=false;chat.updated=Date.now();return true;});
       }
