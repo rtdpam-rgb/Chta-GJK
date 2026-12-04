@@ -562,9 +562,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       if (Array.isArray(payload.folders)) {
         payload.folders.slice(0,100).forEach(raw => {
           if (!raw || typeof raw.id !== 'string' || typeof raw.name !== 'string' || seenImportedFolderIds.has(raw.id)) return;
-          seenImportedFolderIds.add(raw.id);
           const cleanName = raw.name.trim().slice(0,40);
           if (!cleanName) return;
+          seenImportedFolderIds.add(raw.id);
           let folder = folders.find(item => item.id === raw.id);
           if (!folder) folder = folders.find(item => item.name.toLowerCase() === cleanName.toLowerCase());
           if (!folder && folders.length < 100) {
