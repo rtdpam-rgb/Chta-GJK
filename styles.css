@@ -470,3 +470,12 @@ body.light #historySort{background:#fff;color:#555;border-color:#ddd}
 
 
 .voice-language{display:grid;gap:8px;margin:18px auto;color:var(--muted);font-size:13px;max-width:260px;text-align:left}.voice-language select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text)}.voice-modal.is-listening .voice-orb{animation:voice-pulse 1.2s ease-in-out infinite}.voice-modal.is-listening .wave i{animation:voice-wave .65s ease-in-out infinite alternate}.voice-modal.is-listening .wave i:nth-child(2n){animation-delay:.18s}.voice-modal.is-listening .wave i:nth-child(3n){animation-delay:.32s}.voice-privacy{font-size:11px;line-height:1.5;max-width:330px;margin:14px auto;color:var(--muted)}@keyframes voice-pulse{50%{transform:scale(1.08);opacity:.7}}@keyframes voice-wave{to{transform:scaleY(2.4)}}@media(prefers-reduced-motion:reduce){.voice-modal.is-listening .voice-orb,.voice-modal.is-listening .wave i{animation:none}}
+
+
+/* Accessible, compact message reactions */
+.message-reaction-picker{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:7px 0 3px;padding:6px;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:999px;background:var(--panel);box-shadow:var(--shadow)}
+.message-reaction-picker button{display:grid;place-items:center;min-width:34px;min-height:34px;padding:4px;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--text);font-size:18px;cursor:pointer}
+.message-reaction-picker button:hover,.message-reaction-picker button:focus-visible{border-color:var(--accent);background:var(--surface);outline:0}
+.message-reaction-picker button[aria-pressed="true"]{border-color:var(--accent);background:var(--surface)}
+.message-reaction-result{display:flex;gap:6px;margin:5px 0 0 2px}
+.message-reaction-result span{padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--text);font-size:12px}
