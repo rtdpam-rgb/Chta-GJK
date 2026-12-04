@@ -350,3 +350,10 @@ body.light .inline-code{background:#eee;color:#222}
 #historySort:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body.light #historySort{background:#fff;color:#555;border-color:#ddd}
 @media(max-width:420px){#historySort{max-width:74px;font-size:9px;padding-left:5px}}
+
+
+/* v3.18 — drag-and-drop conversation organization */
+.history-item[draggable="true"]{cursor:grab}
+.history-item.is-dragging{opacity:.42;cursor:grabbing}
+.folder-item.folder-drop-target,.folder-row:has(.folder-drop-target){background:#8872ff30!important;color:var(--text)!important;outline:1px dashed var(--accent);outline-offset:-2px}
+@media(hover:none){.history-item[draggable="true"]{cursor:pointer}}
