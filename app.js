@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay');
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2300)}
-function newChat(){messages.innerHTML='';welcome.classList.remove('hidden');input.value='';input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
+function newChat(){messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
 $('#newChat').addEventListener('click',newChat);
 $('#attachToggle').addEventListener('click',e=>{e.stopPropagation();$('#attachMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#attachMenu')&&!e.target.closest('#attachToggle'))$('#attachMenu').classList.add('hidden')});
