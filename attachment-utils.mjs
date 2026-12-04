@@ -18,7 +18,7 @@ export function buildAttachmentContext(entries, maxChars = ATTACHMENT_LIMITS.max
   let context = prefix;
   for (const entry of entries) {
     const name = String(entry?.name ?? 'attachment').replace(/[\r\n]/g, ' ').slice(0, 180);
-    const header = '--- Attached text file: ' + name + ' ---\n';
+    const header = '--- Attached file: ' + name + ' ---\n';
     const separator = context === prefix ? '' : '\n\n';
     const available = limit - context.length - separator.length - header.length;
     if (available <= 0) break;

@@ -1,10 +1,43 @@
 import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext, normalizeAttachmentText } from './attachment-utils.mjs';
-/* Chta GJK v2.5 — local text-file context for chat prompts. No binary uploads. */
+import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocumentText } from './document-utils.mjs';
+/* Local text and document extraction. Selected files stay in this browser. */
 (() => {
   const input = document.querySelector('#fileInput');
   const tray = document.querySelector('#attachmentTray');
   if (!input || !tray) return;
   let files = [];
+  let pdfParserPromise;
+  let docxParserPromise;
+  const getDocumentParsers = file => {
+    if (/\.pdf$/i.test(file?.name || '')) {
+      return pdfParserPromise ||= import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs')
+        .then(pdfjs => {
+          pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+          return {
+            async pdf(buffer) {
+              const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
+              try {
+                const pages = [];
+                for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber++) {
+                  const page = await pdfDocument.getPage(pageNumber);
+                  const content = await page.getTextContent();
+                  pages.push(content.items.map(item => item.str || '').join(' '));
+                }
+                return pages.join('\n\n');
+              } finally {
+                await pdfDocument.destroy();
+              }
+            }
+          };
+        }).catch(error => { pdfParserPromise = null; throw error; });
+    }
+    return docxParserPromise ||= import('https://esm.sh/mammoth@1.9.0?bundle')
+      .then(module => {
+        const mammoth = module.default || module;
+        return { async docx(buffer) { return (await mammoth.extractRawText({ arrayBuffer: buffer })).value; } };
+      }).catch(error => { docxParserPromise = null; throw error; });
+  };
+  const isDocument = file => /\.(pdf|docx)$/i.test(file?.name || '');
   const notify = message => {
     const toast = document.querySelector('#toast');
     if (!toast) return;
@@ -32,7 +65,7 @@ import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext, norm
     });
     const note = document.createElement('small');
     note.className = 'file-context-note';
-    note.textContent = 'Text files are added to your prompt locally; files are not uploaded or stored.';
+    note.textContent = 'File contents are extracted in this browser and added to your prompt; files are not uploaded or stored.';
     tray.append(note);
   };
   const addFiles = selected => {
@@ -40,15 +73,17 @@ import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext, norm
     let rejected = 0;
     for (const file of selected) {
       if (files.some(item => item.name === file.name && item.size === file.size)) continue;
-      const validation = validateTextAttachment(file, files.length);
+      const documentCount = files.filter(isDocument).length;
+      const validation = isDocument(file) ? validateDocumentAttachment(file, documentCount) : validateTextAttachment(file, files.length);
+      if (files.length >= ATTACHMENT_LIMITS.maxFiles) { notify('You can attach up to ' + ATTACHMENT_LIMITS.maxFiles + ' files at once'); break; }
       if (validation === 'unsupported') { rejected++; continue; }
-      if (validation === 'too-large') { notify(file.name + ' is over the 2 MB limit'); continue; }
-      if (validation === 'too-many') { notify('You can attach up to ' + ATTACHMENT_LIMITS.maxFiles + ' text files'); break; }
+      if (validation === 'too-large') { notify(file.name + (isDocument(file) ? ' is over the 5 MB document limit' : ' is over the 2 MB text-file limit')); continue; }
+      if (validation === 'too-many') { notify('You can attach up to ' + DOCUMENT_ATTACHMENT_LIMITS.maxFiles + ' PDF/DOCX documents'); break; }
       if (validation !== 'ok') continue;
       files.push(file); added++;
     }
     if (added) render();
-    if (rejected) notify('Some files were skipped. Supported: TXT, MD, MARKDOWN, CSV, JSON, XML and LOG');
+    if (rejected) notify('Some files were skipped. Supported: TXT, MD, MARKDOWN, CSV, JSON, XML, LOG, PDF and DOCX');
   };
   input.addEventListener('change', () => {
     addFiles(Array.from(input.files || []));
@@ -90,9 +125,11 @@ import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext, norm
         if (remaining <= 0) break;
         let content;
         try {
-          content = normalizeAttachmentText(await file.text());
+          content = isDocument(file)
+            ? await extractDocumentText(file, await getDocumentParsers(file))
+            : normalizeAttachmentText(await file.text());
         } catch (error) {
-          throw new Error(file.name + ': ' + (error.message || 'Could not read this text file.'));
+          throw new Error(file.name + ': ' + (error.message || 'Could not extract this file.'));
         }
         content = content.slice(0, remaining);
         entries.push({ name: file.name, content });

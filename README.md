@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v2.9.0
+## Current build: v3.0.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -21,7 +21,7 @@ The repository currently includes:
 - Deleting a Project now safely unassigns its chats instead of orphaning or deleting their history; chats remain available in the main history.
 - Added a local Library for saving, searching, editing, categorizing, copying and deleting reusable notes, prompts, links and reference text.
 - Projects and Library data persist in browser local storage; project cards can expand to browse and open their active chats. Cloud sync and uploaded-file storage remain future work.
-- Local text attachments (TXT, MD, CSV, JSON, XML and LOG) can be included in chat context without uploading their binaries.
+- Local text attachments (TXT, MD, CSV, JSON, XML and LOG) plus PDF/DOCX text extraction can be included in chat context without uploading the original files.
 - JSON backup export and restore/merge for local conversations.
 - Editable local profile preferences (display name, language and response style), also configurable in Settings.
 - Settings language and response-style controls stay synchronized with the local profile and affect AI requests.
@@ -39,9 +39,17 @@ Requirements: Node.js 20 or newer.
 2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
 3. Optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible provider.
 4. Run `npm start` and open `http://localhost:3000`.
-5. Run the automated checks with `npm test` (33 tests).
+5. Run the automated checks with `npm test` (37 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.0.0 — PDF and DOCX attachments
+
+- Extract selectable text from PDF documents and raw text from DOCX files locally in the browser.
+- Keep the original files on-device; extracted text is added to the next chat prompt only.
+- Enforce a 5 MB per-document limit, up to 3 PDF/DOCX documents, the existing 10-file overall limit and the shared 80,000-character prompt-context cap.
+- Scanned PDFs without a selectable text layer are reported clearly; OCR is not included.
+- PDF.js and Mammoth parser modules are loaded from public CDNs when a document is first read, so an internet connection is needed for PDF/DOCX extraction.
 
 ## Version 2.9.0 — Library categories
 
