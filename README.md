@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.7.0
+## Current build: v3.8.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -22,6 +22,7 @@ The repository currently includes:
 - Added a local Library for saving, searching, editing, categorizing, copying and deleting reusable notes, prompts, links and reference text.
 - Projects and Library data persist in browser local storage; project cards can expand to browse and open their active chats, start a fresh chat directly inside a project, or assign the current chat. Cloud sync and uploaded-file storage remain future work.
 - Assistant responses can be saved directly to the local Library from the message action bar, with duplicate detection and safe storage handling.
+- Added one-click JSON backup export for the local Library, including saved notes and metadata.
 - Local text attachments (TXT, MD, CSV, JSON, XML and LOG) plus PDF/DOCX text extraction can be included in chat context without uploading the original files.
 - JSON backup export and restore/merge for local conversations.
 - Editable local profile preferences (display name, language and response style), also configurable in Settings.
@@ -43,6 +44,12 @@ Requirements: Node.js 20 or newer.
 5. Run the automated checks with `npm test` (45 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.8.0 — export Library backups
+
+- Added an Export backup action to the Library so saved notes can be downloaded as a portable JSON file.
+- Backups include a format identifier, schema version, export timestamp and all saved Library entries.
+- Updated the in-app About version label to match the current build.
 
 ## Version 3.7.0 — save assistant responses to Library
 
