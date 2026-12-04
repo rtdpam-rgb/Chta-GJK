@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -571,18 +571,17 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       let importedFolders = 0;
       if (Array.isArray(payload.folders)) {
         payload.folders.slice(0,100).forEach(raw => {
-          if (!raw || typeof raw.id !== 'string' || typeof raw.name !== 'string' || seenImportedFolderIds.has(raw.id)) return;
-          const cleanName = raw.name.trim().slice(0,40);
-          if (!cleanName) return;
-          seenImportedFolderIds.add(raw.id);
-          let folder = folders.find(item => item.id === raw.id);
-          if (!folder) folder = folders.find(item => item.name.toLowerCase() === cleanName.toLowerCase());
+          const imported = normalizeImportedFolder(raw);
+          if (!imported || seenImportedFolderIds.has(imported.id)) return;
+          seenImportedFolderIds.add(imported.id);
+          let folder = folders.find(item => item.id === imported.id);
+          if (!folder) folder = folders.find(item => item.name.toLowerCase() === imported.name.toLowerCase());
           if (!folder && folders.length < 100) {
-            folder = {id:makeId(),name:cleanName,created:Number.isFinite(raw.created)?raw.created:Date.now()};
+            folder = {id:makeId(),name:imported.name,created:imported.created};
             folders.push(folder);
             importedFolders++;
           }
-          if (folder) folderMap.set(raw.id, folder.id);
+          if (folder) folderMap.set(imported.id, folder.id);
         });
       }
       let added = 0;
