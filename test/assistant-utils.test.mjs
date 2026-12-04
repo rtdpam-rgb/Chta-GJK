@@ -6,3 +6,13 @@ test('deletes custom assistants only',()=>{const a=[{id:'c'},{id:'b',builtin:tru
 test('filters by query and category',()=>{const a=[{id:'1',name:'Code Partner',category:'Development',description:'Debug apps'},{id:'2',name:'Writing Coach',category:'Writing'}];assert.deepEqual(filterAssistants(a,'debug').map(x=>x.id),['1']);assert.deepEqual(filterAssistants(a,'','writing').map(x=>x.id),['2']);assert.deepEqual(filterAssistants(null),[])});
 
 test('duplicates built-in and custom assistants into independent editable copies',()=>{const items=[];const copy=duplicateAssistant(items,BUILTIN_ASSISTANTS[0],123);assert.ok(copy.id.startsWith('assistant-copy-123-'));assert.equal(copy.name,'Copy of General Assistant');assert.equal(copy.instructions,BUILTIN_ASSISTANTS[0].instructions);assert.equal(items.length,1);copy.instructions='Changed';assert.notEqual(BUILTIN_ASSISTANTS[0].instructions,copy.instructions);assert.equal(duplicateAssistant(null,BUILTIN_ASSISTANTS[0]),null);assert.equal(duplicateAssistant([],{}),null)});
+
+test('sorts assistants by favorites, recent usage, and name without mutating input', async()=>{
+ const {sortAssistants}=await import('../assistant-utils.mjs');
+ const items=[{id:'b',name:'Beta'},{id:'a',name:'Alpha'},{id:'c',name:'Charlie'}];
+ assert.deepEqual(sortAssistants(items,{mode:'favorites',favorites:['b']}).map(x=>x.id),['b','a','c']);
+ assert.deepEqual(sortAssistants(items,{mode:'recent',recentlyUsed:{a:10,c:30}}).map(x=>x.id),['c','a','b']);
+ assert.deepEqual(sortAssistants(items,{mode:'name'}).map(x=>x.id),['a','b','c']);
+ assert.deepEqual(items.map(x=>x.id),['b','a','c']);
+ assert.deepEqual(sortAssistants(null),[]);
+});
