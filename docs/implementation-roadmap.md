@@ -1,3 +1,9 @@
+## Version 3.19.0 progress
+- Expanded local chat search with speaker filters for user messages and assistant replies.
+- Added inclusive start/end date filters based on each conversation's last-updated date.
+- Highlighted matching words in result titles and snippets without injecting user text as HTML.
+- Preserved multi-word, Unicode-normalized search, archived-chat inclusion and direct navigation to matching messages.
+
 ## Version 3.18.0 progress
 - Persist each message's supported emoji reaction in the existing browser-local conversation record.
 - Restore reactions when a conversation is reopened or the page is reloaded; keep reactions scoped to their message and conversation.
