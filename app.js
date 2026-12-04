@@ -126,6 +126,7 @@ async function send(){
   if(attachmentApi?.hasFiles()){
    const context=await attachmentApi.readContext();
    if(context)text=[text,context].filter(Boolean).join('\n\n');
+   attachedImages=attachmentApi.readImages ? await attachmentApi.readImages() : [];
   }
   if(!text&&!attachmentApi?.hasFiles()&&!regenerate)return;
   if(!regenerate){
@@ -158,8 +159,7 @@ async function send(){
    if(assistant&&typeof assistant.instructions==='string')preferences.assistantInstructions=assistant.instructions.slice(0,2000);
   }catch{}
   const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\/+$/,'');
-  const images=attachmentApi?.readImages ? await attachmentApi.readImages() : [];
-  const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences,images}),signal:activeChatRequest.signal});
+  const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences,images:attachedImages}),signal:activeChatRequest.signal});
   if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'The AI request could not be completed.');}
   if(!response.body)throw new Error('This browser cannot display a streamed AI response.');
   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
