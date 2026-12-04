@@ -246,6 +246,15 @@ function applyAccent(accent){
 applyAccent(localStorage.getItem('chta-gjk-accent-v1')||'violet');
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.getItem('chta-gjk-theme-v1')||'System')==='System')applyTheme('System')});
 applyTheme(localStorage.getItem('chta-gjk-theme-v1')||'System');
+window.addEventListener('storage', event => {
+ if (event.key === 'chta-gjk-theme-v1' || event.key === null) {
+  applyTheme(localStorage.getItem('chta-gjk-theme-v1') || 'System');
+ }
+ if (event.key === 'chta-gjk-accent-v1' || event.key === null) {
+  applyAccent(localStorage.getItem('chta-gjk-accent-v1') || 'violet');
+ }
+});
+
 const tabContent={connection:['Connection','Connect this app to your separately hosted Chta GJK AI server.'],general:['General','Choose how Chta GJK feels when you use it.'],appearance:['Appearance','Choose your preferred theme and visual style.'],personalization:['Personalization','Set your preferred language and assistant style.'],data:['Data controls','Manage chat history and data preferences.'],apps:['Connected apps','Connect supported services when integrations are available.'],about:['About Chta GJK','A thoughtfully designed AI chat experience.']};
 function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.querySelectorAll('.settings-nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));const c=$('#settingsContent');c.innerHTML='<h3>'+d[0]+'</h3><p>'+d[1]+'</p>';if(tab==='appearance')c.innerHTML+='<label class="setting-row">Theme <select id="themeSelect"><option>Dark</option><option>Light</option><option>System</option></select></label><label class="setting-row">Accent colour <select id="accentSelect"><option value="violet">Violet / Cyan</option><option value="blue">Blue</option><option value="emerald">Emerald</option></select></label><p class="data-description">Accent colours update buttons, highlights and focus indicators across the interface.</p>';else if(tab==='general'||tab==='personalization'){
  c.innerHTML+='<label class="setting-row">Language <select id="settingsLanguageSelect"><option value="Auto">Auto-detect</option><option value="English">English</option><option value="हिन्दी">हिन्दी</option></select></label><label class="setting-row">Response style <select id="settingsStyleSelect"><option value="Balanced">Balanced</option><option value="Concise">Concise</option><option value="Detailed">Detailed</option></select></label>';
