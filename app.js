@@ -113,18 +113,21 @@ async function send(){
   if(!response.body)throw new Error('This browser cannot display a streamed AI response.');
   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',reply='';
   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='';}
+  const applyStreamEvent=eventText=>{
+   const dataLine=eventText.split(/\r?\n/).find(line=>line.startsWith('data:'));
+   if(!dataLine)return;
+   let event;try{event=JSON.parse(dataLine.slice(5).trim())}catch{return;}
+   if(event.error)throw new Error(event.error);
+   if(typeof event.delta==='string'){reply+=event.delta;if(loadingBubble){loadingBubble.textContent=reply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
+  };
   while(true){
    const {value,done}=await reader.read();if(done)break;
    buffer+=decoder.decode(value,{stream:true});
    const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';
-   for(const eventText of events){
-    const dataLine=eventText.split(/\r?\n/).find(line=>line.startsWith('data:'));
-    if(!dataLine)continue;
-    let event;try{event=JSON.parse(dataLine.slice(5).trim())}catch{continue;}
-    if(event.error)throw new Error(event.error);
-    if(typeof event.delta==='string'){reply+=event.delta;if(loadingBubble){loadingBubble.textContent=reply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
-   }
+   for(const eventText of events)applyStreamEvent(eventText);
   }
+  buffer+=decoder.decode();
+  if(buffer.trim())applyStreamEvent(buffer);
   if(!reply.trim())throw new Error('The AI provider returned an empty response.');
  }catch(error){
   if(loadingRow){
