@@ -101,3 +101,14 @@ export function updateFolderSortPreference(preferences, folderId, mode) {
   next[key] = mode;
   return next;
 }
+
+
+export function createChatUndoSnapshot(chats, activeId = null) {
+  if (!Array.isArray(chats)) return null;
+  return { chats: chats.filter(Boolean).map(chat => ({ ...chat, messages: Array.isArray(chat.messages) ? chat.messages.map(message => ({ ...message })) : [] })), activeId: typeof activeId === 'string' ? activeId : null };
+}
+
+export function restoreChatUndoSnapshot(snapshot) {
+  if (!snapshot || !Array.isArray(snapshot.chats)) return null;
+  return { chats: snapshot.chats.filter(Boolean).map(chat => ({ ...chat, messages: Array.isArray(chat.messages) ? chat.messages.map(message => ({ ...message })) : [] })), activeId: typeof snapshot.activeId === 'string' ? snapshot.activeId : null };
+}
