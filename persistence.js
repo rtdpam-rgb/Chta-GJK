@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, normalizeStoredFolders, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, normalizeStoredFolders, normalizeStoredChats, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -124,13 +124,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   try {
     const stored = JSON.parse(storageGet(KEY, '[]'));
     if (Array.isArray(stored)) {
-      const knownIds = new Set();
-      chats = stored.slice(0, 500).map(chat => normalizeStoredChat(chat))
-        .filter(chat => {
-          if (!chat || knownIds.has(chat.id)) return false;
-          knownIds.add(chat.id);
-          return true;
-        });
+      chats = normalizeStoredChats(stored);
     }
   } catch (_) {}
   if (!chats.length) {
