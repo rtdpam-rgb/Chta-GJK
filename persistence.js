@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -552,10 +552,12 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       }
       let added = 0;
       incomingChats.slice(0,500).forEach(raw => {
-        if (!raw || typeof raw.id !== 'string' || known.has(raw.id) || !Array.isArray(raw.messages)) return;
+        if (!raw || typeof raw !== 'object' || !Array.isArray(raw.messages)) return;
+        const importedId = claimImportedChatId(raw.id, known);
+        if (!importedId) return;
         const safeMessages = raw.messages.slice(-150).filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').map(m => ({role:m.role,text:m.text.slice(0,20000)}));
         chats.push({
-          id:raw.id.slice(0,100),
+          id:importedId,
           title:(typeof raw.title === 'string' ? raw.title : 'Imported chat').slice(0,80),
           messages:safeMessages,
           pinned:raw.pinned === true,
@@ -565,7 +567,6 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
           folderId:typeof raw.folderId === 'string' ? (folderMap.get(raw.folderId) || (folders.some(folder=>folder.id===raw.folderId)?raw.folderId:'')) : '',
           updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
         });
-        known.add(raw.id);
         added++;
       });
       renderLists();
