@@ -271,13 +271,22 @@ messages.addEventListener('click',async event=>{
   return;
  }
  if(action==='regenerate'&&row.classList.contains('assistant')){
+  // Regeneration is a separate action; never let a stale edit target override it.
+  editingMessageRow=null;
   regenerateTargetRow=row;
   regeneratePending=true;
   send();
  }
 });
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('#sendBtn').disabled)send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';updateSendButtonState()});
-document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus()}));
+document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{
+ editingMessageRow=null;
+ regeneratePending=false;
+ regenerateTargetRow=null;
+ input.value=c.dataset.prompt;
+ input.dispatchEvent(new Event('input',{bubbles:true}));
+ input.focus();
+}));
 document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{
   const chatId=item.dataset.chatId;
   if(chatId&&window.ChtaGJKHistory?.selectChat){
