@@ -124,3 +124,27 @@ test('chat endpoint forwards saved language and response-style preferences safel
     if (originalModel === undefined) delete process.env.AI_MODEL; else process.env.AI_MODEL = originalModel;
   }
 });
+
+test('chat endpoint rejects malformed JSON', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat', { method:'POST', headers:{'content-type':'application/json'}, body:'{"messages":' });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /valid JSON/i);
+  });
+});
+
+test('chat endpoint rejects request bodies above the size limit', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({messages:[{role:'user',content:'x'.repeat(40_000)}]}) });
+    assert.equal(response.status, 413);
+    assert.match((await response.json()).error, /too large/i);
+  });
+});
+
+test('chat endpoint requires at least one user message', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({messages:[{role:'assistant',content:'Only an assistant message'}]}) });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /user message/i);
+  });
+});
