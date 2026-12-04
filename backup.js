@@ -107,13 +107,22 @@
     if (!api) { notify('Chat history is not ready yet'); return; }
     const snapshots = await api.listRecoverySnapshots();
     if (!snapshots.length) { notify('No verified recovery history is available'); return; }
-    const qualityResults = await Promise.all(snapshots.map(snapshot => api.assessRecoverySnapshotQuality(snapshot.id)));
+    const [qualityResults, recommendation] = await Promise.all([
+      Promise.all(snapshots.map(snapshot => api.assessRecoverySnapshotQuality(snapshot.id))),
+      api.recommendRecoverySnapshot()
+    ]);
+    const recommendedIndex = recommendation?.recommended
+      ? snapshots.findIndex(snapshot => snapshot.id === recommendation.recommended.id) : -1;
     const options = snapshots.map((snapshot, index) => {
       const quality = qualityResults[index];
       const rating = quality ? quality.score + '/100 · ' + quality.label : 'Quality unavailable';
-      return (index + 1) + '. ' + new Date(snapshot.createdAt).toLocaleString() + ' — ' + snapshot.chatCount + ' chat(s) — ' + rating;
+      const badge = index === recommendedIndex ? ' ★ RECOMMENDED' : '';
+      return (index + 1) + '. ' + new Date(snapshot.createdAt).toLocaleString() + ' — ' + snapshot.chatCount + ' chat(s) — ' + rating + badge;
     });
-    const choice = window.prompt('Verified Recovery History\n\n' + options.join('\n') + '\n\nEnter the number to restore (Cancel to keep current chats):', '1');
+    const recommendationNote = recommendedIndex >= 0
+      ? 'Suggested recovery point: option ' + (recommendedIndex + 1) + ' (ranked by quality, freshness and overlap with current chats). This is guidance only; nothing is restored automatically.\\n\\n'
+      : 'No safe recommendation could be calculated; review the verified snapshots manually.\\n\\n';
+    const choice = window.prompt('Verified Recovery History\\n\\n' + recommendationNote + options.join('\\n') + '\\n\\nEnter the number to restore (Cancel to keep current chats):', String(recommendedIndex >= 0 ? recommendedIndex + 1 : 1));
     if (choice === null) return;
     const selectedIndex = Number.parseInt(choice, 10) - 1;
     if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= snapshots.length) {
