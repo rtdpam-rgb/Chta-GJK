@@ -171,6 +171,10 @@ async function handleChatStream(req, res) {
   ].filter(Boolean).join(' ');
   const systemPrompt = 'You are Chta GJK, a helpful, clear, and thoughtful AI assistant. Reply in the language used by the user when practical.' + (preferenceNotes ? ' User response preferences: ' + preferenceNotes : '');
   const controller = new AbortController();
+  const abortForDisconnect = () => controller.abort();
+  const abortForClosedResponse = () => { if (!res.writableEnded) controller.abort(); };
+  req.once('aborted', abortForDisconnect);
+  res.once('close', abortForClosedResponse);
   const timeout = setTimeout(() => controller.abort(), 60_000);
   let reader;
   try {
@@ -204,34 +208,36 @@ async function handleChatStream(req, res) {
     let buffer = '';
     let finished = false;
     const emit = data => { if (!res.destroyed && !res.writableEnded) res.write('data: ' + JSON.stringify(data) + '\n\n'); };
+    const processLine = line => {
+      if (!line.startsWith('data:')) return;
+      const raw = line.slice(5).trim();
+      if (raw === '[DONE]') { finished = true; return; }
+      if (!raw) return;
+      try {
+        const event = JSON.parse(raw);
+        const delta = event.choices?.[0]?.delta?.content;
+        if (typeof delta === 'string' && delta) emit({ delta });
+        if (event.choices?.[0]?.finish_reason) finished = true;
+      } catch {}
+    };
     while (!finished) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split(/\r?\n/);
       buffer = lines.pop() || '';
-      for (const line of lines) {
-        if (!line.startsWith('data:')) continue;
-        const raw = line.slice(5).trim();
-        if (raw === '[DONE]') { finished = true; break; }
-        if (!raw) continue;
-        try {
-          const event = JSON.parse(raw);
-          const delta = event.choices?.[0]?.delta?.content;
-          if (typeof delta === 'string' && delta) emit({ delta });
-          const reason = event.choices?.[0]?.finish_reason;
-          if (reason) finished = true;
-        } catch {}
-      }
+      for (const line of lines) { processLine(line); if (finished) break; }
     }
-    const tail = decoder.decode();
-    if (tail) buffer += tail;
+    buffer += decoder.decode();
+    if (buffer.trim()) processLine(buffer.trim());
     if (!res.destroyed && !res.writableEnded) { emit({ done: true }); res.end(); }
   } catch (error) {
     if (!res.headersSent) return sendJson(res, 502, { error: error.name === 'AbortError' ? 'The AI response took too long. Please try again.' : 'Could not reach the AI provider. Check the server connection.' });
     if (!res.destroyed && !res.writableEnded) { res.write('event: error\ndata: ' + JSON.stringify({ error: error.name === 'AbortError' ? 'The AI response took too long. Please try again.' : 'The AI stream was interrupted. Please try again.' }) + '\n\n'); res.end(); }
   } finally {
     clearTimeout(timeout);
+    req.off('aborted', abortForDisconnect);
+    res.off('close', abortForClosedResponse);
     try { reader?.releaseLock(); } catch {}
   }
 }
