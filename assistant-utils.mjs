@@ -26,3 +26,21 @@ export function duplicateAssistant(items, source, now = Date.now()) {
   items.push(copy);
   return copy;
 }
+
+export function sortAssistants(items, options = {}) {
+  if (!Array.isArray(items)) return [];
+  const mode = ['favorites', 'recent', 'name'].includes(options.mode) ? options.mode : 'favorites';
+  const favorites = new Set(Array.isArray(options.favorites) ? options.favorites : []);
+  const recent = options.recentlyUsed && typeof options.recentlyUsed === 'object' ? options.recentlyUsed : {};
+  return [...items].sort((a, b) => {
+    if (mode === 'favorites') {
+      const favoriteOrder = Number(favorites.has(b?.id)) - Number(favorites.has(a?.id));
+      if (favoriteOrder) return favoriteOrder;
+    }
+    if (mode === 'recent') {
+      const recentOrder = (Number(recent[b?.id]) || 0) - (Number(recent[a?.id]) || 0);
+      if (recentOrder) return recentOrder;
+    }
+    return String(a?.name || '').localeCompare(String(b?.name || ''));
+  });
+}
