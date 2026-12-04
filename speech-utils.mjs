@@ -1,5 +1,5 @@
 export function normalizeTranscript(value) {
-  return String(value ?? '').replace(/[\t\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return String(value ?? '').replace(/\\\\[nrt]/gi, ' ').replace(/[\\t\\r\\n]+/g, ' ').replace(/\\s+/g, ' ').trim();
 }
 
 export function appendTranscript(currentValue, transcript) {
