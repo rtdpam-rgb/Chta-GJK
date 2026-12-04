@@ -1,11 +1,11 @@
 {
   "name": "chta-gjk",
-  "version": "3.25.0",
+  "version": "3.26.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --check app.js && node --check chat-search.js && node --check search-utils.mjs && node --check speech-input.js && node --check speech-utils.mjs && node --check message-reactions.js && node --check reaction-utils.mjs && node --check server.mjs && node --check persistence.js && node --check workspace.js && node --check attachments.js && node --check attachment-utils.mjs && node --check document-utils.mjs && node --check service-worker.js && node --check scripts/build-web.mjs && node --check workspace-utils.mjs && node --check transfer-utils.mjs && node --check encrypted-backup-utils.mjs && node --check assistants.js && node --check assistant-utils.mjs && node --test",
+    "test": "node --check backup-scheduler.js && node --check backup-schedule-utils.mjs && node --check app.js && node --check chat-search.js && node --check search-utils.mjs && node --check speech-input.js && node --check speech-utils.mjs && node --check message-reactions.js && node --check reaction-utils.mjs && node --check server.mjs && node --check persistence.js && node --check workspace.js && node --check attachments.js && node --check attachment-utils.mjs && node --check document-utils.mjs && node --check service-worker.js && node --check scripts/build-web.mjs && node --check workspace-utils.mjs && node --check transfer-utils.mjs && node --check encrypted-backup-utils.mjs && node --check assistants.js && node --check assistant-utils.mjs && node --test",
     "build:web": "node scripts/build-web.mjs",
     "android:sync": "npm run build:web && cap sync android"
   },

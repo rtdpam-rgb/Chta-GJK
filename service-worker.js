@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chta-gjk-shell-v3.25.0';
+const CACHE_NAME = 'chta-gjk-shell-v3.26.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,6 +17,8 @@ const APP_SHELL = [
   './shortcuts.js',
   './persistence.js',
   './backup.js',
+  './backup-scheduler.js',
+  './backup-schedule-utils.mjs',
   './attachments.js',
   './attachment-utils.mjs',
   './document-utils.mjs',
@@ -42,6 +44,21 @@ self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
     keys.filter(key => key.startsWith('chta-gjk-shell-') && key !== CACHE_NAME).map(key => caches.delete(key))
   )).then(() => self.clients.claim()));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const clientsList = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    for (const client of clientsList) {
+      if ('focus' in client) {
+        await client.focus();
+        client.postMessage({type:'CHTA_GJK_OPEN_ENCRYPTED_BACKUP'});
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow('./?backupReminder=1');
+  })());
 });
 
 self.addEventListener('fetch', event => {
