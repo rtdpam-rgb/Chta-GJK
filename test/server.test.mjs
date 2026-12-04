@@ -374,3 +374,16 @@ test('appearance preferences listen for cross-tab theme and accent changes', asy
     assert.match(script, /applyAccent\(localStorage\.getItem\('chta-gjk-accent-v1'\)/);
   });
 });
+
+
+test('local chat autosave status is announced accessibly', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/persistence.js');
+    assert.equal(response.status, 200);
+    const script = await response.text();
+    assert.match(script, /status\.setAttribute\('role', 'status'\)/);
+    assert.match(script, /status\.setAttribute\('aria-live', 'polite'\)/);
+    assert.match(script, /Saved just now/);
+    assert.match(script, /Browser storage full/);
+  });
+});
