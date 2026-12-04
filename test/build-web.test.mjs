@@ -10,18 +10,29 @@ test('native web bundle contains every local script and static module dependency
   try {
     await buildWeb(output);
     const html = await readFile(path.join(output, 'index.html'), 'utf8');
-    const scriptFiles = [...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["']/gi)]
+    const scriptFiles = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)]
       .map(match => match[1])
-      .filter(src => !/^(?:https?:|data:|\\/\\/)/i.test(src))
-      .map(src => src.split(/[?#]/, 1)[0].replace(/^\\.\\//, ''));
+      .filter(src => !/^(?:https?:|data:|\/\/)/i.test(src))
+      .map(src => src.split(/[?#]/, 1)[0].replace(/^\.\//, ''));
     for (const file of scriptFiles) {
       assert.ok(REQUIRED_FILES.includes(file), `index.html script is missing from bundle list: ${file}`);
       await access(path.join(output, file));
     }
 
-    for (const file of REQUIRED_FILES.filter(name => /\\.(?:m?js)$/.test(name))) {
+    const serviceWorker = await readFile(path.join(output, 'service-worker.js'), 'utf8');
+    const shellMatch = serviceWorker.match(/const APP_SHELL = \[([\s\S]*?)\];/);
+    assert.ok(shellMatch, 'service worker must declare its app shell');
+    const shellFiles = [...shellMatch[1].matchAll(/['"](\.\/[^'"]+)['"]/g)]
+      .map(match => match[1].replace(/^\.\//, ''))
+      .filter(Boolean);
+    for (const file of shellFiles) {
+      await access(path.join(output, file));
+    }
+    assert.ok(shellFiles.includes('chat-actions-utils.mjs'), 'service worker must precache the chat action history utility');
+
+    for (const file of REQUIRED_FILES.filter(name => /\.(?:m?js)$/.test(name))) {
       const source = await readFile(path.join(output, file), 'utf8');
-      const imports = [...source.matchAll(/(?:\\bfrom\\s*|\\bimport\\s*)["'](\\.\\/[^"']+)["']/g)]
+      const imports = [...source.matchAll(/(?:\bfrom\s*|\bimport\s*)["'](\.\/[^"']+)["']/g)]
         .map(match => path.posix.normalize(path.posix.join(path.posix.dirname(file), match[1])));
       for (const dependency of imports) {
         assert.ok(REQUIRED_FILES.includes(dependency), `${file} imports a file missing from bundle list: ${dependency}`);
