@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, sanitizeImportedMessages } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -210,4 +210,20 @@ test('summarizes selected export imports, duplicates, invalid chats and new fold
     importableChats: 1, duplicateChats: 1, invalidChats: 2, newFolders: 1, limited: false
   });
   assert.equal(summarizeChatImport({ format: 'unknown' }), null);
+});
+
+
+test('bounds total imported message text while prioritizing the newest valid messages', () => {
+  const input = [
+    { role: 'user', text: 'older' },
+    { role: 'system', text: 'ignore' },
+    { role: 'assistant', text: 'newest message' }
+  ];
+  const result = sanitizeImportedMessages(input, 10);
+  assert.deepEqual(result.messages, [{ role: 'assistant', text: 'newest me' }]);
+  assert.equal(result.consumedChars, 10);
+  const capped = sanitizeImportedMessages([{ role: 'user', text: 'x'.repeat(30_000) }], 50_000);
+  assert.equal(capped.messages[0].text.length, 20_000);
+  assert.equal(sanitizeImportedMessages(input, 0).messages.length, 0);
+  assert.deepEqual(sanitizeImportedMessages(null), { messages: [], consumedChars: 0 });
 });
