@@ -89,7 +89,7 @@ export function buildRecoverySnapshotTimeline(snapshots) {
       timeline.push({ id:item.id, createdAt:item.createdAt, chatCount:item.backup.chats.length,
         messageCount:item.backup.chats.reduce((n, chat) => n + (Array.isArray(chat?.messages) ? chat.messages.length : 0), 0),
         folderCount:Array.isArray(item.backup.folders) ? item.backup.folders.length : 0,
-        baseline:true, changes:null });
+        baseline:true, changes:null, backup:item.backup });
       continue;
     }
     const comparison = compareRecoveryBackups(previous.backup, item.backup);
