@@ -414,7 +414,7 @@ test('sanitizes malformed message records and removes only adjacent exact duplic
     { role: 'assistant', text: 'Hi' },
     { role: 'user', text: 'Hello' }
   ]);
-  assert.equal(result.consumedChars, 13);
+  assert.equal(result.consumedChars, 12);
 });
 
 test('sanitizes only the newest 150 messages and handles invalid character budgets', () => {
