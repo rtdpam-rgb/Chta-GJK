@@ -7,6 +7,7 @@ import random
 import torch
 
 from src.model import TinyGPT
+from src.tokenizer import CharTokenizer
 
 
 def load_text(paths):
@@ -58,9 +59,9 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     text = load_text(args.data)
-    vocab = sorted(set(text))
-    stoi = {char: index for index, char in enumerate(vocab)}
-    encoded = torch.tensor([stoi[char] for char in text], dtype=torch.long)
+    tokenizer = CharTokenizer.from_text(text)
+    vocab = tokenizer.vocab
+    encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
     if len(encoded) <= args.block_size * 2 + 1:
         raise ValueError(
             "Dataset is too short for a train/validation split at this block size; "
