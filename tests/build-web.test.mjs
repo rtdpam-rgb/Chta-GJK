@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildWeb } from '../scripts/build-web.mjs';
 
 test('web bundle contains every local script referenced by the app shell', async () => {
@@ -86,7 +87,6 @@ test('web bundle contains local HTML and manifest assets', async () => {
 });
 
 test('build rejects destructive output paths inside the source repository', async () => {
-  const { fileURLToPath } = await import('node:url');
   const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const nestedOutput = path.join(repositoryRoot, 'tests', '.unsafe-build-output');
 
@@ -102,7 +102,7 @@ test('build rejects destructive output paths inside the source repository', asyn
 
 
 test('package, HTML shell, and service worker cache versions stay in sync', async () => {
-  const repositoryRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const packageJson = JSON.parse(await readFile(path.join(repositoryRoot, 'package.json'), 'utf8'));
   const html = await readFile(path.join(repositoryRoot, 'index.html'), 'utf8');
   const worker = await readFile(path.join(repositoryRoot, 'service-worker.js'), 'utf8');
@@ -112,9 +112,8 @@ test('package, HTML shell, and service worker cache versions stay in sync', asyn
     html.includes(cacheVersion),
     'HTML app shell should advertise the package version cache: ' + cacheVersion
   );
-  assert.match(
-    worker,
-    new RegExp('const CACHE_NAME = [\\'\\"]' + cacheVersion.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '[\\'\\"]'),
+  assert.ok(
+    worker.includes(`const CACHE_NAME = '${cacheVersion}'`) || worker.includes(`const CACHE_NAME = \"${cacheVersion}\"`),
     'service worker cache name should match package version ' + packageJson.version
   );
 });
