@@ -619,3 +619,15 @@ body.light .message.user .message-bubble{background:#eee;border-color:#ddd}
 /* Message interaction states */
 .message.message-selected .bubble{outline:2px solid var(--accent);outline-offset:3px}.message-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.message-actions button[aria-pressed="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
 body.light .message.message-selected .bubble{outline-color:var(--accent)}
+
+
+/* Mobile message actions: compact, thumb-friendly horizontal action rail. */
+@media(max-width:560px){
+  .message-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:5px;max-width:calc(100% - 42px);margin:8px 0 0 42px;padding:2px 1px 5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .message-actions::-webkit-scrollbar{display:none}
+  .message.user .message-actions{max-width:100%;margin-left:auto;margin-right:0;justify-content:flex-end}
+  .message-actions button{flex:0 0 auto;min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:11px;white-space:nowrap;touch-action:pan-x}
+  .message-actions button:active{background:var(--panel2)}
+  .message-actions button[aria-pressed="true"]{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+  body.light .message-actions button{background:#fff;border-color:#e2e2e2}
+}
