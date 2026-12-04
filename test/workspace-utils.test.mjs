@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteChatFolder, filterLibraryItems, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateLibraryItem } from '../workspace-utils.mjs';
+import { deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -105,4 +105,24 @@ test('sorts conversation history newest, oldest, and title-first without mutatin
   assert.deepEqual(sortConversationChats(chats, 'title').map(chat => chat.id), ['c', 'b', 'a']);
   assert.deepEqual(chats.map(chat => chat.id), ['b', 'c', 'a']);
   assert.deepEqual(sortConversationChats(null), []);
+});
+
+
+test('keeps independent conversation sort preferences for All chats and each folder', () => {
+  let preferences = {};
+  assert.equal(getFolderSortMode(preferences, '', 'oldest'), 'oldest');
+  preferences = updateFolderSortPreference(preferences, '', 'title');
+  preferences = updateFolderSortPreference(preferences, 'folder-work', 'oldest');
+  preferences = updateFolderSortPreference(preferences, 'folder-study', 'title');
+  assert.equal(getFolderSortMode(preferences, ''), 'title');
+  assert.equal(getFolderSortMode(preferences, 'folder-work'), 'oldest');
+  assert.equal(getFolderSortMode(preferences, 'folder-study'), 'title');
+  assert.equal(getFolderSortMode(preferences, 'missing'), 'newest');
+  assert.equal(updateFolderSortPreference(preferences, 'folder-work', 'random'), null);
+});
+
+test('ignores invalid stored folder sort preferences and safely handles malformed input', () => {
+  assert.equal(getFolderSortMode({ all: 'random' }, ''), 'newest');
+  assert.equal(getFolderSortMode(null, 'folder-1', 'title'), 'title');
+  assert.deepEqual(updateFolderSortPreference(null, 'folder-1', 'oldest'), { 'folder-1': 'oldest' });
 });
