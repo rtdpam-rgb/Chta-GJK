@@ -328,3 +328,57 @@ test('chat endpoint forwards bounded custom assistant instructions to the system
  try{await withServer(async base=>{const r=await oldFetch(base+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Teach me'}],preferences:{assistantInstructions:'Use short examples.'}})});assert.equal(r.status,200);assert.match(sent.messages[0].content,/Use short examples/)});}
  finally{globalThis.fetch=oldFetch;if(key===undefined)delete process.env.AI_API_KEY;else process.env.AI_API_KEY=key;if(baseUrl===undefined)delete process.env.AI_BASE_URL;else process.env.AI_BASE_URL=baseUrl}
 });
+
+test('streaming chat sends validated image data to the vision-capable provider payload', async () => {
+  const originalKey = process.env.AI_API_KEY;
+  const originalBase = process.env.AI_BASE_URL;
+  const originalFetch = globalThis.fetch;
+  process.env.AI_API_KEY = 'test-only-secret';
+  process.env.AI_BASE_URL = 'https://provider.example/v1';
+  let providerPayload;
+  globalThis.fetch = async (url, options) => {
+    if (String(url).startsWith('https://provider.example/')) {
+      providerPayload = JSON.parse(options.body);
+      const encoder = new TextEncoder();
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Image received"}}]}\n\ndata: [DONE]\n\n'));
+          controller.close();
+        }
+      }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }
+    return originalFetch(url, options);
+  };
+  try {
+    await withServer(async base => {
+      const dataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/F1sAAAAASUVORK5CYII=';
+      const response = await originalFetch(base + '/api/chat/stream', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'What is in this picture?' }], images: [{ name: 'pixel.png', dataUrl }] })
+      });
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /Image received/);
+      const content = providerPayload.messages[1].content;
+      assert.equal(content[0].text, 'What is in this picture?');
+      assert.equal(content[1].type, 'image_url');
+      assert.match(content[1].image_url.url, /^data:image\/png;base64,/);
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.AI_API_KEY; else process.env.AI_API_KEY = originalKey;
+    if (originalBase === undefined) delete process.env.AI_BASE_URL; else process.env.AI_BASE_URL = originalBase;
+  }
+});
+
+test('chat API rejects unsupported image data before calling provider', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'Describe this' }], images: [{ dataUrl: 'data:text/plain;base64,SGVsbG8=' }] })
+    });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /JPG, PNG, WEBP or GIF/i);
+  });
+});
