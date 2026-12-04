@@ -1,0 +1,138 @@
+(() => {
+  'use strict';
+  const PROJECTS_KEY = 'chta-gjk-projects-v1';
+  const LIBRARY_KEY = 'chta-gjk-library-v1';
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[char]);
+  const read = key => {
+    try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; }
+    catch { return []; }
+  };
+  const write = (key, value) => {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch { notify('Storage is full or unavailable in this browser.'); return false; }
+  };
+  const notify = message => {
+    const toast = $('#toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.remove('hidden');
+    clearTimeout(notify.timer);
+    notify.timer = setTimeout(() => toast.classList.add('hidden'), 2400);
+  };
+  const activeProject = () => localStorage.getItem('chta-gjk-active-project') || '';
+  const setActiveProject = id => {
+    if (id) localStorage.setItem('chta-gjk-active-project', id);
+    else localStorage.removeItem('chta-gjk-active-project');
+  };
+  const panel = () => $('#settingsContent');
+
+  function renderProjects() {
+    const projects = read(PROJECTS_KEY);
+    const active = activeProject();
+    panel().innerHTML = `
+      <div class="workspace-heading"><div><h3>Projects</h3><p>Keep related conversations and working notes organized around a goal.</p></div><span class="workspace-count">${projects.length} project${projects.length === 1 ? '' : 's'}</span></div>
+      <form id="projectCreateForm" class="workspace-form">
+        <label>Project name<input name="name" maxlength="60" placeholder="e.g. Website redesign" required></label>
+        <label>What are you working on?<textarea name="description" maxlength="240" rows="2" placeholder="Add a short goal or description (optional)"></textarea></label>
+        <button class="workspace-primary" type="submit">＋ Create project</button>
+      </form>
+      <div class="workspace-list" id="projectList">${projects.length ? projects.map(project => `
+        <article class="workspace-item ${project.id === active ? 'is-active' : ''}" data-project-id="${esc(project.id)}">
+          <div class="workspace-item-icon">▱</div><div class="workspace-item-copy"><strong>${esc(project.name)}</strong><p>${esc(project.description || 'No description yet')}</p><small>${project.id === active ? 'Currently active' : 'Local workspace'}</small></div>
+          <div class="workspace-item-actions"><button type="button" data-project-action="open">${project.id === active ? 'Active' : 'Open'}</button><button type="button" class="workspace-danger" data-project-action="delete" aria-label="Delete ${esc(project.name)}">×</button></div>
+        </article>`).join('') : '<div class="workspace-empty"><b>Your first project starts here.</b>Create a project to give a larger goal its own organized space.</div>'}</div>
+      <p class="workspace-footnote">Projects are saved locally in this browser. Cloud sync and automatic chat grouping are not connected yet.</p>`;
+  }
+
+  function renderLibrary() {
+    const items = read(LIBRARY_KEY);
+    panel().innerHTML = `
+      <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><span class="workspace-count">${items.length} saved</span></div>
+      <form id="librarySaveForm" class="workspace-form">
+        <label>Title<input name="title" maxlength="80" placeholder="Give this note a title" required></label>
+        <label>Note or reference<textarea name="body" maxlength="6000" rows="4" placeholder="Paste useful text, links, prompts or research notes..." required></textarea></label>
+        <button class="workspace-primary" type="submit">＋ Save to Library</button>
+      </form>
+      <div class="workspace-list" id="libraryList">${items.length ? items.slice().reverse().map(item => `
+        <article class="workspace-item library-item" data-library-id="${esc(item.id)}">
+          <div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
+          <div class="workspace-item-actions"><button type="button" data-library-action="copy">Copy</button><button type="button" class="workspace-danger" data-library-action="delete" aria-label="Delete ${esc(item.title)}">×</button></div>
+        </article>`).join('') : '<div class="workspace-empty"><b>Your Library is ready.</b>Save a useful answer, prompt, link or research note here.</div>'}</div>
+      <p class="workspace-footnote">Library notes are stored locally in this browser. Uploaded-file storage and cross-device sync are future steps.</p>`;
+  }
+
+  function render(tab) {
+    if (!panel()) return;
+    if (tab === 'projects') renderProjects();
+    else if (tab === 'library' || tab === 'saved') renderLibrary();
+    else if (tab === 'gpts' || tab === 'explore') {
+      panel().innerHTML = '<h3>Assistants</h3><p>Purpose-built assistants will appear here as they become available.</p><div class="workspace-empty"><b>Assistant directory coming next.</b>Your Projects and Library are now usable local workspaces.</div>';
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const nav = event.target.closest('.settings-nav button');
+    if (nav && ['projects','library','saved','gpts'].includes(nav.dataset.tab)) {
+      event.preventDefault(); event.stopImmediatePropagation(); render(nav.dataset.tab); return;
+    }
+    const destination = event.target.closest('[data-panel]');
+    if (destination) {
+      const target = destination.dataset.panel;
+      if (!['projects','library','saved','gpts','explore'].includes(target)) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      document.querySelector('#settingsOpen')?.click();
+      document.querySelectorAll('.settings-nav button').forEach(button => button.classList.toggle('selected', button.dataset.tab === (target === 'explore' ? 'gpts' : target)));
+      render(target === 'explore' ? 'gpts' : target);
+    }
+  }, true);
+
+  document.addEventListener('submit', event => {
+    if (event.target.id === 'projectCreateForm') {
+      event.preventDefault();
+      const form = event.target, data = new FormData(form);
+      const name = String(data.get('name') || '').trim();
+      if (!name) return;
+      const projects = read(PROJECTS_KEY);
+      const project = { id: (globalThis.crypto?.randomUUID?.() || 'project-' + Date.now()), name, description: String(data.get('description') || '').trim(), createdAt: new Date().toISOString() };
+      projects.push(project);
+      if (write(PROJECTS_KEY, projects)) { setActiveProject(project.id); renderProjects(); notify('Project created and opened.'); }
+    }
+    if (event.target.id === 'librarySaveForm') {
+      event.preventDefault();
+      const data = new FormData(event.target);
+      const title = String(data.get('title') || '').trim(), body = String(data.get('body') || '').trim();
+      if (!title || !body) return;
+      const items = read(LIBRARY_KEY);
+      items.push({ id: globalThis.crypto?.randomUUID?.() || 'note-' + Date.now(), title, body, createdAt: new Date().toISOString() });
+      if (write(LIBRARY_KEY, items)) { renderLibrary(); notify('Saved to your Library.'); }
+    }
+  });
+
+  document.addEventListener('click', async event => {
+    const projectAction = event.target.closest('[data-project-action]');
+    if (projectAction) {
+      const card = projectAction.closest('[data-project-id]'), id = card?.dataset.projectId;
+      if (!id) return;
+      const projects = read(PROJECTS_KEY);
+      if (projectAction.dataset.projectAction === 'open') { setActiveProject(id); renderProjects(); notify('Project opened.'); }
+      if (projectAction.dataset.projectAction === 'delete') {
+        const next = projects.filter(project => project.id !== id);
+        if (write(PROJECTS_KEY, next)) { if (activeProject() === id) setActiveProject(next[0]?.id || ''); renderProjects(); notify('Project deleted.'); }
+      }
+    }
+    const libraryAction = event.target.closest('[data-library-action]');
+    if (libraryAction) {
+      const card = libraryAction.closest('[data-library-id]'), id = card?.dataset.libraryId;
+      if (!id) return;
+      const items = read(LIBRARY_KEY), item = items.find(entry => entry.id === id);
+      if (libraryAction.dataset.libraryAction === 'delete' && write(LIBRARY_KEY, items.filter(entry => entry.id !== id))) { renderLibrary(); notify('Library item deleted.'); }
+      if (libraryAction.dataset.libraryAction === 'copy' && item) {
+        try { await navigator.clipboard.writeText(item.body); notify('Note copied.'); }
+        catch { notify('Clipboard access is unavailable.'); }
+      }
+    }
+  });
+})();
