@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterLibraryItems, filterProjectChats, unassignProjectChats, updateLibraryItem } from '../workspace-utils.mjs';
+import { deleteChatFolder, filterLibraryItems, filterProjectChats, renameChatFolder, unassignProjectChats, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -72,4 +72,23 @@ test('filters Library notes by text and category together, with legacy notes in 
   assert.deepEqual(filterLibraryItems(items, 'math', 'General').map(item => item.id), ['c']);
   assert.deepEqual(filterLibraryItems(items, '', 'Work').map(item => item.id), ['b']);
   assert.deepEqual(filterLibraryItems(null, 'math'), []);
+});
+
+
+test('renames a chat folder after trimming and enforces unique case-insensitive names', () => {
+  const folders = [{ id: 'f1', name: 'Old name' }, { id: 'f2', name: 'Study' }];
+  assert.equal(renameChatFolder(folders, 'f1', '  Work notes  '), true);
+  assert.equal(folders[0].name, 'Work notes');
+  assert.equal(renameChatFolder(folders, 'f1', 'study'), false);
+  assert.equal(renameChatFolder(folders, 'missing', 'New'), false);
+  assert.equal(renameChatFolder(folders, 'f1', '   '), false);
+});
+
+test('deletes a chat folder and safely returns its chats to All chats', () => {
+  const folders = [{ id: 'f1', name: 'Work' }, { id: 'f2', name: 'Study' }];
+  const chats = [{ id: 'a', folderId: 'f1' }, { id: 'b', folderId: 'f2' }, { id: 'c', folderId: '' }];
+  assert.equal(deleteChatFolder(folders, chats, 'f1'), true);
+  assert.deepEqual(folders.map(folder => folder.id), ['f2']);
+  assert.deepEqual(chats.map(chat => chat.folderId), ['', 'f2', '']);
+  assert.equal(deleteChatFolder(folders, chats, 'missing'), false);
 });
