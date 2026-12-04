@@ -2,7 +2,7 @@ export const DOCUMENT_ATTACHMENT_LIMITS = Object.freeze({ maxFiles: 3, maxFileBy
 export const SUPPORTED_DOCUMENT_EXTENSIONS = Object.freeze(['pdf', 'docx']);
 
 export function validateDocumentAttachment(file, currentDocumentCount = 0) {
-  if (!file || typeof file.name !== 'string' || !Number.isFinite(file.size)) return 'invalid';
+  if (!file || typeof file.name !== 'string' || !Number.isFinite(file.size) || file.size < 0 || !Number.isInteger(currentDocumentCount) || currentDocumentCount < 0) return 'invalid';
   const extension = file.name.split('.').pop()?.toLowerCase() || '';
   if (!SUPPORTED_DOCUMENT_EXTENSIONS.includes(extension)) return 'unsupported';
   if (file.size > DOCUMENT_ATTACHMENT_LIMITS.maxFileBytes) return 'too-large';
