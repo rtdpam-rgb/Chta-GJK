@@ -297,39 +297,6 @@ tabContent.gpts=['My assistants','Discover and manage custom AI assistants.'];
 tabContent.saved=['Saved items','Your bookmarked answers and useful conversations will appear here.'];
 
 /* Conversation controls and local-only history interactions */
-let activeConversation=null, pendingDelete=null;
-const historyStore=[];
-function makeHistoryItem(title){const btn=document.createElement('button');btn.className='history-item';btn.textContent=title;btn.addEventListener('click',()=>{activeConversation=title;document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');toast('Selected: '+title);closeSidebar()});const more=document.createElement('button');more.className='item-more';more.textContent='···';more.setAttribute('aria-label','Conversation options');more.addEventListener('click',e=>{e.stopPropagation();activeConversation=title;$('#contextMenu').classList.remove('hidden')});btn.append(more);return btn}
-function addHistory(title){const list=$('#historyList');const first=list.querySelector('.history-item');if(first&&first.textContent.trim()===title)return;const item=makeHistoryItem(title);list.prepend(item);activeConversation=title;document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected')}
-function activeHistoryButton(){return [...document.querySelectorAll('.history-item')].find(x=>x.classList.contains('selected'))}
-function showConfirm(title,desc,action){$('#confirmTitle').textContent=title;$('#confirmText').textContent=desc;pendingDelete=action;$('#confirmModal').classList.remove('hidden')}
-$('#confirmCancel').addEventListener('click',()=>$('#confirmModal').classList.add('hidden'));
-$('#confirmOk').addEventListener('click',()=>{pendingDelete?.();pendingDelete=null;$('#confirmModal').classList.add('hidden')});
-$('#contextMenu').querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{
- const action=b.dataset.action, item=activeHistoryButton();$('#contextMenu').classList.add('hidden');
- if(action==='rename'){const old=item?.childNodes[0]?.textContent?.trim()||activeConversation||'Conversation';const next=prompt('Rename conversation',old);if(next?.trim()){item.childNodes[0].textContent=next.trim();activeConversation=next.trim();toast('Conversation renamed')}}
- if(action==='pin'&&item){const pin=$('#pinnedList');const clone=makeHistoryItem(item.childNodes[0].textContent.trim());clone.classList.add('pinned');pin.querySelector('.empty-pinned')?.remove();pin.prepend(clone);toast('Conversation pinned')}
- if(action==='archive'&&item){item.remove();toast('Conversation archived')}
- if(action==='delete'&&item){showConfirm('Delete conversation?','This will remove the conversation from this local preview.',()=>{item.remove();if(!$('#historyList').children.length)$('#historyList').innerHTML='<span class="empty-pinned">No conversations yet</span>';toast('Conversation deleted')})}
-}));
-const originalAddMessage=addMessage;
-addMessage=function(text,who){
- const before=messages.children.length;originalAddMessage(text,who);const row=messages.children[before];if(!row)return;
- const bubble=row.querySelector('.bubble');
- if(who==='user'){const actions=document.createElement('div');actions.className='message-actions user-actions';actions.innerHTML='<button data-act="edit" title="Edit message">✎ Edit</button><button data-act="copy" title="Copy message">Copy</button>';messages.insertBefore(actions,row.nextSibling);actions.querySelector('[data-act="edit"]').addEventListener('click',()=>{input.value=bubble.textContent;input.focus();bubble.parentElement.remove();actions.remove()});actions.querySelector('[data-act="copy"]').addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Message copied')})}
- else {const actions=messages.children[before+1];if(actions){const buttons=[...actions.querySelectorAll('button')];buttons[1]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Thanks for your feedback')});buttons[2]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Feedback noted')});buttons[3]?.addEventListener('click',()=>{toast('Regeneration needs an AI connection')});buttons[4]?.addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Response copied for sharing')})}}
-};
-const oldSend=send;
-send=function(){const value=input.value.trim();if(!value)return;if(!activeConversation||!activeHistoryButton())addHistory(value.length> thirty?value.slice(0,30)+'…':value);oldSend()};
-const thirty=30;
-newChat=function(){activeConversation=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
-
-/* Rebind controls after wrapping the preview handlers above. */
-$('#sendBtn').removeEventListener('click', oldSend);
-$('#sendBtn').addEventListener('click', send);
-$('#newChat').removeEventListener('click', newChat);
-$('#newChat').addEventListener('click', newChat);
-
 /* Rich visual panels for the workspace destinations. */
 tabContent.explore=['Explore assistants','Discover purpose-built AI helpers for different kinds of work.'];
 tabContent.library=['Library','A home for files, images and saved material you choose to keep.'];
