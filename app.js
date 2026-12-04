@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay');
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2300)}
-function newChat(){editingMessageRow=null;regeneratePending=false;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
+function newChat(){editingMessageRow=null;regeneratePending=false;regenerateTargetRow=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
 $('#newChat').addEventListener('click',newChat);
 $('#attachToggle').addEventListener('click',e=>{e.stopPropagation();$('#attachMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#attachMenu')&&!e.target.closest('#attachToggle'))$('#attachMenu').classList.add('hidden')});
@@ -101,6 +101,7 @@ let sendingMessage=false;
 let activeChatRequest=null;
 let regeneratePending=false;
 let editingMessageRow=null;
+let regenerateTargetRow=null;
 async function send(){
  if(sendingMessage)return;
  sendingMessage=true;
@@ -113,6 +114,9 @@ async function send(){
  input.setAttribute('aria-busy','true');
  let loadingRow=null;
  let streamedReply='';
+ let submittedText='';
+ const editTarget=editingMessageRow?.isConnected?editingMessageRow:null;
+ const regenerateTarget=regenerateTargetRow?.isConnected?regenerateTargetRow:null;
  try{
   const regenerate=regeneratePending;
   regeneratePending=false;
@@ -125,16 +129,13 @@ async function send(){
   if(!text&&!regenerate)return;
   if(!regenerate){
    welcome.classList.add('hidden');
-   if(editingMessageRow&&editingMessageRow.isConnected){
-    let next=editingMessageRow.nextElementSibling;
-    while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
-    const editedBubble=editingMessageRow.querySelector('.bubble');
-    if(editedBubble)editedBubble.textContent=text;
-    editingMessageRow=null;
-   }else addMessage(text,'user');
+   submittedText=text;
+   if(!editTarget)addMessage(text,'user');
    input.value='';input.style.height='auto';attachmentApi?.clear();
   }
-  const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
+  let conversationRows=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true');
+  if(regenerateTarget){const cutoff=conversationRows.indexOf(regenerateTarget);if(cutoff>=0)conversationRows=conversationRows.slice(0,cutoff);}
+  const history=conversationRows.map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row===editTarget?submittedText:(row.querySelector('.bubble')?.textContent||'')})).filter(item=>item.content.trim()).slice(-20);
 
   loadingRow=addMessage('','assistant');
   const loadingBubble=loadingRow?.querySelector('.bubble');
@@ -173,8 +174,19 @@ async function send(){
   buffer+=decoder.decode();
   if(buffer.trim())applyStreamEvent(buffer);
   if(!streamedReply.trim())throw new Error('The AI provider returned an empty response.');
+  if(editTarget&&editTarget.isConnected){
+   let next=editTarget.nextElementSibling;
+   while(next&&next!==loadingRow){const remove=next;next=next.nextElementSibling;remove.remove();}
+   const editedBubble=editTarget.querySelector('.bubble');if(editedBubble)editedBubble.textContent=submittedText;
+   editingMessageRow=null;
+  }else if(regenerateTarget&&regenerateTarget.isConnected){
+   let next=regenerateTarget;
+   while(next&&next!==loadingRow){const remove=next;next=next.nextElementSibling;remove.remove();}
+  }
+  regenerateTargetRow=null;
   if(loadingBubble)renderAssistantContent(loadingBubble,streamedReply);
  }catch(error){
+  if(editTarget&&editTarget.isConnected){input.value=submittedText;input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';updateSendButtonState();}
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
     if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');if(error.name==='AbortError'&&streamedReply.trim()){renderAssistantContent(loadingBubble,streamedReply);const note=document.createElement('p');note.className='generation-status-note';note.textContent='Generation stopped';loadingBubble.append(note);}else{loadingBubble.textContent=error.name==='AbortError'?'Generation stopped.':'Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}}
@@ -254,9 +266,7 @@ messages.addEventListener('click',async event=>{
   return;
  }
  if(action==='regenerate'&&row.classList.contains('assistant')){
-  let next=row.nextElementSibling;
-  while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
-  row.remove();
+  regenerateTargetRow=row;
   regeneratePending=true;
   send();
  }
