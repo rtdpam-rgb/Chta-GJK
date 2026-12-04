@@ -75,7 +75,7 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
         <article class="workspace-item library-item" data-library-id="${esc(item.id)}">
           <div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.category || 'General')} · Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
           <div class="workspace-item-actions"><button type="button" data-library-action="edit">Edit</button><button type="button" data-library-action="copy">Copy</button><button type="button" class="workspace-danger" data-library-action="delete" aria-label="Delete ${esc(item.title)}">×</button></div>
-        </article>`).join('') : '<div class="workspace-empty"><b>Your Library is ready.</b>Save a useful answer, prompt, link or research note here.</div>'}</div>
+        </article>`).join('') : (scope ? '<div class="workspace-empty"><b>No bookmarks yet.</b>Use the ☆ Bookmark action under an AI response to keep it here.</div>' : '<div class="workspace-empty"><b>Your Library is ready.</b>Save a useful answer, prompt, link or research note here.</div>')}</div>
       <p class="workspace-footnote">${scope ? 'Bookmarks are stored locally in this browser. Remove a bookmark here or use the message action in a chat.' : 'Library notes are stored locally in this browser. Uploaded-file storage and cross-device sync are future steps.'}</p>`;
   }
 
