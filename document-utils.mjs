@@ -1,3 +1,5 @@
+import { normalizeAttachmentText } from './attachment-utils.mjs';
+
 export const DOCUMENT_ATTACHMENT_LIMITS = Object.freeze({ maxFiles: 3, maxFileBytes: 5 * 1024 * 1024 });
 export const SUPPORTED_DOCUMENT_EXTENSIONS = Object.freeze(['pdf', 'docx']);
 
@@ -20,7 +22,9 @@ export async function extractDocumentText(file, parsers) {
   if (extension === 'pdf' && typeof parsers?.pdf === 'function') text = await parsers.pdf(buffer);
   else if (extension === 'docx' && typeof parsers?.docx === 'function') text = await parsers.docx(buffer);
   else throw new Error('The document text extractor could not be loaded.');
-  const normalized = String(text ?? '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+  let normalized;
+  try { normalized = normalizeAttachmentText(text).trim(); }
+  catch { throw new Error('This document contains binary or unsupported control characters.'); }
   if (!normalized) throw new Error('No selectable text was found. Scanned PDFs may need OCR before they can be read.');
   return normalized;
 }

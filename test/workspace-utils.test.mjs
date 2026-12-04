@@ -150,6 +150,16 @@ test('folder picker filters names case-insensitively and handles invalid input',
   assert.deepEqual(filterChatFolders(null, 'work'), []);
 });
 
+test('folder search normalizes accents, compatibility characters and repeated whitespace', () => {
+  const folders = [
+    { id: 'accented', name: 'Café   Ｗｏｒｋ' },
+    { id: 'plain', name: 'Cafe Work' },
+    { id: 'other', name: 'Personal' }
+  ];
+  assert.deepEqual(filterChatFolders(folders, 'cafe work').map(folder => folder.id), ['accented', 'plain']);
+  assert.deepEqual(filterChatFolders(folders, 'ＣＡＦÉ   work').map(folder => folder.id), ['accented', 'plain']);
+});
+
 
 test('exports only selected conversations with detached message data and a versioned format', () => {
   const chats = [

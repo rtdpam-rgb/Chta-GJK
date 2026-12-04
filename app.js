@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay');
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2300)}
-function newChat(){messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
+function newChat(){editingMessageRow=null;regeneratePending=false;regenerateTargetRow=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
 $('#newChat').addEventListener('click',newChat);
 $('#attachToggle').addEventListener('click',e=>{e.stopPropagation();$('#attachMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#attachMenu')&&!e.target.closest('#attachToggle'))$('#attachMenu').classList.add('hidden')});
@@ -65,11 +65,43 @@ searchResults?.addEventListener('keydown',event=>{
  else if(current<=0)searchInput?.focus();
  else focusSearchResult(current-1);
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
+function renderAssistantContent(container,source){
+ container.replaceChildren();
+ const addInline=(parent,value)=>{
+  const pattern=/(\x60[^\x60]+?\x60|\*\*[^*]+?\*\*|\*[^*]+?\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  let last=0,match;
+  while((match=pattern.exec(value))){
+   if(match.index>last)parent.append(document.createTextNode(value.slice(last,match.index)));
+   const token=match[0];let node;
+   if(token.startsWith('\x60')){node=document.createElement('code');node.textContent=token.slice(1,-1);}
+   else if(token.startsWith('**')){node=document.createElement('strong');node.textContent=token.slice(2,-2);}
+   else if(token.startsWith('*')){node=document.createElement('em');node.textContent=token.slice(1,-1);}
+   else{node=document.createElement('a');node.textContent=token.slice(1,token.indexOf(']'));node.href=token.slice(token.indexOf('](')+2,-1);node.target='_blank';node.rel='noopener noreferrer';}
+   parent.append(node);last=pattern.lastIndex;
+  }
+  if(last<value.length)parent.append(document.createTextNode(value.slice(last)));
+ };
+ const lines=String(source||'').replace(/\r\n?/g,'\n').split('\n');let paragraph=[],list=null;
+ const flushParagraph=()=>{if(!paragraph.length)return;const p=document.createElement('p');addInline(p,paragraph.join(' '));container.append(p);paragraph=[];};
+ const flushList=()=>{if(!list)return;container.append(list);list=null;};
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],fence=line.match(/^\s*\x60\x60\x60([^\x60]*)$/);
+  if(fence){flushParagraph();flushList();const codeLines=[];i++;while(i<lines.length&&!/^\s*\x60\x60\x60\s*$/.test(lines[i]))codeLines.push(lines[i++]);const wrap=document.createElement('div');wrap.className='code-block';const head=document.createElement('div');head.className='code-block-head';const lang=document.createElement('span');lang.textContent=(fence[1]||'code').trim()||'code';const copy=document.createElement('button');copy.type='button';copy.className='code-copy';copy.textContent='Copy code';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(codeLines.join('\n'));copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy code',1400);}catch{toast('Could not copy code');}});head.append(lang,copy);const pre=document.createElement('pre'),code=document.createElement('code');code.textContent=codeLines.join('\n');pre.append(code);wrap.append(head,pre);container.append(wrap);continue;}
+  if(!line.trim()){flushParagraph();flushList();continue;}
+  const heading=line.match(/^#{1,3}\s+(.+)$/);if(heading){flushParagraph();flushList();const h=document.createElement('h'+Math.min(line.match(/^#+/)[0].length+1,4));addInline(h,heading[1]);container.append(h);continue;}
+  const item=line.match(/^\s*[-*+]\s+(.+)$/),numbered=line.match(/^\s*\d+[.)]\s+(.+)$/);
+  if(item||numbered){flushParagraph();const tag=numbered?'ol':'ul';if(!list||list.tagName.toLowerCase()!==tag){flushList();list=document.createElement(tag);}const li=document.createElement('li');addInline(li,(item||numbered)[1]);list.append(li);continue;}
+  flushList();paragraph.push(line.trim());
+ }
+ flushParagraph();flushList();
+}
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button><button type="button" data-message-action="copy" title="Copy message">Copy</button><button type="button" data-message-action="delete" title="Delete message">Delete</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="bookmark" title="Bookmark response" aria-pressed="false">☆ Bookmark</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button><button type="button" data-message-action="delete" title="Delete response">Delete</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}row.append(actions);if(who==='assistant'){const bookmark=actions.querySelector('[data-message-action="bookmark"]');const storedText=String(text||'').trim().slice(0,6000);try{const saved=JSON.parse(localStorage.getItem('chta-gjk-library-v1')||'[]');if(Array.isArray(saved)&&saved.some(item=>item&&item.category==='Bookmarks'&&item.body===storedText)){bookmark.classList.add('active');bookmark.textContent='★ Bookmarked';bookmark.setAttribute('aria-pressed','true');}}catch{}}messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 let activeChatRequest=null;
 let regeneratePending=false;
+let editingMessageRow=null;
+let regenerateTargetRow=null;
 async function send(){
  if(sendingMessage)return;
  sendingMessage=true;
@@ -81,6 +113,10 @@ async function send(){
  $('#sendBtn').setAttribute('title','Stop generating');
  input.setAttribute('aria-busy','true');
  let loadingRow=null;
+ let streamedReply='';
+ let submittedText='';
+ const editTarget=editingMessageRow?.isConnected?editingMessageRow:null;
+ const regenerateTarget=regenerateTargetRow?.isConnected?regenerateTargetRow:null;
  try{
   const regenerate=regeneratePending;
   regeneratePending=false;
@@ -91,8 +127,16 @@ async function send(){
    if(context)text=[text,context].filter(Boolean).join('\n\n');
   }
   if(!text&&!regenerate)return;
-  if(!regenerate){welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();}
-  const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
+  if(!regenerate){
+   welcome.classList.add('hidden');
+   submittedText=text;
+   if(!editTarget)addMessage(text,'user');
+   input.value='';input.style.height='auto';attachmentApi?.clear();
+  }
+  let conversationRows=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true');
+  if(editTarget){const cutoff=conversationRows.indexOf(editTarget);if(cutoff>=0)conversationRows=conversationRows.slice(0,cutoff+1);}
+  else if(regenerateTarget){const cutoff=conversationRows.indexOf(regenerateTarget);if(cutoff>=0)conversationRows=conversationRows.slice(0,cutoff);}
+  const history=conversationRows.map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row===editTarget?submittedText:(row.querySelector('.bubble')?.textContent||'')})).filter(item=>item.content.trim()).slice(-20);
 
   loadingRow=addMessage('','assistant');
   const loadingBubble=loadingRow?.querySelector('.bubble');
@@ -113,14 +157,14 @@ async function send(){
   const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences}),signal:activeChatRequest.signal});
   if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'The AI request could not be completed.');}
   if(!response.body)throw new Error('This browser cannot display a streamed AI response.');
-  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',reply='';
-  if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='';}
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='';}
   const applyStreamEvent=eventText=>{
    const dataLine=eventText.split(/\r?\n/).find(line=>line.startsWith('data:'));
    if(!dataLine)return;
    let event;try{event=JSON.parse(dataLine.slice(5).trim())}catch{return;}
    if(event.error)throw new Error(event.error);
-   if(typeof event.delta==='string'){reply+=event.delta;if(loadingBubble){loadingBubble.textContent=reply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
+   if(typeof event.delta==='string'){streamedReply+=event.delta;if(loadingBubble){loadingBubble.textContent=streamedReply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
   };
   while(true){
    const {value,done}=await reader.read();if(done)break;
@@ -130,34 +174,69 @@ async function send(){
   }
   buffer+=decoder.decode();
   if(buffer.trim())applyStreamEvent(buffer);
-  if(!reply.trim())throw new Error('The AI provider returned an empty response.');
+  if(!streamedReply.trim())throw new Error('The AI provider returned an empty response.');
+  if(editTarget&&editTarget.isConnected){
+   let next=editTarget.nextElementSibling;
+   while(next&&next!==loadingRow){const remove=next;next=next.nextElementSibling;remove.remove();}
+   const editedBubble=editTarget.querySelector('.bubble');if(editedBubble)editedBubble.textContent=submittedText;
+   editingMessageRow=null;
+  }else if(regenerateTarget&&regenerateTarget.isConnected){
+   let next=regenerateTarget;
+   while(next&&next!==loadingRow){const remove=next;next=next.nextElementSibling;remove.remove();}
+  }
+  regenerateTargetRow=null;
+  if(loadingBubble)renderAssistantContent(loadingBubble,streamedReply);
  }catch(error){
+  if(editTarget&&editTarget.isConnected){input.value=submittedText;input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';updateSendButtonState();}
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
-   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent=error.name==='AbortError'?'Generation stopped.':'Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}
+    if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');if(error.name==='AbortError'&&streamedReply.trim()){renderAssistantContent(loadingBubble,streamedReply);const note=document.createElement('p');note.className='generation-status-note';note.textContent='Generation stopped';loadingBubble.append(note);}else{loadingBubble.textContent=error.name==='AbortError'?'Generation stopped.':'Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}}
   }else{
    toast(error.message||'Could not read the selected files');
   }
  }finally{
-  sendingMessage=false;activeChatRequest=null;$('#sendBtn').disabled=false;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';$('#sendBtn').setAttribute('aria-label','Send message');$('#sendBtn').removeAttribute('title');input.removeAttribute('aria-busy');input.focus();
+  sendingMessage=false;activeChatRequest=null;regenerateTargetRow=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
  }
 }
+function getMessagePlainText(bubble){
+ if(!bubble)return '';
+ const copy=bubble.cloneNode(true);
+ copy.querySelectorAll('button,.code-block-head,.code-head').forEach(node=>node.remove());
+ return (copy.innerText||copy.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+}
+function updateSendButtonState(){
+ const button=$('#sendBtn');
+ if(!button)return;
+ const hasContent=Boolean(input.value.trim())||Boolean(window.ChtaGJKAttachments?.hasFiles());
+ button.disabled=!sendingMessage&&!hasContent;
+ button.classList.toggle('is-ready',!sendingMessage&&hasContent);
+ button.setAttribute('aria-label',sendingMessage?'Stop generating':hasContent?'Send message':'Write a message to send');
+ button.title=sendingMessage?'Stop generating':hasContent?'Send message':'Write a message to send';
+}
 $('#sendBtn').addEventListener('click',()=>{if(sendingMessage){activeChatRequest?.abort();return;}send()});
+input.addEventListener('input',updateSendButtonState);
+window.addEventListener('chta:attachment-removed',updateSendButtonState);
+window.addEventListener('chta:attachments-cleared',updateSendButtonState);
+window.addEventListener('chta:attachment-added',updateSendButtonState);
+updateSendButtonState();
 messages.addEventListener('click',async event=>{
  const button=event.target.closest('[data-message-action]');
- if(!button||sendingMessage)return;
+ if(!button)return;
+ if(sendingMessage){event.stopImmediatePropagation();return;}
  const action=button.dataset.messageAction;
+ // These actions are fully handled here; prevent the legacy listener below from running them twice.
+ if(['copy','save','delete','edit','regenerate'].includes(action))event.stopImmediatePropagation();
  const row=button.closest('.message');
  if(!row)return;
  const bubble=row.querySelector('.bubble');
  if(action==='copy'){
-  const value=bubble?.textContent||'';
+  const value=getMessagePlainText(bubble);
   try{await navigator.clipboard.writeText(value);toast('Message copied');}
   catch{toast('Could not copy this message');}
   return;
  }
  if(action==='save'&&row.classList.contains('assistant')){
-  const body=bubble?.textContent?.trim()||'';
+  const body=getMessagePlainText(bubble);
   if(!body){toast('There is no response to save');return;}
   const key='chta-gjk-library-v1';
   let items=[];
@@ -177,28 +256,33 @@ messages.addEventListener('click',async event=>{
  }
  if(action==='edit'&&row.classList.contains('user')){
   window.ChtaGJKVersions?.save(row);
-  const value=bubble?.textContent||'';
-  let next=row.nextElementSibling;
-  while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
-  row.remove();
+  const value=getMessagePlainText(bubble);
+  editingMessageRow=row;
   input.value=value;
   input.style.height='auto';
   input.style.height=Math.min(input.scrollHeight,150)+'px';
   input.focus();
+  updateSendButtonState();
   toast('Edit your message, then send it again');
   return;
  }
  if(action==='regenerate'&&row.classList.contains('assistant')){
-  let next=row.nextElementSibling;
-  while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
-  row.remove();
+  regenerateTargetRow=row;
   regeneratePending=true;
   send();
  }
 });
-input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
-document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.focus()}));
-document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();toast('Conversation preview selected')}));
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('#sendBtn').disabled)send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';updateSendButtonState()});
+document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus()}));
+document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{
+  const chatId=item.dataset.chatId;
+  if(chatId&&window.ChtaGJKHistory?.selectChat){
+   const loaded=window.ChtaGJKHistory.selectChat(chatId);
+   if(loaded){document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();return;}
+  }
+  document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();
+  toast(chatId?'This conversation could not be loaded':'This is a preview item; saved conversation content is not available.');
+ }));
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':'general')}));
 function applyTheme(theme){const light=theme==='Light'||(theme==='System'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);document.body.classList.toggle('light',light)}
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.getItem('chta-gjk-theme-v1')||'System')==='System')applyTheme('System')});
@@ -295,9 +379,9 @@ addMessage=function(text,who){
  else {const actions=messages.children[before+1];if(actions){const buttons=[...actions.querySelectorAll('button')];buttons[1]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Thanks for your feedback')});buttons[2]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Feedback noted')});buttons[3]?.addEventListener('click',()=>{toast('Regeneration needs an AI connection')});buttons[4]?.addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Response copied for sharing')})}}
 };
 const oldSend=send;
-send=function(){const value=input.value.trim();if(!value)return;if(!activeConversation||!activeHistoryButton())addHistory(value.length> thirty?value.slice(0,30)+'…':value);oldSend()};
+send=function(){const isRegeneration=regeneratePending;const value=input.value.trim();if(!value&&!isRegeneration)return;if(!isRegeneration&&(!activeConversation||!activeHistoryButton()))addHistory(value.length>thirty?value.slice(0,30)+'…':value);oldSend()};
 const thirty=30;
-newChat=function(){activeConversation=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
+newChat=function(){activeConversation=null;editingMessageRow=null;regeneratePending=false;regenerateTargetRow=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
 
 /* Rebind controls after wrapping the preview handlers above. */
 $('#sendBtn').removeEventListener('click', oldSend);
@@ -387,7 +471,7 @@ messages.addEventListener('click', event => {
  if (!row) return;
  const bubble = row.querySelector('.bubble');
  if (action === 'save' && row.classList.contains('assistant')) {
-   const text = bubble?.textContent?.trim() || '';
+   const text = getMessagePlainText(bubble);
    if (!text) { toast('There is no response text to save'); return; }
    const key = 'chta-gjk-library-v1';
    let items = [];
@@ -415,7 +499,7 @@ messages.addEventListener('click', event => {
      toast('Could not save: browser storage may be full');
    }
  } else if (action === 'bookmark' && row.classList.contains('assistant')) {
-   const text = bubble?.textContent?.trim() || '';
+   const text = getMessagePlainText(bubble);
    if (!text) { toast('There is no response text to bookmark'); return; }
    const key = 'chta-gjk-library-v1';
    let items = [];
@@ -452,11 +536,11 @@ messages.addEventListener('click', event => {
      toast('Response added to Bookmarks in your Library');
    } catch { toast('Could not bookmark: browser storage may be full'); }
  } else if (action === 'copy') {
-   const text = bubble?.textContent || '';
+   const text = getMessagePlainText(bubble);
    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
    else toast('Clipboard is unavailable in this browser');
  } else if (action === 'edit' && row.classList.contains('user')) {
-   const edited = window.prompt('Edit your message', bubble?.textContent || '');
+   const edited = window.prompt('Edit your message', getMessagePlainText(bubble));
    if (edited === null || !edited.trim()) return;
    bubble.textContent = edited.trim();
    let next = row.nextElementSibling;
@@ -477,14 +561,19 @@ messages.addEventListener('click', event => {
    input.focus();
    document.querySelector('#sendBtn')?.click();
    toast('Generating a fresh AI response…');
- } else if (action === 'helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Thanks for the feedback' : 'Feedback cleared');
- } else if (action === 'not-helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Feedback noted' : 'Feedback cleared');
+ } else if (action === 'helpful' || action === 'not-helpful') {
+   const otherAction = action === 'helpful' ? 'not-helpful' : 'helpful';
+   const otherButton = row.querySelector('[data-message-action="' + otherAction + '"]');
+   const selected = !button.classList.contains('feedback-selected');
+   button.classList.toggle('feedback-selected', selected);
+   button.setAttribute('aria-pressed', String(selected));
+   if (otherButton) {
+     otherButton.classList.remove('feedback-selected');
+     otherButton.setAttribute('aria-pressed', 'false');
+   }
+   toast(selected ? (action === 'helpful' ? 'Thanks for the feedback' : 'Feedback noted') : 'Feedback cleared');
  } else if (action === 'share') {
-   const text = bubble?.textContent || '';
+   const text = getMessagePlainText(bubble);
    if (navigator.share) navigator.share({title:'Chta GJK response',text}).catch(()=>{});
    else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied to share'));
    else toast('Sharing is not available in this browser');

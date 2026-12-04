@@ -15,77 +15,156 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
   const SORT_KEY = 'chta-gjk-history-sort-v1';
   const FOLDER_SORT_KEY = 'chta-gjk-folder-sort-v1';
+  // Prefer durable localStorage, but switch the entire persistence set to
+  // sessionStorage if local storage is blocked or its quota is exhausted.
+  // Migrating every known key prevents chats and folders splitting across stores.
+  let storageBackend = 'local';
+  const storageKeys = [KEY, ACTIVE_KEY, FOLDERS_KEY, SORT_KEY, FOLDER_SORT_KEY];
+  const switchToSessionStorage = () => {
+    if (storageBackend === 'session') return;
+    try {
+      for (const key of storageKeys) {
+        const value = window.localStorage.getItem(key);
+        if (value !== null) window.sessionStorage.setItem(key, value);
+      }
+    } catch (_) {
+      // A partial migration is still useful; subsequent writes report failure.
+    }
+    storageBackend = 'session';
+  };
+  const storageGet = (key, fallback = null) => {
+    if (storageBackend === 'local') {
+      try {
+        const value = window.localStorage.getItem(key);
+        if (value !== null) return value;
+      } catch (_) {
+        switchToSessionStorage();
+      }
+    }
+    try {
+      const value = window.sessionStorage.getItem(key);
+      return value === null ? fallback : value;
+    } catch (_) {
+      return fallback;
+    }
+  };
+  const storageSet = (key, value) => {
+    if (storageBackend === 'local') {
+      try { window.localStorage.setItem(key, value); return true; }
+      catch (_) { switchToSessionStorage(); }
+    }
+    try { window.sessionStorage.setItem(key, value); return true; }
+    catch (_) { return false; }
+  };
   const historySort = document.querySelector('#historySort');
   let folderSortPreferences = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(FOLDER_SORT_KEY) || '{}');
+    const saved = JSON.parse(storageGet(FOLDER_SORT_KEY, '{}'));
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) folderSortPreferences = saved;
   } catch (_) {}
-  const savedSort = localStorage.getItem(SORT_KEY);
+  const savedSort = storageGet(SORT_KEY);
   const defaultSort = ['newest','oldest','title'].includes(savedSort) ? savedSort : 'newest';
   if (historySort) historySort.value = getFolderSortMode(folderSortPreferences, '', defaultSort);
   let folders = [];
-  try { const saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
+  try { const saved = JSON.parse(storageGet(FOLDERS_KEY, '[]')); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
   let selectedFolderId = '';
   let selectionMode = false;
   const selectedChatIds = new Set();
-  let pendingBulkUndo = null, bulkUndoTimer = null;
+  let pendingBulkUndo = null, pendingFolderUndo = null, bulkUndoTimer = null;
   const undoButton = document.createElement('button');
   undoButton.type = 'button'; undoButton.className = 'bulk-undo-button'; undoButton.textContent = 'Undo'; undoButton.hidden = true;
   undoButton.setAttribute('aria-label', 'Undo last bulk chat action');
   document.querySelector('.composer-hint')?.prepend(undoButton);
-  function offerBulkUndo(snapshot) {
-    pendingBulkUndo = snapshot; undoButton.hidden = false;
+  function offerBulkUndo(snapshot, folderSnapshot = null) {
+    pendingBulkUndo = snapshot;
+    pendingFolderUndo = Array.isArray(folderSnapshot) ? folderSnapshot.map(folder => ({...folder})) : null;
+    undoButton.hidden = false;
     clearTimeout(bulkUndoTimer);
-    bulkUndoTimer = setTimeout(() => { pendingBulkUndo = null; undoButton.hidden = true; }, 8000);
+    bulkUndoTimer = setTimeout(() => { pendingBulkUndo = null; pendingFolderUndo = null; undoButton.hidden = true; }, 8000);
   }
   undoButton.addEventListener('click', () => {
     if (!pendingBulkUndo) return;
     const restored = restoreChatUndoSnapshot(pendingBulkUndo);
     if (!restored) return;
     chats = restored.chats; activeId = restored.activeId;
+    if (pendingFolderUndo) folders = pendingFolderUndo;
     if (!chats.some(chat => chat.id === activeId && !chat.archived)) activeId = chats.find(chat => !chat.archived)?.id || null;
-    pendingBulkUndo = null; clearTimeout(bulkUndoTimer); undoButton.hidden = true;
-    persist(); renderChat(current()); status.textContent = '● Bulk action undone';
+    const restoredFolder = !!pendingFolderUndo;
+    pendingBulkUndo = null; pendingFolderUndo = null; clearTimeout(bulkUndoTimer); undoButton.hidden = true;
+    persist(); renderChat(current()); status.textContent = restoredFolder ? '● Folder deletion undone' : '● Bulk action undone';
   });
 
   const status = document.createElement('span');
   status.className = 'autosave-status';
   status.textContent = '● Local history on';
   status.title = 'Chats are saved only in this browser.';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.setAttribute('aria-atomic', 'true');
   document.querySelector('.composer-hint')?.prepend(status);
 
   const makeId = () => 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const readBubbleText = bubble => {
+    if (!bubble) return '';
+    // Rendered assistant responses can contain copy buttons and language
+    // headers inside code blocks. Never persist those UI labels as chat text.
+    const content = bubble.cloneNode(true);
+    content.querySelectorAll('button,.code-block-head,.code-head').forEach(node => node.remove());
+    return (content.innerText || content.textContent || '')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  };
   const readMessages = () => [...messages.querySelectorAll('.message')].filter(row => row.dataset.contextExclude !== 'true').map(row => ({
     role: row.classList.contains('user') ? 'user' : 'assistant',
-    text: row.querySelector('.bubble')?.textContent || ''
+    text: readBubbleText(row.querySelector('.bubble'))
   })).filter(m => m.text.trim()).slice(-150);
 
   let chats = [];
   try {
-    const stored = JSON.parse(localStorage.getItem(KEY) || '[]');
+    const stored = JSON.parse(storageGet(KEY, '[]'));
     if (Array.isArray(stored)) chats = stored.filter(c => c && typeof c.id === 'string' && typeof c.title === 'string' && Array.isArray(c.messages));
   } catch (_) {}
   if (!chats.length) {
     chats = [{id:makeId(),title:'A fresh start with Chta GJK',messages:[],pinned:false,archived:false,updated:Date.now()}];
     ['Ideas for a weekend project','Explain quantum computing','A simple study plan'].forEach(title => chats.push({id:makeId(),title,messages:[],pinned:false,archived:false,updated:Date.now()-1000}));
   }
-  let activeId = localStorage.getItem(ACTIVE_KEY);
+  let activeId = storageGet(ACTIVE_KEY);
   if (!chats.some(c => c.id === activeId && !c.archived)) activeId = chats.find(c => !c.archived)?.id || null;
   let restoring = false, creatingNew = false, saveTimer;
 
   const current = () => chats.find(c => c.id === activeId);
+  function flushPersist() {
+    clearTimeout(saveTimer);
+    // Save conversations first: they are the user's primary data. Report each
+    // failure accurately instead of claiming that storage is full for every
+    // kind of browser restriction (for example, a blocked storage API).
+    const chatsSaved = storageSet(KEY, JSON.stringify(chats));
+    if (!chatsSaved) {
+      status.textContent = '! Chats are available in this tab, but could not be saved by this browser';
+      return false;
+    }
+
+    const foldersSaved = storageSet(FOLDERS_KEY, JSON.stringify(folders));
+    const activeSaved = !activeId || storageSet(ACTIVE_KEY, activeId);
+    if (!foldersSaved) {
+      status.textContent = '! Chats saved locally; folder changes could not be saved';
+      return false;
+    }
+    if (!activeSaved) {
+      status.textContent = '! Chats saved locally; the active-chat marker could not be saved';
+      return false;
+    }
+
+    status.textContent = storageBackend === 'session'
+      ? '● Chats saved for this browser session only'
+      : '● All chats and folders saved locally';
+    return true;
+  }
   function persist() {
     clearTimeout(saveTimer);
     status.textContent = '● Saving…';
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(chats));
-        localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
-        if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
-        status.textContent = '● All chats saved locally';
-      } catch (_) { status.textContent = '! Browser storage full'; }
-    }, 180);
+    saveTimer = setTimeout(flushPersist, 180);
   }
   function updateCurrent() {
     const chat = current();
@@ -196,12 +275,19 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     }
     restoring = false;
     activeId = chat?.id || null;
-    if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+    const activeSaved = !activeId || storageSet(ACTIVE_KEY, activeId);
     renderLists();
-    status.textContent = '● Chat loaded locally';
+    status.textContent = !activeSaved
+      ? '! Chat loaded, but its active marker could not be saved'
+      : storageBackend === 'session'
+        ? '● Chat loaded · session-only storage'
+        : '● Chat loaded locally';
   }
   function createChat() {
-    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId:localStorage.getItem('chta-gjk-active-project-v1') || '',updated:Date.now()};
+    // Creating a conversation should remain available even when browser storage is blocked.
+    let projectId = '';
+    try { projectId = storageGet('chta-gjk-active-project-v1', ''); } catch (_) {}
+    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId,updated:Date.now()};
     chats.unshift(chat);
     renderChat(chat);
     persist();
@@ -209,8 +295,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
 
   historySort?.addEventListener('change', () => {
     folderSortPreferences = updateFolderSortPreference(folderSortPreferences, selectedFolderId, historySort.value) || folderSortPreferences;
-    localStorage.setItem(FOLDER_SORT_KEY, JSON.stringify(folderSortPreferences));
-    if (!selectedFolderId) localStorage.setItem(SORT_KEY, historySort.value);
+    storageSet(FOLDER_SORT_KEY, JSON.stringify(folderSortPreferences));
+    if (!selectedFolderId) storageSet(SORT_KEY, historySort.value);
     renderLists();
   });
 
@@ -349,9 +435,13 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         persist();renderLists();status.textContent='● Folder renamed';
       } else if(folderAction.dataset.folderAction==='delete') {
         if(!confirm('Delete folder "'+folder.name+'"? Its chats will remain in All chats.'))return;
+        const folderUndoSnapshot = folders.map(entry => ({...entry}));
+        const chatUndoSnapshot = createChatUndoSnapshot(chats, activeId);
         deleteChatFolder(folders,chats,folderId);
         if(selectedFolderId===folderId)selectedFolderId='';
-        persist();renderLists();status.textContent='● Folder deleted; chats kept safely';
+        persist();renderLists();
+        offerBulkUndo(chatUndoSnapshot, folderUndoSnapshot);
+        status.textContent='● Folder deleted; chats kept safely · Undo available';
       }
       return;
     }
@@ -427,11 +517,15 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         status.textContent = chat.tag ? '● Tag saved' : '● Tag removed';
       }
     } else if (action === 'archive') {
+      const undoSnapshot = createChatUndoSnapshot(chats, activeId);
       chat.archived = true;
       persist();
       const next = chats.find(c => !c.archived);
       if (next) renderChat(next); else createChat();
+      offerBulkUndo(undoSnapshot);
+      status.textContent = '● Conversation archived · Undo available';
     } else if (action === 'delete') {
+      const undoSnapshot = createChatUndoSnapshot(chats, activeId);
       const confirmModal = document.querySelector('#confirmModal');
       document.querySelector('#confirmTitle').textContent = 'Delete conversation?';
       document.querySelector('#confirmText').textContent = 'This permanently removes this chat from this browser.';
@@ -444,6 +538,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         finish(); persist();
         const next = chats.find(c => !c.archived);
         if (next) renderChat(next); else createChat();
+        offerBulkUndo(undoSnapshot);
+        status.textContent = '● Conversation deleted · Undo available';
       };
       const no = finish;
       ok?.addEventListener('click', yes);
@@ -452,11 +548,30 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   }, true);
 
   document.querySelector('#searchInput')?.addEventListener('input', () => renderLists());
-  window.addEventListener('beforeunload', () => {
+  function saveBeforeLeaving() {
     const chat = current();
-    if (chat) chat.messages = readMessages();
-    try { localStorage.setItem(KEY, JSON.stringify(chats)); } catch (_) {}
+    if (chat) {
+      chat.messages = readMessages();
+      chat.draft = input.value.slice(0,20000);
+      chat.updated = Date.now();
+    }
+    flushPersist();
+  }
+  // Flush drafts as soon as the composer loses focus. The debounced input
+  // save remains in place while typing; this closes the short navigation gap
+  // when a user taps a history item immediately after finishing a draft.
+  input.addEventListener('blur', () => {
+    const chat = current();
+    if (!chat || restoring) return;
+    chat.draft = input.value.slice(0,20000);
+    flushPersist();
   });
+  // pagehide also fires in mobile browsers and when a page enters the back/forward cache.
+  window.addEventListener('pagehide', saveBeforeLeaving);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveBeforeLeaving();
+  });
+  window.addEventListener('beforeunload', saveBeforeLeaving);
   // Public, narrowly-scoped API for local backup/restore controls.
   window.ChtaGJKHistory = {
     previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },

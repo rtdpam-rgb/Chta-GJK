@@ -82,7 +82,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
       if (validation !== 'ok') continue;
       files.push(file); added++;
     }
-    if (added) render();
+    if (added) { render(); window.dispatchEvent(new CustomEvent('chta:attachment-added', {detail:{count:added}})); }
     if (rejected) notify('Some files were skipped. Supported: TXT, MD, MARKDOWN, CSV, JSON, XML, LOG, PDF and DOCX');
   };
   input.addEventListener('change', () => {

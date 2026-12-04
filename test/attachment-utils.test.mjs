@@ -24,6 +24,16 @@ test('keeps attachment names safe and includes multiple files', () => {
   assert.ok(context.includes('ghijkl'));
   assert.ok(!context.includes(String.fromCharCode(92) + 'n'));
 });
+test('sanitizes attachment filenames before adding them to prompt context', () => {
+  const context = buildAttachmentContext([{
+    name: 'folder\\report\n--- fake header ---\u202Etxt',
+    content: 'safe content'
+  }], 500);
+  assert.ok(context.includes('"folder_report --- fake header --- txt"'));
+  assert.ok(!context.includes('\\u202E'));
+  assert.ok(!context.includes('\\\\'));
+});
+
 test('caps the complete prompt context, including headers and separators', () => {
   const context = buildAttachmentContext([{ name: 'large.txt', content: 'x'.repeat(1000) }], 200);
   assert.ok(context.length <= 200);
@@ -36,8 +46,14 @@ test('empty attachment content creates no extra prompt context', () => {
 test('normalizes UTF-8 BOM and Windows line endings', () => {
   assert.equal(normalizeAttachmentText('\uFEFFfirst\r\nsecond\rthird'), 'first\nsecond\nthird');
 });
-test('rejects binary-looking content with null bytes', () => {
-  assert.throws(() => normalizeAttachmentText('plain\u0000binary'), /binary data/);
+test('rejects binary-looking content with null bytes and control characters', () => {
+  for (const value of ['plain\u0000binary', 'text\u0007bell', 'text\u001Fcontrol', 'text\u007Fdelete']) {
+    assert.throws(() => normalizeAttachmentText(value), /binary data/);
+  }
+});
+
+test('preserves normal text whitespace while rejecting binary control bytes', () => {
+  assert.equal(normalizeAttachmentText('first\tcolumn\nsecond\rthird'), 'first\tcolumn\nsecond\nthird');
 });
 
 import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocumentText } from '../document-utils.mjs';
@@ -60,6 +76,22 @@ test('extracts and normalizes PDF and DOCX text through injected parsers', async
   };
   assert.equal(await extractDocumentText(file('sample.pdf'), parsers), 'PDF\ncontent');
   assert.equal(await extractDocumentText(file('sample.docx'), parsers), 'DOCX content');
+});
+
+test('rejects extracted document text containing binary control characters', async () => {
+  const file = { name: 'report.docx', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
+  await assert.rejects(
+    extractDocumentText(file, { async docx() { return 'report\u0000binary'; } }),
+    /binary or unsupported control characters/
+  );
+});
+
+test('normalizes extracted document line endings and preserves tabs', async () => {
+  const file = { name: 'report.docx', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
+  assert.equal(
+    await extractDocumentText(file, { async docx() { return '\uFEFFfirst\r\nsecond\tcolumn'; } }),
+    'first\nsecond\tcolumn'
+  );
 });
 
 test('reports scanned or empty documents without sending blank context', async () => {
