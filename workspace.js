@@ -59,7 +59,7 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     const categoryOptions = () => categories.map(category => `<option value="${esc(category)}">${esc(category)}</option>`).join('');
     const categoryDatalist = `<datalist id="libraryCategoryOptions">${categoryOptions()}</datalist>`;
     panel().innerHTML = `
-      <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><span class="workspace-count">${items.length} saved</span></div>
+      <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><div class="workspace-item-actions"><span class="workspace-count">${items.length} saved</span><button type="button" data-library-action="export" ${items.length ? "" : "disabled"}>Export backup</button></div></div>
       <div class="workspace-form library-filters"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label><label>Filter by category<select id="libraryCategoryFilter"><option value="">All categories</option>${categoryOptions()}</select></label></div>${categoryDatalist}
       <form id="librarySaveForm" class="workspace-form">
         <label>Title<input name="title" maxlength="80" placeholder="Give this note a title" required></label>
@@ -183,6 +183,17 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     }
     const libraryAction = event.target.closest('[data-library-action]');
     if (libraryAction) {
+      if (libraryAction.dataset.libraryAction === 'export') {
+        const items = read(LIBRARY_KEY);
+        if (!items.length) { notify('Your Library is empty.'); return; }
+        const backup = { format: 'chta-gjk-library', version: 1, exportedAt: new Date().toISOString(), items };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob), link = document.createElement('a');
+        link.href = url; link.download = 'chta-gjk-library-backup.json';
+        document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+        notify('Library backup exported.');
+        return;
+      }
       if (libraryAction.dataset.libraryAction === 'cancel-edit') { editingLibraryId = ''; renderLibrary(); return; }
       const card = libraryAction.closest('[data-library-id]'), id = card?.dataset.libraryId;
       if (!id) return;
