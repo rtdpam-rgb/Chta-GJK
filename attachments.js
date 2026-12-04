@@ -118,6 +118,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
   }
   window.ChtaGJKAttachments = {
     hasFiles: () => files.length > 0,
+    hasFile: file => files.some(item => item === file || (item.name === file?.name && item.size === file?.size)),
     async readContext() {
       const entries = [];
       let remaining = ATTACHMENT_LIMITS.maxTextChars;
