@@ -53,3 +53,15 @@ test('does not show disabled or not-yet-due reminders', () => {
   assert.equal(shouldShowBackupReminder({enabled:false,frequency:'daily',time:'09:00'}, now), false);
   assert.equal(shouldShowBackupReminder({enabled:true,frequency:'daily',time:'09:00'}, now), false);
 });
+
+test('a never-triggered schedule does not report an old occurrence as due', () => {
+  const beforeFirstReminder = new Date(2026, 11, 4, 8, 0);
+  assert.equal(shouldShowBackupReminder({enabled:true,frequency:'daily',time:'09:00',lastReminderAt:0}, beforeFirstReminder), false);
+});
+
+test('a newly enabled schedule records its activation baseline before the first reminder', () => {
+  const enabledAt = new Date(2026, 11, 4, 8, 0);
+  const schedule = {enabled:true,frequency:'daily',time:'09:00',lastReminderAt:enabledAt.getTime()};
+  assert.equal(shouldShowBackupReminder(schedule, new Date(2026, 11, 4, 8, 59)), false);
+  assert.equal(shouldShowBackupReminder(schedule, new Date(2026, 11, 4, 9, 1)), true);
+});
