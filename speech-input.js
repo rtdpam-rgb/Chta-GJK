@@ -1,3 +1,4 @@
+import { appendTranscript } from './speech-utils.mjs';
 (() => {
   const button = document.querySelector('#voiceOpen');
   const modal = document.querySelector('#voiceModal');
@@ -47,7 +48,7 @@
         const combined = (finalTranscript + interim).replace(/\\s+/g, ' ').trim();
         if (combined) {
           const base = input.dataset.voiceBase ?? input.value;
-          input.value = base + (base && !/\\s$/.test(base) ? ' ' : '') + combined;
+          input.value = appendTranscript(base, combined);
           input.style.height = 'auto';
           input.style.height = Math.min(input.scrollHeight, 150) + 'px';
           input.dispatchEvent(new Event('input', { bubbles: true }));
