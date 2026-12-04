@@ -46,5 +46,5 @@ export async function buildWeb(outDir = path.join(ROOT, 'www')) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const output = await buildWeb();
-  process.stdout.write(`Chta GJK web bundle created at ${output}\\n`);
+  process.stdout.write(`Chta GJK web bundle created at ${output}\n`);
 }
