@@ -24,7 +24,7 @@ def load_text(path):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", default="data/seed.jsonl,data/curriculum.jsonl")
+    p.add_argument("--data", default="data/seed.jsonl,data/curriculum.jsonl,data/language_and_dialogue.jsonl")
     p.add_argument("--steps", type=int, default=1000)
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--block-size", type=int, default=128)
