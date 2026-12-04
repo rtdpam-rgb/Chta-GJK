@@ -517,7 +517,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       const backup = await readRecoverySnapshotById(snapshotId);
       if (!backup || !inspectChatBackup(backup) || !Array.isArray(backup.chats)) return 0;
       saveAutoBackupSnapshot(true);
-      await saveRecoverySnapshot(exportData());
+      await saveRecoverySnapshot({format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))});
       const restoredFolders = (Array.isArray(backup.folders) ? backup.folders : []).slice(0,100).map(normalizeImportedFolder).filter(Boolean);
       const seenIds = new Set();
       const restoredChats = [];
