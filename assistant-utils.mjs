@@ -11,3 +11,18 @@ export function normalizeAssistant(x){if(!x||typeof x!=='object'||Array.isArray(
 export function saveAssistant(items,x){if(!Array.isArray(items))return null;const a=normalizeAssistant(x);if(!a)return null;if(!a.id)a.id='assistant-'+(globalThis.crypto?.randomUUID?.()||Date.now());const i=items.findIndex(v=>v?.id===a.id);if(i<0)items.push(a);else items[i]=a;return a;}
 export function removeAssistant(items,id){if(!Array.isArray(items)||typeof id!=='string'||!id)return false;const i=items.findIndex(x=>x?.id===id&&!x.builtin);if(i<0)return false;items.splice(i,1);return true;}
 export function filterAssistants(items,q='',c=''){if(!Array.isArray(items))return[];q=String(q||'').trim().toLowerCase();c=String(c||'').trim().toLowerCase();return items.filter(x=>x&&(!c||String(x.category||'Custom').toLowerCase()===c)&&(!q||[x.name,x.category,x.description,x.instructions].some(v=>String(v||'').toLowerCase().includes(q))));}
+export function duplicateAssistant(items, source, now = Date.now()) {
+  if (!Array.isArray(items) || !source || typeof source !== 'object') return null;
+  const copy = normalizeAssistant({
+    name: ('Copy of ' + (typeof source.name === 'string' ? source.name : 'Assistant')).slice(0, 48),
+    icon: source.icon, category: source.category, description: source.description,
+    instructions: source.instructions
+  });
+  if (!copy) return null;
+  const used = new Set(items.map(item => item?.id).filter(id => typeof id === 'string'));
+  let id = '';
+  do { id = 'assistant-copy-' + String(now) + '-' + Math.random().toString(36).slice(2, 9); } while (used.has(id));
+  copy.id = id;
+  items.push(copy);
+  return copy;
+}
