@@ -70,24 +70,28 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   let selectedFolderId = '';
   let selectionMode = false;
   const selectedChatIds = new Set();
-  let pendingBulkUndo = null, bulkUndoTimer = null;
+  let pendingBulkUndo = null, pendingFolderUndo = null, bulkUndoTimer = null;
   const undoButton = document.createElement('button');
   undoButton.type = 'button'; undoButton.className = 'bulk-undo-button'; undoButton.textContent = 'Undo'; undoButton.hidden = true;
   undoButton.setAttribute('aria-label', 'Undo last bulk chat action');
   document.querySelector('.composer-hint')?.prepend(undoButton);
-  function offerBulkUndo(snapshot) {
-    pendingBulkUndo = snapshot; undoButton.hidden = false;
+  function offerBulkUndo(snapshot, folderSnapshot = null) {
+    pendingBulkUndo = snapshot;
+    pendingFolderUndo = Array.isArray(folderSnapshot) ? folderSnapshot.map(folder => ({...folder})) : null;
+    undoButton.hidden = false;
     clearTimeout(bulkUndoTimer);
-    bulkUndoTimer = setTimeout(() => { pendingBulkUndo = null; undoButton.hidden = true; }, 8000);
+    bulkUndoTimer = setTimeout(() => { pendingBulkUndo = null; pendingFolderUndo = null; undoButton.hidden = true; }, 8000);
   }
   undoButton.addEventListener('click', () => {
     if (!pendingBulkUndo) return;
     const restored = restoreChatUndoSnapshot(pendingBulkUndo);
     if (!restored) return;
     chats = restored.chats; activeId = restored.activeId;
+    if (pendingFolderUndo) folders = pendingFolderUndo;
     if (!chats.some(chat => chat.id === activeId && !chat.archived)) activeId = chats.find(chat => !chat.archived)?.id || null;
-    pendingBulkUndo = null; clearTimeout(bulkUndoTimer); undoButton.hidden = true;
-    persist(); renderChat(current()); status.textContent = '● Bulk action undone';
+    const restoredFolder = !!pendingFolderUndo;
+    pendingBulkUndo = null; pendingFolderUndo = null; clearTimeout(bulkUndoTimer); undoButton.hidden = true;
+    persist(); renderChat(current()); status.textContent = restoredFolder ? '● Folder deletion undone' : '● Bulk action undone';
   });
 
   const status = document.createElement('span');
@@ -431,9 +435,13 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         persist();renderLists();status.textContent='● Folder renamed';
       } else if(folderAction.dataset.folderAction==='delete') {
         if(!confirm('Delete folder "'+folder.name+'"? Its chats will remain in All chats.'))return;
+        const folderUndoSnapshot = folders.map(entry => ({...entry}));
+        const chatUndoSnapshot = createChatUndoSnapshot(chats, activeId);
         deleteChatFolder(folders,chats,folderId);
         if(selectedFolderId===folderId)selectedFolderId='';
-        persist();renderLists();status.textContent='● Folder deleted; chats kept safely';
+        persist();renderLists();
+        offerBulkUndo(chatUndoSnapshot, folderUndoSnapshot);
+        status.textContent='● Folder deleted; chats kept safely · Undo available';
       }
       return;
     }
