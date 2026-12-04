@@ -64,7 +64,10 @@ class TfidfRetriever:
         self.vectors = [self._vector(document) for document in self.documents]
 
     def _vector(self, counts):
-        vector = {token: count * self.idf[token] for token, count in counts.items()}
+        vector = {
+            token: count * self.idf.get(token, math.log(1 + len(self.pairs)) + 1)
+            for token, count in counts.items()
+        }
         norm = math.sqrt(sum(value * value for value in vector.values()))
         if norm:
             return {token: value / norm for token, value in vector.items()}
