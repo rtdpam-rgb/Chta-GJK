@@ -46,7 +46,13 @@ async function send(){
  const loadingBubble=loadingRow?.querySelector('.bubble');
  sendingMessage=true;$('#sendBtn').disabled=true;
  try{
-  const response=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history})});
+  let preferences={language:'Auto',style:'Balanced'};
+  try{
+   const saved=JSON.parse(localStorage.getItem('chta-gjk-local-profile-v1')||'{}');
+   if(['Auto','English','हिन्दी'].includes(saved.language))preferences.language=saved.language;
+   if(['Balanced','Concise','Detailed'].includes(saved.style))preferences.style=saved.style;
+  }catch{}
+  const response=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'The AI request could not be completed.');
   if(typeof result.reply!=='string'||!result.reply.trim())throw new Error('The AI provider returned an empty response.');
