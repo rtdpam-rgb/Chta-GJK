@@ -82,12 +82,17 @@ function renderAssistantContent(container,source){
   }
   if(last<value.length)parent.append(document.createTextNode(value.slice(last)));
  };
- const lines=String(source||'').replace(/\r\n?/g,'\n').split('\n');let paragraph=[],list=null;
+ const lines=String(source||'').replace(/\r
+?/g,'
+').split('
+');let paragraph=[],list=null;
  const flushParagraph=()=>{if(!paragraph.length)return;const p=document.createElement('p');addInline(p,paragraph.join(' '));container.append(p);paragraph=[];};
  const flushList=()=>{if(!list)return;container.append(list);list=null;};
  for(let i=0;i<lines.length;i++){
   const line=lines[i],fence=line.match(/^\s*\x60\x60\x60([^\x60]*)$/);
-  if(fence){flushParagraph();flushList();const codeLines=[];i++;while(i<lines.length&&!/^\s*\x60\x60\x60\s*$/.test(lines[i]))codeLines.push(lines[i++]);const wrap=document.createElement('div');wrap.className='code-block';const head=document.createElement('div');head.className='code-block-head';const lang=document.createElement('span');lang.textContent=(fence[1]||'code').trim()||'code';const copy=document.createElement('button');copy.type='button';copy.className='code-copy';copy.textContent='Copy code';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(codeLines.join('\n'));copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy code',1400);}catch{toast('Could not copy code');}});head.append(lang,copy);const pre=document.createElement('pre'),code=document.createElement('code');code.textContent=codeLines.join('\n');pre.append(code);wrap.append(head,pre);container.append(wrap);continue;}
+  if(fence){flushParagraph();flushList();const codeLines=[];i++;while(i<lines.length&&!/^\s*\x60\x60\x60\s*$/.test(lines[i]))codeLines.push(lines[i++]);const wrap=document.createElement('div');wrap.className='code-block';const head=document.createElement('div');head.className='code-block-head';const lang=document.createElement('span');lang.textContent=(fence[1]||'code').trim()||'code';const copy=document.createElement('button');copy.type='button';copy.className='code-copy';copy.textContent='Copy code';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(codeLines.join('
+'));copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy code',1400);}catch{toast('Could not copy code');}});head.append(lang,copy);const pre=document.createElement('pre'),code=document.createElement('code');code.textContent=codeLines.join('
+');pre.append(code);wrap.append(head,pre);container.append(wrap);continue;}
   if(!line.trim()){flushParagraph();flushList();continue;}
   const heading=line.match(/^#{1,3}\s+(.+)$/);if(heading){flushParagraph();flushList();const h=document.createElement('h'+Math.min(line.match(/^#+/)[0].length+1,4));addInline(h,heading[1]);container.append(h);continue;}
   const item=line.match(/^\s*[-*+]\s+(.+)$/),numbered=line.match(/^\s*\d+[.)]\s+(.+)$/);
@@ -119,7 +124,9 @@ async function send(){
   const attachmentApi=window.ChtaGJKAttachments;
   if(attachmentApi?.hasFiles()){
    const context=await attachmentApi.readContext();
-   if(context)text=[text,context].filter(Boolean).join('\n\n');
+   if(context)text=[text,context].filter(Boolean).join('
+
+');
   }
   if(!text&&!regenerate)return;
   if(!regenerate){welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();}
@@ -147,7 +154,8 @@ async function send(){
   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
    if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='';}
   const applyStreamEvent=eventText=>{
-   const dataLine=eventText.split(/\r?\n/).find(line=>line.startsWith('data:'));
+   const dataLine=eventText.split(/\r?
+/).find(line=>line.startsWith('data:'));
    if(!dataLine)return;
    let event;try{event=JSON.parse(dataLine.slice(5).trim())}catch{return;}
    if(event.error)throw new Error(event.error);
@@ -156,7 +164,9 @@ async function send(){
   while(true){
    const {value,done}=await reader.read();if(done)break;
    buffer+=decoder.decode(value,{stream:true});
-   const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';
+   const events=buffer.split(/\r?
+\r?
+/);buffer=events.pop()||'';
    for(const eventText of events)applyStreamEvent(eventText);
   }
   buffer+=decoder.decode();
@@ -178,7 +188,10 @@ function getMessagePlainText(bubble){
  if(!bubble)return '';
  const copy=bubble.cloneNode(true);
  copy.querySelectorAll('button,.code-block-head,.code-head').forEach(node=>node.remove());
- return (copy.innerText||copy.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+ return (copy.innerText||copy.textContent||'').replace(/
+{3,}/g,'
+
+').trim();
 }
 function updateSendButtonState(){
  const button=$('#sendBtn');
@@ -254,7 +267,15 @@ messages.addEventListener('click',async event=>{
 });
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('#sendBtn').disabled)send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';updateSendButtonState()});
 document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus()}));
-document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{\n  const chatId=item.dataset.chatId;\n  if(chatId&&window.ChtaGJKHistory?.selectChat){\n   const loaded=window.ChtaGJKHistory.selectChat(chatId);\n   if(loaded){document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();return;}\n  }\n  document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();\n  toast(chatId?'This conversation could not be loaded':'This is a preview item; saved conversation content is not available.');\n }));
+document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{
+  const chatId=item.dataset.chatId;
+  if(chatId&&window.ChtaGJKHistory?.selectChat){
+   const loaded=window.ChtaGJKHistory.selectChat(chatId);
+   if(loaded){document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();return;}
+  }
+  document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();
+  toast(chatId?'This conversation could not be loaded':'This is a preview item; saved conversation content is not available.');
+ }));
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':'general')}));
 function applyTheme(theme){const light=theme==='Light'||(theme==='System'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);document.body.classList.toggle('light',light)}
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.getItem('chta-gjk-theme-v1')||'System')==='System')applyTheme('System')});
