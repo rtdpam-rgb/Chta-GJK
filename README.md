@@ -4,12 +4,12 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v1.7
+## Current build: v1.8
 
 The repository currently includes:
 - Responsive chat interface with desktop sidebar and mobile drawer.
 - Dark/light theme and keyboard shortcuts.
-- Message composer, local demo responses, Markdown formatting and code-copy controls.
+- Message composer connected to the server-side AI chat route, Markdown formatting and code-copy controls.
 - Local image preview gallery (preview only; files are not uploaded to a server).
 - Slash commands for common interface actions.
 - Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
@@ -32,13 +32,14 @@ Requirements: Node.js 20 or newer.
 4. Run `npm start` and open `http://localhost:3000`.
 5. Run the server checks with `npm test`.
 
-The browser sends messages to the same-origin `/api/chat` route. The Node server forwards them to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
 
 ## Important limitations
 
 - AI replies require a valid provider key and network access; provider usage may incur charges.
 - The starter server has basic request validation, a request-size limit, same-origin checks, a simple per-IP rate limit and a provider timeout. Add production-grade rate limiting, authentication, abuse monitoring and privacy controls before public deployment.
-- History is stored in browser local storage on the current device. It is not an account-based cloud sync.
+- Conversation history is stored in browser local storage on the current device. Only the active chat's most recent 20 messages are included as context for a request; there is no cross-chat memory or server-side conversation database yet.
+- Messages sent to `/api/chat` are forwarded to the configured AI provider. Review that provider's data-use and retention terms before sending sensitive information.
 - JSON backup files are user-managed; keep them private because they may contain conversation text.
 - Attachments, voice, connected apps and login are currently interface previews, not production integrations. Profile preferences are saved locally on this browser only.
 - No installable Android APK is available yet.
