@@ -2,6 +2,7 @@
   'use strict';
   const PROJECTS_KEY = 'chta-gjk-projects-v1';
   const LIBRARY_KEY = 'chta-gjk-library-v1';
+  const ACTIVE_PROJECT_KEY = 'chta-gjk-active-project-v1';
   const $ = (selector, root = document) => root.querySelector(selector);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -22,10 +23,10 @@
     clearTimeout(notify.timer);
     notify.timer = setTimeout(() => toast.classList.add('hidden'), 2400);
   };
-  const activeProject = () => localStorage.getItem('chta-gjk-active-project') || '';
+  const activeProject = () => localStorage.getItem(ACTIVE_PROJECT_KEY) || '';
   const setActiveProject = id => {
-    if (id) localStorage.setItem('chta-gjk-active-project', id);
-    else localStorage.removeItem('chta-gjk-active-project');
+    if (id) localStorage.setItem(ACTIVE_PROJECT_KEY, id);
+    else localStorage.removeItem(ACTIVE_PROJECT_KEY);
   };
   const panel = () => $('#settingsContent');
 
@@ -41,8 +42,8 @@
       </form>
       <div class="workspace-list" id="projectList">${projects.length ? projects.map(project => `
         <article class="workspace-item ${project.id === active ? 'is-active' : ''}" data-project-id="${esc(project.id)}">
-          <div class="workspace-item-icon">▱</div><div class="workspace-item-copy"><strong>${esc(project.name)}</strong><p>${esc(project.description || 'No description yet')}</p><small>${project.id === active ? 'Currently active' : 'Local workspace'}</small></div>
-          <div class="workspace-item-actions"><button type="button" data-project-action="open">${project.id === active ? 'Active' : 'Open'}</button><button type="button" class="workspace-danger" data-project-action="delete" aria-label="Delete ${esc(project.name)}">×</button></div>
+          <div class="workspace-item-icon">▱</div><div class="workspace-item-copy"><strong>${esc(project.name)}</strong><p>${esc(project.description || 'No description yet')}</p><small>${project.id === active ? 'Currently active' : 'Local workspace'} · ${(window.ChtaGJKHistory?.listProjectChats(project.id) || []).length} chats</small></div>
+          <div class="workspace-item-actions"><button type="button" data-project-action="open">${project.id === active ? 'Active' : 'Open'}</button><button type="button" data-project-action="add-chat">Add current chat</button><button type="button" class="workspace-danger" data-project-action="delete" aria-label="Delete ${esc(project.name)}">×</button></div>
         </article>`).join('') : '<div class="workspace-empty"><b>Your first project starts here.</b>Create a project to give a larger goal its own organized space.</div>'}</div>
       <p class="workspace-footnote">Projects are saved locally in this browser. Cloud sync and automatic chat grouping are not connected yet.</p>`;
   }
@@ -117,7 +118,11 @@
       const card = projectAction.closest('[data-project-id]'), id = card?.dataset.projectId;
       if (!id) return;
       const projects = read(PROJECTS_KEY);
-      if (projectAction.dataset.projectAction === 'open') { setActiveProject(id); renderProjects(); notify('Project opened.'); }
+      if (projectAction.dataset.projectAction === 'open') { setActiveProject(id); renderProjects(); notify('Project opened. New chats will be added to this project.'); }
+      if (projectAction.dataset.projectAction === 'add-chat') {
+        if (window.ChtaGJKHistory?.assignCurrentProject(id)) { setActiveProject(id); renderProjects(); notify('Current chat added to project.'); }
+        else notify('Open a chat first, then add it to this project.');
+      }
       if (projectAction.dataset.projectAction === 'delete') {
         const next = projects.filter(project => project.id !== id);
         if (write(PROJECTS_KEY, next)) { if (activeProject() === id) setActiveProject(next[0]?.id || ''); renderProjects(); notify('Project deleted.'); }
