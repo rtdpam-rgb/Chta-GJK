@@ -1,3 +1,9 @@
+## Version 3.5.0 progress
+- Added Capacitor Keyboard and Status Bar plugins, configured for Android keyboard resizing and light status-bar icons.
+- Enabled viewport-fit=cover and safe-area-aware layout padding to prevent content overlapping display cutouts and system navigation areas.
+- Applied dynamic viewport sizing and added regression tests for native plugin and safe-area configuration.
+- Real-device keyboard behavior and Android 16+ edge-to-edge visual validation remain to be checked.
+
 ## Version 3.4.0 progress
 - Added an Android emulator smoke-test job that installs the generated debug APK, launches the native activity and verifies the app process remains alive.
 - The smoke test runs only after the APK build and artifact upload succeed; failures include recent Android logcat output for diagnosis.
