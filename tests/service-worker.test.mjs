@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-async function runNavigationFetch(fetchResponse) {
+async function runNavigationFetch(fetchImpl, cachedResponse = undefined) {
   const listeners = new Map();
   const cachedWrites = [];
   const self = {
@@ -20,7 +20,7 @@ async function runNavigationFetch(fetchResponse) {
     open: async () => ({
       put: async (...args) => cachedWrites.push(args)
     }),
-    match: async () => undefined
+    match: async () => cachedResponse
   };
   const source = await readFile(path.join(repositoryRoot, 'service-worker.js'), 'utf8');
 
@@ -29,7 +29,7 @@ async function runNavigationFetch(fetchResponse) {
     caches,
     URL,
     Response,
-    fetch: async () => fetchResponse
+    fetch: fetchImpl
   });
 
   let responsePromise;
@@ -51,7 +51,7 @@ async function runNavigationFetch(fetchResponse) {
 
 test('service worker does not cache unsuccessful navigation responses', async () => {
   const { response, cachedWrites } = await runNavigationFetch(
-    new Response('temporary server error', { status: 503 })
+    async () => new Response('temporary server error', { status: 503 })
   );
 
   assert.equal(response.status, 503);
@@ -60,10 +60,22 @@ test('service worker does not cache unsuccessful navigation responses', async ()
 
 test('service worker caches successful navigation responses', async () => {
   const { response, cachedWrites } = await runNavigationFetch(
-    new Response('<main>Fresh app shell</main>', { status: 200 })
+    async () => new Response('<main>Fresh app shell</main>', { status: 200 })
   );
 
   assert.equal(response.status, 200);
   assert.equal(cachedWrites.length, 1, 'successful navigation should refresh the offline app shell');
   assert.equal(cachedWrites[0][0], './index.html');
+});
+
+
+test('service worker serves the last cached app shell when navigation is offline', async () => {
+  const cachedShell = new Response('<main>Cached app shell</main>', { status: 200 });
+  const { response, cachedWrites } = await runNavigationFetch(
+    async () => { throw new TypeError('Network unavailable'); },
+    cachedShell
+  );
+
+  assert.equal(await response.text(), '<main>Cached app shell</main>');
+  assert.equal(cachedWrites.length, 0, 'offline fallback must not write to the cache');
 });
