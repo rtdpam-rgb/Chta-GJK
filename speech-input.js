@@ -45,7 +45,7 @@ import { appendTranscript } from './speech-utils.mjs';
           if (event.results[i].isFinal) finalTranscript += text + ' ';
           else interim += text;
         }
-        const combined = (finalTranscript + interim).replace(/\\s+/g, ' ').trim();
+        const combined = (finalTranscript + interim).replace(/\s+/g, ' ').trim();
         if (combined) {
           const base = input.dataset.voiceBase ?? input.value;
           input.value = appendTranscript(base, combined);
