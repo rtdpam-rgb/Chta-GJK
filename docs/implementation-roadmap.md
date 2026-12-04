@@ -115,3 +115,9 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Validated and allowlisted preference values on the server before adding them to the system prompt.
 - Added a mocked provider integration test to verify the request payload and returned assistant reply.
 - Clarified that there is no cross-chat memory or server-side chat database yet, and that chat content is forwarded to the configured provider.
+
+
+## v2.5.4 — attachment context cap correction
+- Corrected the attachment-context test to validate multiple file sections rather than assuming their contents are concatenated without headers.
+- Enforced the 80,000-character cap against the complete prompt context, including labels and separators.
+- Added coverage for the `.markdown` extension and total-context truncation.
