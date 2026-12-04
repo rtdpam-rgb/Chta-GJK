@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, normalizeStoredChat, normalizeStoredFolders, normalizeStoredChats, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
@@ -507,4 +508,11 @@ test('aggregate restore enforces a safe conversation count and handles invalid l
   assert.deepEqual(normalizeStoredChats(input, 2).map(chat => chat.id), ['chat-0', 'chat-1']);
   assert.deepEqual(normalizeStoredChats(input, 0), []);
   assert.deepEqual(normalizeStoredChats(null), []);
+});
+
+
+test('startup restores conversations and folders through their safe normalizers', async () => {
+  const persistence = await readFile(new URL('../persistence.js', import.meta.url), 'utf8');
+  assert.match(persistence, /chats = normalizeStoredChats\(stored\)/);
+  assert.match(persistence, /folders = normalizeStoredFolders\(saved\)/);
 });
