@@ -269,7 +269,10 @@ export function createServer() {
       if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     }
     if (url.pathname === '/api/health' && req.method === 'GET') return sendJson(res, 200, { ok: true, aiConfigured: Boolean(process.env.AI_API_KEY) });
-    if (url.pathname === '/api/chat/stream') {\n      if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }\n      return handleChatStream(req, res);\n    }\n    if (url.pathname === '/api/chat') {
+    if (url.pathname === '/api/chat/stream') {
+      if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }
+      return handleChatStream(req, res);
+    }\n    if (url.pathname === '/api/chat') {
       if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }
       return handleChat(req, res);
     }
