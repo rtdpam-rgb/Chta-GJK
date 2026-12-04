@@ -1,10 +1,12 @@
-const CACHE_NAME = 'chta-gjk-shell-v3.16.1';
+const CACHE_NAME = 'chta-gjk-shell-v3.16.2';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './styles.css',
   './app.js',
+  './back-navigation.js',
+  './back-navigation-utils.mjs',
   './message-undo.js',
   './message-trash.js',
   './message-versions.js',
@@ -13,6 +15,7 @@ const APP_SHELL = [
   './enhancements.js',
   './shortcuts.js',
   './persistence.js',
+  './profile-utils.mjs',
   './backup.js',
   './attachments.js',
   './attachment-utils.mjs',
