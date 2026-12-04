@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.9.0
+## Current build: v3.10.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -14,6 +14,7 @@ The repository currently includes:
 - Local image preview gallery (preview only; files are not uploaded to a server).
 - Slash commands for common interface actions.
 - Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
+- Organize conversations into local folders, filter the history by folder, move chats between folders, and keep chats when a folder is deleted.
 - Multi-word local conversation search across titles, tags and message text, with ranked results, snippets and matching-message counts.
 - Refined dark/light visual themes, accessible focus states, improved message readability and mobile composer spacing.
 - Added a clear animated assistant typing state, accessible generation status, and composer feedback while an AI response is being prepared.
@@ -44,6 +45,13 @@ Requirements: Node.js 20 or newer.
 5. Run the automated checks with `npm test` (45 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.10.0 — chat folders and organization
+
+- Added local chat folders with a folder list and per-folder conversation counts.
+- Added folder filtering and a Move to folder action in each chat's context menu.
+- Added a small public history API for creating, moving and deleting folders; deleting a folder safely returns its chats to All chats.
+- Included folder assignment in conversation backups when the folder exists on the importing browser.
 
 ## Version 3.9.0 — import and restore Library backups
 
