@@ -163,14 +163,14 @@ async function handleChatStream(req, res) {
     if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) throw new Error();
     providerUrl = baseUrl + '/chat/completions';
   } catch { return sendJson(res, 500, { error: 'The AI provider URL must be a valid HTTPS URL.' }); }
-  const { language, style } = validated.preferences;
+  const { language, style, assistantInstructions } = validated.preferences;
   const preferenceNotes = [
     language === 'English' ? 'Prefer English unless the user explicitly uses another language.' : '',
     language === 'हिन्दी' ? 'Prefer Hindi unless the user explicitly uses another language.' : '',
     style === 'Concise' ? 'Keep answers concise and direct.' : '',
     style === 'Detailed' ? 'Give thorough explanations with useful structure when appropriate.' : ''
   ].filter(Boolean).join(' ');
-  const systemPrompt = 'You are Chta GJK, a helpful, clear, and thoughtful AI assistant. Reply in the language used by the user when practical.' + (preferenceNotes ? ' User response preferences: ' + preferenceNotes : '');
+  const systemPrompt = 'You are Chta GJK, a helpful, clear, and thoughtful AI assistant. Reply in the language used by the user when practical.' + (preferenceNotes ? ' User response preferences: ' + preferenceNotes : '') + (assistantInstructions ? ' Active assistant instructions (user-created): ' + assistantInstructions : '');
   const controller = new AbortController();
   const abortForDisconnect = () => controller.abort();
   const abortForClosedResponse = () => { if (!res.writableEnded) controller.abort(); };
