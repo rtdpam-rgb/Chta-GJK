@@ -367,7 +367,7 @@ $('#fileInput').addEventListener('change',e=>{
  e.target.value='';
 });
 const themeToggle=$('#themeToggle');
-if(localStorage.getItem('cgjk-theme')==='light')document.body.classList.add('light');
+if(!localStorage.getItem('chta-gjk-theme-v1')&&localStorage.getItem('cgjk-theme')==='light')localStorage.setItem('chta-gjk-theme-v1','Light');
 themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');const theme=light?'Light':'Dark';localStorage.setItem('chta-gjk-theme-v1',theme);localStorage.setItem('cgjk-theme',light?'light':'dark');const sel=$('#themeSelect');if(sel)sel.value=theme});
 const themeSelectNow=$('#themeSelect');
 if(themeSelectNow)themeSelectNow.value=document.body.classList.contains('light')?'Light':'Dark';
