@@ -171,6 +171,28 @@ export function assessRecoveryRestoreProtection(selectedSnapshot, snapshots) {
   };
 }
 
+export function assessRecoveryMonitorStatus(health) {
+  if (!health || health.available !== true) {
+    return { level: 'critical', title: 'Storage unavailable', message: 'Recovery storage could not be checked.', recommendation: 'Check browser storage permissions and available space.' };
+  }
+  const verified = Number.isFinite(health.verifiedSnapshots) ? health.verifiedSnapshots : 0;
+  const corrupted = Number.isFinite(health.corruptedSnapshots) ? health.corruptedSnapshots : 0;
+  const duplicates = Number.isFinite(health.duplicateSnapshots) ? health.duplicateSnapshots : 0;
+  if (corrupted > 0) {
+    return { level: 'critical', title: 'Corruption detected', message: corrupted + ' recovery snapshot(s) failed integrity checks.', recommendation: 'Review Storage Health, then use Storage Repair to remove damaged recovery records.' };
+  }
+  if (duplicates > 0) {
+    return { level: 'warning', title: 'Duplicates detected', message: duplicates + ' duplicate recovery snapshot(s) found.', recommendation: 'Run Storage Repair to keep verified unique snapshots.' };
+  }
+  if (verified === 0) {
+    return { level: 'warning', title: 'No recovery snapshots', message: 'No verified recovery snapshot is available.', recommendation: 'Keep the app open after making changes so automatic recovery can create a snapshot.' };
+  }
+  if (verified === 1) {
+    return { level: 'warning', title: 'Low recovery coverage', message: 'Only one verified recovery snapshot is available.', recommendation: 'Continue using the app to build a recovery history.' };
+  }
+  return { level: 'healthy', title: 'Recovery storage healthy', message: verified + ' verified recovery snapshot(s); no integrity issues found.', recommendation: 'No action needed.' };
+}
+
 export function analyzeRecoveryRecords(records) {
   const items = Array.isArray(records) ? records : [];
   const verified = items.filter(item => inspectRecoveryEnvelope(item));

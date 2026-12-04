@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRecoveryRecords, assessRecoveryRestoreProtection, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
+import { analyzeRecoveryRecords, assessRecoveryMonitorStatus, assessRecoveryRestoreProtection, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
 
 const backup = { format: 'chta-gjk-local-backup', version: 2, chats: [{ id: 'chat-1', messages: [] }] };
 
@@ -97,4 +97,15 @@ test('older recovery snapshots require an explicit typed confirmation', () => {
   });
   assert.equal(assessRecoveryRestoreProtection(snapshots[0], snapshots).requiresTypedConfirmation, false);
   assert.equal(assessRecoveryRestoreProtection(null, snapshots).isLatest, false);
+});
+
+test('recovery monitor classifies unavailable, damaged, low and healthy storage', () => {
+  assert.equal(assessRecoveryMonitorStatus({available:false}).level, 'critical');
+  assert.equal(assessRecoveryMonitorStatus({available:true,verifiedSnapshots:2,corruptedSnapshots:1,duplicateSnapshots:0}).level, 'critical');
+  assert.equal(assessRecoveryMonitorStatus({available:true,verifiedSnapshots:2,corruptedSnapshots:0,duplicateSnapshots:1}).level, 'warning');
+  assert.equal(assessRecoveryMonitorStatus({available:true,verifiedSnapshots:0,corruptedSnapshots:0,duplicateSnapshots:0}).level, 'warning');
+  assert.equal(assessRecoveryMonitorStatus({available:true,verifiedSnapshots:1,corruptedSnapshots:0,duplicateSnapshots:0}).level, 'warning');
+  const healthy = assessRecoveryMonitorStatus({available:true,verifiedSnapshots:4,corruptedSnapshots:0,duplicateSnapshots:0});
+  assert.equal(healthy.level, 'healthy');
+  assert.match(healthy.message, /4 verified/);
 });
