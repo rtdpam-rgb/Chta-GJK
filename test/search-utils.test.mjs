@@ -106,3 +106,29 @@ test('search snippets map normalized offsets back across punctuation and compati
   assert.equal(results.length, 1);
   assert.match(results[0].snippet, /ＴＡＲＧＥＴ/i);
 });
+
+test('speaker filter searches only the selected message role', () => {
+  const results = searchChats(chats, 'quantum', { role: 'assistant' });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'b');
+  assert.equal(results[0].matchedRole, 'assistant');
+  const userResults = searchChats(chats, 'explain', { role: 'user' });
+  assert.equal(userResults.length, 1);
+  assert.equal(userResults[0].id, 'b');
+  assert.equal(userResults[0].matchedRole, 'user');
+});
+
+test('date filters include both boundary dates and exclude chats outside the range', () => {
+  const dated = [
+    {id:'before',title:'Notes',updated:new Date(2026,0,1,12).getTime(),messages:[{role:'user',text:'needle'}]},
+    {id:'inside',title:'Notes',updated:new Date(2026,0,2,12).getTime(),messages:[{role:'user',text:'needle'}]},
+    {id:'after',title:'Notes',updated:new Date(2026,0,3,12).getTime(),messages:[{role:'user',text:'needle'}]}
+  ];
+  const results = searchChats(dated, 'needle', {from:'2026-01-02',to:'2026-01-02'});
+  assert.deepEqual(results.map(item=>item.id), ['inside']);
+});
+
+test('speaker filters do not accidentally match chat titles or tags', () => {
+  const onlyTitle = [{id:'title-only',title:'quantum notes',tag:'quantum',messages:[]}];
+  assert.deepEqual(searchChats(onlyTitle, 'quantum', {role:'user'}), []);
+});
