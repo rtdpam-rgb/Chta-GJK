@@ -56,7 +56,7 @@
     const editing = items.find(item => item.id === editingLibraryId);
     panel().innerHTML = `
       <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><span class="workspace-count">${items.length} saved</span></div>
-      <form id="librarySearchForm" class="workspace-form"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label></form>
+      <div class="workspace-form"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label></div>
       <form id="librarySaveForm" class="workspace-form">
         <label>Title<input name="title" maxlength="80" placeholder="Give this note a title" required></label>
         <label>Note or reference<textarea name="body" maxlength="6000" rows="4" placeholder="Paste useful text, links, prompts or research notes..." required></textarea></label>
@@ -168,11 +168,11 @@
     }
     const libraryAction = event.target.closest('[data-library-action]');
     if (libraryAction) {
+      if (libraryAction.dataset.libraryAction === 'cancel-edit') { editingLibraryId = ''; renderLibrary(); return; }
       const card = libraryAction.closest('[data-library-id]'), id = card?.dataset.libraryId;
       if (!id) return;
       const items = read(LIBRARY_KEY), item = items.find(entry => entry.id === id);
       if (libraryAction.dataset.libraryAction === 'edit') { editingLibraryId = id; renderLibrary(); panel().querySelector('#libraryEditForm input[name="title"]')?.focus(); }
-      if (libraryAction.dataset.libraryAction === 'cancel-edit') { editingLibraryId = ''; renderLibrary(); }
       if (libraryAction.dataset.libraryAction === 'delete' && write(LIBRARY_KEY, items.filter(entry => entry.id !== id))) { if (editingLibraryId === id) editingLibraryId = ''; renderLibrary(); notify('Library item deleted.'); }
       if (libraryAction.dataset.libraryAction === 'copy' && item) {
         try { await navigator.clipboard.writeText(item.body); notify('Note copied.'); }
