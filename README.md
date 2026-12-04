@@ -49,6 +49,12 @@ Requirements: Node.js 20 or newer.
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
 
+## Version 3.14.0 — print-ready conversation export
+
+- Added a clean, print-friendly transcript view for any conversation from its history menu.
+- Users can choose Print or Save as PDF in the browser or Android print dialog; no PDF library or cloud upload is required.
+- Conversation text is HTML-escaped before being placed in the print document.
+
 ## Version 3.13.0 — duplicate conversations and TXT export
 
 - Added Duplicate conversation to the history context menu; it creates a separate local copy with the same messages and without pin/archive state.
