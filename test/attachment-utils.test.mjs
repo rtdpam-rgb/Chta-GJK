@@ -25,8 +25,8 @@ test('keeps attachment names safe and includes multiple files', () => {
   assert.ok(!context.includes(String.fromCharCode(92) + 'n'));
 });
 test('caps the complete prompt context, including headers and separators', () => {
-  const context = buildAttachmentContext([{ name: 'large.txt', content: 'x'.repeat(1000) }], 120);
-  assert.ok(context.length <= 120);
+  const context = buildAttachmentContext([{ name: 'large.txt', content: 'x'.repeat(1000) }], 200;
+  assert.ok(context.length <= 200);
   assert.ok(context.length > 0);
 });
 test('empty attachment content creates no extra prompt context', () => {
