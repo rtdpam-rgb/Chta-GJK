@@ -12,7 +12,31 @@ $('#closeSidebar').addEventListener('click',closeSidebar);overlay.addEventListen
 function openModal(id){closeModals();$('#'+id).classList.remove('hidden');overlay.classList.remove('hidden')}
 function closeModals(){document.querySelectorAll('.modal,.search-modal').forEach(x=>x.classList.add('hidden'));if(!sidebar.classList.contains('open'))overlay.classList.add('hidden')}
 document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',closeModals));
-$('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',closeModals);
+$('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',()=>{stopVoiceInput();closeModals();});
+let voiceRecognition=null,voiceListening=false;
+function stopVoiceInput(){
+ if(voiceRecognition){try{voiceRecognition.stop()}catch{}}
+ voiceListening=false;
+ const button=$('#startVoiceInput');if(button)button.textContent='Start voice input';
+}
+$('#startVoiceInput')?.addEventListener('click',()=>{
+ const status=$('#voiceStatus'),button=$('#startVoiceInput');
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){status.textContent='Voice typing is not supported in this browser. Try a Chromium-based browser with microphone permission.';return;}
+ if(voiceListening){stopVoiceInput();status.textContent='Voice input stopped.';return;}
+ voiceRecognition=new SpeechRecognition();voiceRecognition.continuous=true;voiceRecognition.interimResults=true;
+ voiceRecognition.lang=(localStorage.getItem('chta-gjk-local-profile-v1')||'').includes('हिन्दी')?'hi-IN':'en-US';
+ voiceRecognition.onstart=()=>{voiceListening=true;button.textContent='Stop voice input';status.textContent='Listening… speak naturally.';};
+ voiceRecognition.onresult=event=>{
+  let finalText='',interim='';
+  for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=part;else interim+=part;}
+  if(finalText){input.value+=(input.value.trim()?' ':'')+finalText.trim();input.dispatchEvent(new Event('input',{bubbles:true}));}
+  status.textContent=interim?'Hearing: '+interim:'Voice input added to your message.';
+ };
+ voiceRecognition.onerror=event=>{status.textContent=event.error==='not-allowed'?'Microphone permission was denied. Allow microphone access and try again.':'Voice input error: '+event.error;stopVoiceInput();};
+ voiceRecognition.onend=()=>{voiceListening=false;button.textContent='Start voice input';};
+ try{voiceRecognition.start();}catch(error){status.textContent='Could not start voice input: '+error.message;}
+});
 $('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()});
 const searchInput=$('#searchInput'),searchResults=$('#searchResults'),searchModal=$('#searchModal');
 searchModal?.setAttribute('role','dialog');searchModal?.setAttribute('aria-modal','true');searchModal?.setAttribute('aria-label','Search conversations');
