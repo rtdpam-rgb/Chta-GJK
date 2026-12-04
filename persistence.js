@@ -81,6 +81,29 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     renderFolders();
     const activeChats = chats.filter(c => !c.archived && !c.pinned && (!selectedFolderId || c.folderId === selectedFolderId)).sort((a,b) => b.updated-a.updated);
     const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => b.updated-a.updated);
+    const archivedChats = chats.filter(c => c.archived).sort((a,b) => b.updated-a.updated);
+    const searchQuery = (document.querySelector('#searchInput')?.value || '').trim().toLowerCase();
+    function dateGroup(timestamp) {
+      const date = new Date(Number(timestamp) || 0);
+      const today = new Date(); today.setHours(0,0,0,0);
+      const day = new Date(date); day.setHours(0,0,0,0);
+      const diff = Math.floor((today-day)/86400000);
+      if (diff <= 0) return 'Today';
+      if (diff === 1) return 'Yesterday';
+      if (diff <= 7) return 'Previous 7 days';
+      if (date.getFullYear() === today.getFullYear()) return date.toLocaleDateString(undefined,{month:'long'});
+      return date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    }
+    function addGrouped(items, target) {
+      let lastGroup = '';
+      items.forEach(chat => {
+        const haystack = (chat.title || '') + ' ' + (chat.tag || '') + ' ' + (chat.messages || []).map(m=>m.text).join(' ');
+        if (searchQuery && !haystack.toLowerCase().includes(searchQuery)) return;
+        const group = dateGroup(chat.updated);
+        if (group !== lastGroup) { const heading=document.createElement('div'); heading.className='history-date-group'; heading.textContent=group; target.append(heading); lastGroup=group; }
+        addItem(chat,target);
+      });
+    }
     function addItem(chat, target) {
       const row = document.createElement('div'); row.className='history-row';
       if (selectionMode) { const check=document.createElement('input'); check.type='checkbox'; check.className='history-select'; check.dataset.selectChat=chat.id; check.checked=selectedChatIds.has(chat.id); check.setAttribute('aria-label','Select '+(chat.title||'chat')); row.append(check); }
@@ -96,6 +119,7 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
         tag.textContent = chat.tag;
         button.append(tag);
       }
+      if(chat.archived){ const restore=document.createElement('span'); restore.className='archived-restore'; restore.textContent='Restore'; restore.dataset.restoreChat=chat.id; button.append(restore); }
       const more = document.createElement('span');
       more.className = 'item-more';
       more.textContent = '···';
@@ -103,10 +127,14 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
       button.append(label, more);
       row.append(button); target.append(row);
     }
-    activeChats.forEach(c => addItem(c, historyList));
+    addGrouped(activeChats, historyList);
     pinnedChats.forEach(c => addItem(c, pinnedList));
+    const archivedTarget=document.querySelector('#archivedList');
+    if(archivedTarget){ archivedTarget.innerHTML=''; addGrouped(archivedChats,archivedTarget); if(!archivedTarget.children.length) archivedTarget.innerHTML='<span class="empty-pinned">No archived chats</span>'; }
+    const archivedToggle=document.querySelector('#toggleArchived');
+    if(archivedToggle){ archivedToggle.textContent=(archivedToggle.getAttribute('aria-expanded')==='true'?'▾':'▸')+' Archived · '+archivedChats.length; const list=document.querySelector('#archivedList'); if(list)list.classList.toggle('hidden',archivedToggle.getAttribute('aria-expanded')!=='true'); }
     if (!pinnedChats.length) pinnedList.innerHTML = '<span class="empty-pinned">Your pinned chats appear here</span>';
-    if (!activeChats.length) historyList.innerHTML = '<span class="empty-pinned">No recent chats</span>';
+    if (!historyList.children.length) historyList.innerHTML = '<span class="empty-pinned">No recent chats</span>';
     const bulk=document.querySelector('#bulkChatToolbar');
     if(bulk){ bulk.classList.toggle('hidden',!selectionMode); const count=bulk.querySelector('[data-selected-count]'); if(count) count.textContent=selectedChatIds.size+' selected'; const selectAll=bulk.querySelector('#selectVisibleChats'); if(selectAll) selectAll.checked=activeChats.every(chat=>selectedChatIds.has(chat.id)) && activeChats.length>0; }
     const selectButton=document.querySelector('#toggleChatSelection'); if(selectButton){selectButton.textContent=selectionMode?'Cancel selection':'Select chats'; selectButton.setAttribute('aria-pressed',String(selectionMode));}
@@ -150,6 +178,10 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
   });
   document.addEventListener('click', event => {
     if(event.target.closest('#toggleChatSelection')){ selectionMode=!selectionMode; selectedChatIds.clear(); renderLists(); return; }
+    const restoreButton=event.target.closest('[data-restore-chat]');
+    if(restoreButton){ const archived=chats.find(chat=>chat.id===restoreButton.dataset.restoreChat); if(archived){archived.archived=false;archived.updated=Date.now();persist();renderLists();status.textContent='● Chat restored';} return; }
+    const archivedToggle=event.target.closest('#toggleArchived');
+    if(archivedToggle){ archivedToggle.setAttribute('aria-expanded',String(archivedToggle.getAttribute('aria-expanded')!=='true')); renderLists(); return; }
     const bulkAction=event.target.closest('[data-bulk-action]');
     if(bulkAction){
       const ids=[...selectedChatIds]; const action=bulkAction.dataset.bulkAction;
@@ -242,14 +274,7 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     }
   }, true);
 
-  document.querySelector('#searchInput')?.addEventListener('input', event => {
-    const q = event.target.value.toLowerCase();
-    historyList.querySelectorAll('.history-item').forEach(item => {
-      const chat = chats.find(c => c.id === item.dataset.chatId);
-      const haystack = chat ? chat.title + ' ' + chat.messages.map(m => m.text).join(' ') : '';
-      item.style.display = haystack.toLowerCase().includes(q) ? '' : 'none';
-    });
-  });
+  document.querySelector('#searchInput')?.addEventListener('input', () => renderLists());
   window.addEventListener('beforeunload', () => {
     const chat = current();
     if (chat) chat.messages = readMessages();
@@ -270,6 +295,8 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     search(query) {
       return searchChats(chats, query);
     },
+    listArchived() { return chats.filter(chat=>chat.archived).sort((a,b)=>b.updated-a.updated).map(chat=>({...chat})); },
+    restoreChat(chatId) { const chat=chats.find(item=>item.id===chatId&&item.archived); if(!chat)return false; chat.archived=false; chat.updated=Date.now(); persist(); renderLists(); return true; },
     listFolders() { return folders.map(folder => ({...folder, chatCount:chats.filter(chat=>!chat.archived&&chat.folderId===folder.id).length})); },
     createFolder(name) {
       const clean=String(name||'').trim().slice(0,40);
