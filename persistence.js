@@ -269,7 +269,13 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     const selectButton=document.querySelector('#toggleChatSelection'); if(selectButton){selectButton.textContent=selectionMode?'Cancel selection':'Select chats'; selectButton.setAttribute('aria-pressed',String(selectionMode));}
   }
   function renderChat(chat) {
-    if (!restoring && current()) updateCurrent();
+    // Persist the outgoing conversation synchronously before changing activeId.
+    // This closes the debounce window when users switch chats immediately
+    // after typing or while a draft save is still pending.
+    if (!restoring && current()) {
+      updateCurrent();
+      flushPersist();
+    }
     restoring = true;
     messages.innerHTML = '';
     input.value = typeof chat?.draft === 'string' ? chat.draft : '';
