@@ -216,6 +216,21 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
     listProjectChats(projectId) {
       return filterProjectChats(chats, projectId).map(chat => ({id:chat.id,title:chat.title,updated:chat.updated})).sort((a,b) => b.updated-a.updated);
     },
+    createProjectChat(projectId, title = 'New project chat') {
+      const project = String(projectId || '').slice(0,100);
+      if (!project) return false;
+      if (current()) updateCurrent();
+      const chat = {
+        id: makeId(),
+        title: String(title || 'New project chat').trim().slice(0,80) || 'New project chat',
+        messages: [], pinned: false, archived: false,
+        projectId: project, updated: Date.now()
+      };
+      chats.unshift(chat);
+      renderChat(chat);
+      persist();
+      return chat.id;
+    },
     assignCurrentProject(projectId) {
       const chat = current();
       if (!chat) return false;
