@@ -66,7 +66,10 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const defaultSort = ['newest','oldest','title'].includes(savedSort) ? savedSort : 'newest';
   if (historySort) historySort.value = getFolderSortMode(folderSortPreferences, '', defaultSort);
   let folders = [];
-  try { const saved = JSON.parse(storageGet(FOLDERS_KEY, '[]')); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
+  try {
+    const saved = JSON.parse(storageGet(FOLDERS_KEY, '[]'));
+    folders = normalizeStoredFolders(saved);
+  } catch (_) {}
   let selectedFolderId = '';
   let selectionMode = false;
   const selectedChatIds = new Set();
