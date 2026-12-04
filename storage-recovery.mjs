@@ -73,6 +73,45 @@ export function recommendRecoverySnapshot(snapshots, currentBackup, now = Date.n
   return { recommended:candidates[0] || null, alternatives:candidates.slice(1,3), candidates };
 }
 
+export function buildRecoverySnapshotTimeline(snapshots) {
+  const items = (Array.isArray(snapshots) ? snapshots : [])
+    .filter(item => item && typeof item.id === 'string' && item.id &&
+      Number.isFinite(item.createdAt) && item.integrityVerified !== false && item.backup &&
+      Array.isArray(item.backup.chats))
+    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+  const seen = new Set();
+  const timeline = [];
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    const previous = timeline[timeline.length - 1];
+    if (!previous) {
+      timeline.push({ id:item.id, createdAt:item.createdAt, chatCount:item.backup.chats.length,
+        messageCount:item.backup.chats.reduce((n, chat) => n + (Array.isArray(chat?.messages) ? chat.messages.length : 0), 0),
+        folderCount:Array.isArray(item.backup.folders) ? item.backup.folders.length : 0,
+        baseline:true, changes:null, backup:item.backup });
+      continue;
+    }
+    const comparison = compareRecoveryBackups(previous.backup, item.backup);
+    const previousIds = new Set(previous.backup.chats.map(chat => chat?.id).filter(id => typeof id === 'string' && id));
+    const currentIds = new Set(item.backup.chats.map(chat => chat?.id).filter(id => typeof id === 'string' && id));
+    const addedChatIds = [...currentIds].filter(id => !previousIds.has(id));
+    const removedChatIds = [...previousIds].filter(id => !currentIds.has(id));
+    const entry = {
+      id:item.id, createdAt:item.createdAt, chatCount:item.backup.chats.length,
+      messageCount:comparison.recoveryMessages,
+      folderCount:Array.isArray(item.backup.folders) ? item.backup.folders.length : 0,
+      baseline:false,
+      changes:{ addedChatIds, removedChatIds,
+        messageDelta:comparison.recoveryMessages - comparison.currentMessages,
+        folderDelta:comparison.recoveryFolders - comparison.currentFolders,
+        addedChats:addedChatIds.length, removedChats:removedChatIds.length }
+    };
+    timeline.push({ ...entry, backup:item.backup });
+  }
+  return timeline.map(({backup, ...entry}) => entry).reverse();
+}
+
 export function checksumRecoveryData(data) {
   const input = stableStringify(data);
   let hash = 2166136261;
