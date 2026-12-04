@@ -1,3 +1,9 @@
+## Version 3.1.0 progress
+- Added a web app manifest with standalone display mode and branded app icon metadata.
+- Added a service worker to pre-cache the local application shell and provide offline navigation after the first successful online load.
+- Kept /api requests network-only so chat messages and AI responses are never served from the offline cache.
+- Added Android Chrome install instructions and documented the remaining native APK build/signing work.
+
 ## Version 3.0.0 progress
 - Added in-browser selectable-text extraction for PDF files and raw-text extraction for DOCX files.
 - Kept original files local; only bounded extracted text is included in the next chat request.
@@ -108,8 +114,8 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Response preferences: locally saved language and response style are forwarded as bounded server-side prompt preferences
 - Cross-chat memory, account sync and server-side conversation storage: not implemented
 - Authentication and cloud sync: not started
-- Android packaging: not started
-- Release APK: not available yet
+- Android packaging: PWA installability and offline app shell implemented; native wrapper/build still pending
+- Release APK: not available yet; requires native Android build and signing
 
 ## Version 1.7 progress
 - Added a Node.js server that serves the app and exposes `/api/health` and `/api/chat`.

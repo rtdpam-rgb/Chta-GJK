@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.0.0
+## Current build: v3.1.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -39,9 +39,25 @@ Requirements: Node.js 20 or newer.
 2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
 3. Optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible provider.
 4. Run `npm start` and open `http://localhost:3000`.
-5. Run the automated checks with `npm test` (37 tests).
+5. Run the automated checks with `npm test` (39 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.1.0 — installable Android-friendly PWA
+
+- Added a web app manifest, standalone display mode, app icon metadata and mobile install hints.
+- Added a service worker that pre-caches the local app shell, serves the interface offline after the first successful load, and refreshes cached navigation when online.
+- API requests are deliberately never cached; sending chats still requires a network connection and a configured AI server.
+- The static server serves the manifest with the correct web app manifest MIME type.
+
+### Install on Android
+
+1. Deploy Chta GJK to an HTTPS host (or open it on localhost during development).
+2. Open the deployed app in Chrome on Android and wait for the first load to finish.
+3. Open Chrome's menu and choose **Install app** or **Add to Home screen** (the wording varies by device).
+4. Launch Chta GJK from the new home-screen icon. The interface shell can open offline after it has been cached; AI replies still need connectivity.
+
+This PWA step does not create a signed APK. A native Android package still requires a Capacitor/Android build, Android SDK build environment, signing and real-device validation.
 
 ## Version 3.0.0 — PDF and DOCX attachments
 
@@ -92,7 +108,7 @@ The browser sends the last 20 messages from the active conversation to the same-
 - Messages sent to `/api/chat` are forwarded to the configured AI provider. Review that provider's data-use and retention terms before sending sensitive information.
 - JSON backup files are user-managed; keep them private because they may contain conversation text.
 - Text attachments support TXT, MD, CSV, JSON, XML and LOG files up to 2 MB each (10 files maximum). Their text is read in the browser and included in the next chat prompt; files are not uploaded or stored by the app. PDF/DOC parsing, binary uploads, voice, connected apps and login are not connected. Profile preferences are saved locally on this browser only.
-- No installable Android APK is available yet.
+- An installable Android-friendly PWA is available; a native signed APK is not yet available.
 
 ## Security direction
 

@@ -182,3 +182,24 @@ test('chat endpoint returns a safe error when the AI provider fails', async () =
     if (originalBase === undefined) delete process.env.AI_BASE_URL; else process.env.AI_BASE_URL = originalBase;
   }
 });
+
+
+test('static server serves the PWA manifest with its required MIME type', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/manifest.webmanifest');
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /application\/manifest\+json/);
+    const manifest = await response.json();
+    assert.equal(manifest.display, 'standalone');
+    assert.ok(manifest.icons.some(icon => icon.src === 'assets/app-icon.svg'));
+  });
+});
+
+test('static server serves the offline service worker as JavaScript', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/service-worker.js');
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /javascript/);
+    assert.match(await response.text(), /chta-gjk-shell-v3\.1\.0/);
+  });
+});
