@@ -145,7 +145,7 @@ async function handleChat(req, res) {
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 
-async function serveStatic(res, pathname) {
+async function serveStatic(req, res, pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { return sendJson(res, 400, { error: 'Invalid URL path.' }); }
   const requested = decoded === '/' ? '/index.html' : decoded;
@@ -156,7 +156,7 @@ async function serveStatic(res, pathname) {
     if (!info.isFile()) return sendJson(res, 404, { error: 'Not found.' });
     const body = await readFile(filePath);
     res.writeHead(200, { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'content-length': body.length, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
-    if (res.req?.method === 'HEAD') return res.end();
+    if (req.method === 'HEAD') return res.end();
     res.end(body);
   } catch { sendJson(res, 404, { error: 'Not found.' }); }
 }
@@ -176,7 +176,7 @@ export function createServer() {
     }
     if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'API route not found.' });
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('allow', 'GET, HEAD'); return sendJson(res, 405, { error: 'Method not allowed.' }); }
-    return serveStatic(res, url.pathname);
+    return serveStatic(req, res, url.pathname);
   });
 }
 
