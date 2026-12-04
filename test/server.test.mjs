@@ -267,8 +267,8 @@ test('streaming chat endpoint returns server-sent events from provider deltas', 
       providerPayload = JSON.parse(options.body);
       const encoder = new TextEncoder();
       const chunks = [
-        'data: {"choices":[{"delta":{"content":"Hello "}}]}\\n\\n',
-        'data: {"choices":[{"delta":{"content":"world"}}]}\\n\\n',
+        'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"world"}}]}\n\n',
         'data: {"choices":[{"delta":{"content":"!"}}]}'
       ];
       return new Response(new ReadableStream({
@@ -288,7 +288,7 @@ test('streaming chat endpoint returns server-sent events from provider deltas', 
         body: JSON.stringify({ messages: [{ role: 'user', content: 'Say hello' }] })
       });
       assert.equal(response.status, 200);
-      assert.match(response.headers.get('content-type'), /text\\/event-stream/);
+      assert.match(response.headers.get('content-type'), /text\/event-stream/);
       const body = await response.text();
       assert.match(body, /"delta":"Hello "/);
       assert.match(body, /"delta":"world"/);
