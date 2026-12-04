@@ -57,7 +57,17 @@ test('backup reminder requests notification permission only from its explicit co
   assert.ok(scheduler.includes('CHTA_GJK_OPEN_ENCRYPTED_BACKUP'));
 });
 
-test('backup verifier is available offline and does not invoke restore APIs', async () => {\n  const verifier = await readFile(new URL('../backup-verifier.mjs', import.meta.url), 'utf8');\n  const backup = await readFile(new URL('../backup.js', import.meta.url), 'utf8');\n  const worker = await readFile(new URL('../service-worker.js', import.meta.url), 'utf8');\n  assert.ok(verifier.includes('verifyBackupPayload'));\n  assert.ok(backup.includes("id=\\'verifyBackup\\'"));\n  assert.ok(backup.includes('verifyBackupPayload(payload'));\n  assert.ok(worker.includes("'./backup-verifier.mjs'"));\n});\n\ntest('service worker routes reminder notification clicks back into the app', async () => {
+test('backup verifier is available offline and does not invoke restore APIs', async () => {
+  const verifier = await readFile(new URL('../backup-verifier.mjs', import.meta.url), 'utf8');
+  const backup = await readFile(new URL('../backup.js', import.meta.url), 'utf8');
+  const worker = await readFile(new URL('../service-worker.js', import.meta.url), 'utf8');
+  assert.ok(verifier.includes('verifyBackupPayload'));
+  assert.ok(backup.includes('id="verifyBackup"'));
+  assert.ok(backup.includes('verifyBackupPayload(payload'));
+  assert.ok(worker.includes("'./backup-verifier.mjs'"));
+});
+
+test('service worker routes reminder notification clicks back into the app', async () => {
   const worker = await readFile(new URL('../service-worker.js', import.meta.url), 'utf8');
   assert.ok(worker.includes("addEventListener('notificationclick'"));
   assert.ok(worker.includes('CHTA_GJK_OPEN_ENCRYPTED_BACKUP'));
