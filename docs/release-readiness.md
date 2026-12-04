@@ -15,6 +15,7 @@
 - [x] Automated tests cover the Android version-stamping helper.
 - [x] CI workflow installs and launches the debug APK in an Android emulator.
 - [x] Set Android versionName to 3.16.0 and initial CI versionCode to 31600; increment versionCode for every subsequent Play release.
+- [x] Add owner-only upload-key generation and GitHub Actions secret setup instructions in `docs/android-release-signing.md`.
 - [ ] Generate and securely back up the release keystore.
 - [ ] Add release signing values as protected GitHub Actions secrets.
 - [ ] Build a release-signed APK for direct distribution, if required.
