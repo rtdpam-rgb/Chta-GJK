@@ -155,6 +155,7 @@ async function send(){
   buffer+=decoder.decode();
   if(buffer.trim())applyStreamEvent(buffer);
   if(!reply.trim())throw new Error('The AI provider returned an empty response.');
+  if(loadingBubble&&typeof window.renderRichText==='function')loadingBubble.innerHTML=window.renderRichText(reply);
  }catch(error){
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
