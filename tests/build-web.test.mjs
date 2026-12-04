@@ -20,7 +20,7 @@ test('web bundle contains every local script referenced by the app shell', async
 
     for (const scriptPath of scriptPaths) {
       await assert.doesNotReject(
-        access(path.join(output, scriptPath)),
+        () => access(path.join(output, scriptPath)),
         'expected bundled script to exist: ' + scriptPath
       );
     }
@@ -44,7 +44,7 @@ test('web bundle contains every local file listed in the offline app shell', asy
 
     for (const shellPath of shellPaths) {
       await assert.doesNotReject(
-        access(path.join(output, shellPath)),
+        () => access(path.join(output, shellPath)),
         'expected offline shell asset to exist: ' + shellPath
       );
     }
