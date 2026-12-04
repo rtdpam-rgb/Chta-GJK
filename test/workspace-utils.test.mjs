@@ -327,3 +327,16 @@ test('chat import preview counts a repeated source folder id only once', () => {
   };
   assert.equal(summarizeChatImport(payload).newFolders, 2);
 });
+
+
+test('chat import preview ignores an invalid folder before a valid repeated id', () => {
+  const payload = {
+    format: 'chta-gjk-local-backup',
+    chats: [],
+    folders: [
+      { id: 'shared-id', name: '   ' },
+      { id: 'shared-id', name: 'Valid Folder' }
+    ]
+  };
+  assert.equal(summarizeChatImport(payload).newFolders, 1);
+});
