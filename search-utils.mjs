@@ -36,7 +36,7 @@ export function searchChats(chats, query) {
   const terms = normalizeSearchText(query).split(' ').filter(Boolean);
   if (!terms.length || !Array.isArray(chats)) return [];
 
-  return chats.map(chat => {
+  return chats.filter(chat => chat && typeof chat === 'object' && !Array.isArray(chat) && typeof chat.id === 'string').map(chat => {
     const title = typeof chat.title === 'string' && chat.title ? chat.title : 'New chat';
     const tag = typeof chat.tag === 'string' ? chat.tag : '';
     const messages = Array.isArray(chat.messages) ? chat.messages : [];
