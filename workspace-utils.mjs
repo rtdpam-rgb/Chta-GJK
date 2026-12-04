@@ -203,6 +203,7 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
   let importableChats = 0;
   let duplicateChats = 0;
   let invalidChats = 0;
+  const importableChatIds = new Set();
   for (const chat of (isFullBackup ? payload.chats : payload.conversations).slice(0, 500)) {
     const normalized = normalizeImportedChat(chat);
     if (!normalized) {
@@ -211,7 +212,7 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
     }
     const id = normalized.id;
     if (known.has(id)) duplicateChats++;
-    else { known.add(id); importableChats++; }
+    else { known.add(id); importableChatIds.add(id); importableChats++; }
   }
   const validExistingFolders = (Array.isArray(existingFolders) ? existingFolders : [])
     .filter(folder => folder && typeof folder.id === 'string' && typeof folder.name === 'string')
@@ -258,8 +259,7 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
   let chatsWithUnrestoredFolder = 0;
   for (const raw of (isFullBackup ? payload.chats : payload.conversations).slice(0, 500)) {
     const normalized = normalizeImportedChat(raw);
-    if (!normalized || !normalized.folderId) continue;
-    if (known.has(normalized.id) && Array.isArray(existingChats) && existingChats.some(chat => chat?.id === normalized.id)) continue;
+    if (!normalized || !normalized.folderId || !importableChatIds.has(normalized.id)) continue;
     if (!restorableFolderIds.has(normalized.folderId)) chatsWithUnrestoredFolder++;
   }
   return {
