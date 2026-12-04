@@ -19,7 +19,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
   const FOLDER_SORT_KEY = 'chta-gjk-folder-sort-v1';
   const AUTO_BACKUP_KEY = 'chta-gjk-auto-backups-v1';
   const historySort = document.querySelector('#historySort');
-  let recoveryRestoreInProgress = false;\n  let folderSortPreferences = {};
+  let recoveryRestoreInProgress = false;
+  let folderSortPreferences = {};
   try {
     const saved = JSON.parse(localStorage.getItem(FOLDER_SORT_KEY) || '{}');
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) folderSortPreferences = saved;
