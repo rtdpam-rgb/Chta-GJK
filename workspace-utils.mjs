@@ -42,3 +42,17 @@ export function unassignProjectChats(chats, projectId) {
   }
   return changed;
 }
+
+export function createProjectChatRecord(projectId, title, id, updatedAt = Date.now()) {
+  if (typeof projectId !== 'string' || !projectId.trim() || typeof id !== 'string' || !id.trim()) return null;
+  const safeTitle = typeof title === 'string' ? title.trim().slice(0, 80) : '';
+  return {
+    id: id.slice(0, 100),
+    title: safeTitle || 'New project chat',
+    messages: [],
+    pinned: false,
+    archived: false,
+    projectId: projectId.trim().slice(0, 100),
+    updated: Number.isFinite(updatedAt) ? updatedAt : Date.now()
+  };
+}
