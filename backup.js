@@ -4,7 +4,7 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const notify = message => {
@@ -37,6 +37,16 @@
     if (!window.confirm('Restore latest automatic backup?\n\nCreated: ' + date + '\nChats: ' + latest.chatCount + '\n\nYour current chat list will be replaced. A safety snapshot will be kept first.')) return;
     const restored = api.restoreLatestAutoBackup();
     notify(restored ? restored + ' chat(s) restored from automatic backup' : 'Automatic backup could not be restored');
+  });
+  controls.querySelector('#restoreIndexedDB').addEventListener('click', async () => {
+    const api = window.ChtaGJKHistory;
+    if (!api) { notify('Chat history is not ready yet'); return; }
+    const snapshots = await api.listRecoverySnapshots();
+    const latest = snapshots[0];
+    if (!latest) { notify('No verified Storage Recovery snapshot is available'); return; }
+    if (!window.confirm('Recover from IndexedDB snapshot?\\n\\nCreated: ' + new Date(latest.createdAt).toLocaleString() + '\\nChats: ' + latest.chatCount + '\\n\\nCurrent chats will be replaced. A safety backup will be kept first.')) return;
+    const restored = await api.restoreFromIndexedDB();
+    notify(restored ? restored + ' chat(s) recovered from Storage Recovery' : 'Storage Recovery could not restore this snapshot');
   });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
