@@ -297,7 +297,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         link.href=url; link.download='chta-gjk-selected-chats-'+new Date().toISOString().slice(0,10)+'.json';
         document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
         selectedChatIds.clear(); selectionMode=false; renderLists();
-        status.textContent=\x60● \x24{bundle.conversations.length} chat(s) exported as JSON backup\x60; return;
+        status.textContent='● '+bundle.conversations.length+' chat(s) exported as JSON backup'; return;
       }
       if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
       if(action==='move'){
