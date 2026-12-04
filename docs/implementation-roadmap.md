@@ -207,3 +207,9 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Strip a leading UTF-8 BOM and normalize CRLF/CR line endings before adding attachment text to prompts.
 - Detect null-byte content and stop with a filename-specific message instead of sending binary-looking data as text.
 - Add automated tests for text normalization and binary-content rejection.
+
+## v3.16 — Android offline bundle reliability
+- Corrected escaped regular expressions in the web-bundle regression test so script tags and relative module imports are actually detected.
+- Extended bundle validation to verify every service-worker app-shell entry exists in the generated native web bundle.
+- Added the chat edit/regenerate history utility to the service-worker precache list and advanced the shell cache version so installed clients receive the updated offline shell.
+- Corrected the web-build completion message newline.
