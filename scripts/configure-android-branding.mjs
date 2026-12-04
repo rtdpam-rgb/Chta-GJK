@@ -8,6 +8,14 @@ const APP_NAME = 'Chta GJK';
 const foreground = `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#805EFF" android:pathData="M256,76 C282,178 334,230 436,256 C334,282 282,334 256,436 C230,334 178,282 76,256 C178,230 230,178 256,76 Z" />
+    <path android:fillColor="#FBFAFF" android:pathData="M256,190 C266,230 282,246 322,256 C282,266 266,282 256,322 C246,282 230,266 190,256 C230,246 246,230 256,190 Z" />
+    <path android:fillColor="#42DCEB" android:pathData="M389,111a17,17 0,1 0,0.1 0z" />
+</vector>`;
+
+const legacyIcon = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
     <path android:fillColor="#242044" android:pathData="M0,0h512v512h-512z" />
     <path android:fillColor="#805EFF" android:pathData="M256,76 C282,178 334,230 436,256 C334,282 282,334 256,436 C230,334 178,282 76,256 C178,230 230,178 256,76 Z" />
     <path android:fillColor="#FBFAFF" android:pathData="M256,190 C266,230 282,246 322,256 C282,266 266,282 256,322 C246,282 230,266 190,256 C230,246 246,230 256,190 Z" />
@@ -71,8 +79,8 @@ export async function configureAndroidBranding(androidRoot) {
   await writeFile(path.join(drawableDir, 'chta_splash_icon.xml'), splashIcon, 'utf8');
   await writeFile(path.join(mipmapDir, 'ic_launcher.xml'), adaptiveIcon, 'utf8');
   await writeFile(path.join(mipmapDir, 'ic_launcher_round.xml'), adaptiveIcon, 'utf8');
-  await writeFile(path.join(legacyMipmapDir, 'ic_launcher.xml'), foreground, 'utf8');
-  await writeFile(path.join(legacyMipmapDir, 'ic_launcher_round.xml'), foreground, 'utf8');
+  await writeFile(path.join(legacyMipmapDir, 'ic_launcher.xml'), legacyIcon, 'utf8');
+  await writeFile(path.join(legacyMipmapDir, 'ic_launcher_round.xml'), legacyIcon, 'utf8');
   return { appName: APP_NAME, resources: 7 };
 }
 
