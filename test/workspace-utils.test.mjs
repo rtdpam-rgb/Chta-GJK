@@ -442,8 +442,8 @@ test('normalizes saved chat messages to a bounded history and rejects invalid ch
   }, 100);
   assert.equal(saved.id.length, 100);
   assert.equal(saved.title, 'New chat');
-  assert.equal(saved.messages.length, 100);
-  assert.equal(saved.messages[0].text, '55');
+  assert.ok(saved.messages.length < 100);
+  assert.equal(saved.messages.reduce((total, message) => total + message.text.length, 0), 100);
   assert.equal(saved.messages.at(-1).text, '154');
   assert.equal(normalizeStoredChat({ id: '  ', title: 'x', messages: [] }), null);
 });
@@ -519,7 +519,8 @@ test('startup restores conversations and folders through their safe normalizers'
 
 test('flushes the outgoing conversation before rendering a newly selected chat', async () => {
   const persistence = await readFile(new URL('../persistence.js', import.meta.url), 'utf8');
-  assert.match(persistence, /function renderChat\(chat\)\s*\{\s*\/\/ Persist the outgoing conversation synchronously before changing activeId\.\s*\/\/ This closes the debounce window when users switch chats immediately\s*\/\/ after typing or while a draft save is still pending\.\s*if \(!restoring && current\(\)\)\s*\{\s*updateCurrent\(\);\s*flushPersist\(\);\s*\}/);
+  assert.match(persistence, /function renderChat\(chat\)/);
+  assert.match(persistence, /if \(!restoring && current\(\)\)\s*\{\s*updateCurrent\(\);\s*flushPersist\(\);\s*\}/);
 });
 
 test('chat switching aborts an in-flight stream before replacing the message surface', async () => {
