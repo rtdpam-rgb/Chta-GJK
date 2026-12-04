@@ -30,6 +30,7 @@
   };
   const panel = () => $('#settingsContent');
   let expandedProjectId = '';
+  let editingLibraryId = '';
 
   function renderProjects() {
     const projects = read(PROJECTS_KEY);
@@ -52,17 +53,20 @@
 
   function renderLibrary() {
     const items = read(LIBRARY_KEY);
+    const editing = items.find(item => item.id === editingLibraryId);
     panel().innerHTML = `
       <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><span class="workspace-count">${items.length} saved</span></div>
+      <form id="librarySearchForm" class="workspace-form"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label></form>
       <form id="librarySaveForm" class="workspace-form">
         <label>Title<input name="title" maxlength="80" placeholder="Give this note a title" required></label>
         <label>Note or reference<textarea name="body" maxlength="6000" rows="4" placeholder="Paste useful text, links, prompts or research notes..." required></textarea></label>
         <button class="workspace-primary" type="submit">＋ Save to Library</button>
       </form>
+      ${editing ? `<form id="libraryEditForm" class="workspace-form" data-library-edit-id="${esc(editing.id)}"><label>Edit title<input name="title" maxlength="80" value="${esc(editing.title)}" required></label><label>Edit note or reference<textarea name="body" maxlength="6000" rows="5" required>${esc(editing.body)}</textarea></label><div class="workspace-item-actions"><button class="workspace-primary" type="submit">Save changes</button><button type="button" data-library-action="cancel-edit">Cancel</button></div></form>` : ''}
       <div class="workspace-list" id="libraryList">${items.length ? items.slice().reverse().map(item => `
         <article class="workspace-item library-item" data-library-id="${esc(item.id)}">
           <div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
-          <div class="workspace-item-actions"><button type="button" data-library-action="copy">Copy</button><button type="button" class="workspace-danger" data-library-action="delete" aria-label="Delete ${esc(item.title)}">×</button></div>
+          <div class="workspace-item-actions"><button type="button" data-library-action="edit">Edit</button><button type="button" data-library-action="copy">Copy</button><button type="button" class="workspace-danger" data-library-action="delete" aria-label="Delete ${esc(item.title)}">×</button></div>
         </article>`).join('') : '<div class="workspace-empty"><b>Your Library is ready.</b>Save a useful answer, prompt, link or research note here.</div>'}</div>
       <p class="workspace-footnote">Library notes are stored locally in this browser. Uploaded-file storage and cross-device sync are future steps.</p>`;
   }
@@ -103,6 +107,15 @@
       projects.push(project);
       if (write(PROJECTS_KEY, projects)) { setActiveProject(project.id); renderProjects(); notify('Project created and opened.'); }
     }
+    if (event.target.id === 'libraryEditForm') {
+      event.preventDefault();
+      const id = event.target.dataset.libraryEditId, data = new FormData(event.target);
+      const title = String(data.get('title') || '').trim(), body = String(data.get('body') || '').trim();
+      if (!title || !body) return;
+      const items = read(LIBRARY_KEY);
+      const updated = updateLibraryItem(items, id, { title, body });
+      if (updated && write(LIBRARY_KEY, items)) { editingLibraryId = ''; renderLibrary(); notify('Library note updated.'); }
+    }
     if (event.target.id === 'librarySaveForm') {
       event.preventDefault();
       const data = new FormData(event.target);
@@ -112,6 +125,17 @@
       items.push({ id: globalThis.crypto?.randomUUID?.() || 'note-' + Date.now(), title, body, createdAt: new Date().toISOString() });
       if (write(LIBRARY_KEY, items)) { renderLibrary(); notify('Saved to your Library.'); }
     }
+  });
+
+  document.addEventListener('input', event => {
+    if (event.target.id !== 'librarySearchInput') return;
+    const query = event.target.value.trim().toLowerCase();
+    const items = read(LIBRARY_KEY);
+    panel().querySelectorAll('.library-item').forEach(card => {
+      const item = items.find(entry => entry.id === card.dataset.libraryId);
+      const haystack = item ? (item.title + ' ' + item.body).toLowerCase() : '';
+      card.hidden = Boolean(query) && !haystack.includes(query);
+    });
   });
 
   document.addEventListener('click', async event => {
@@ -147,7 +171,9 @@
       const card = libraryAction.closest('[data-library-id]'), id = card?.dataset.libraryId;
       if (!id) return;
       const items = read(LIBRARY_KEY), item = items.find(entry => entry.id === id);
-      if (libraryAction.dataset.libraryAction === 'delete' && write(LIBRARY_KEY, items.filter(entry => entry.id !== id))) { renderLibrary(); notify('Library item deleted.'); }
+      if (libraryAction.dataset.libraryAction === 'edit') { editingLibraryId = id; renderLibrary(); panel().querySelector('#libraryEditForm input[name="title"]')?.focus(); }
+      if (libraryAction.dataset.libraryAction === 'cancel-edit') { editingLibraryId = ''; renderLibrary(); }
+      if (libraryAction.dataset.libraryAction === 'delete' && write(LIBRARY_KEY, items.filter(entry => entry.id !== id))) { if (editingLibraryId === id) editingLibraryId = ''; renderLibrary(); notify('Library item deleted.'); }
       if (libraryAction.dataset.libraryAction === 'copy' && item) {
         try { await navigator.clipboard.writeText(item.body); notify('Note copied.'); }
         catch { notify('Clipboard access is unavailable.'); }
