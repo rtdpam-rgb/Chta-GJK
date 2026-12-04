@@ -78,14 +78,14 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
   let restoring = false, creatingNew = false, saveTimer;
 
   const current = () => chats.find(c => c.id === activeId);
-  function saveAutoBackupSnapshot() {
+  function saveAutoBackupSnapshot(force = false) {
     try {
       const backup = {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
       const serialized = JSON.stringify(backup);
       if (serialized.length > 500_000) return false;
       const existing = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]');
       const snapshot = {id:'auto-'+Date.now().toString(36),createdAt:Date.now(),backup};
-      const next = appendAutoBackupSnapshot(existing, snapshot, 3, 60_000);
+      const next = appendAutoBackupSnapshot(existing, snapshot, 3, force ? 0 : 60_000);
       if (next.length !== (Array.isArray(existing) ? existing.length : 0) || next[next.length-1]?.id === snapshot.id) {
         localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(next));
       }
@@ -501,7 +501,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       try { snapshots = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]'); } catch (_) {}
       const snapshot = Array.isArray(snapshots) ? snapshots[snapshots.length - 1] : null;
       if (!snapshot?.backup || !inspectChatBackup(snapshot.backup) || !Array.isArray(snapshot.backup.chats)) return 0;
-      saveAutoBackupSnapshot();
+      saveAutoBackupSnapshot(true);
       const restoredFolders = (Array.isArray(snapshot.backup.folders) ? snapshot.backup.folders : [])
         .slice(0,100).map(normalizeImportedFolder).filter(Boolean);
       const seenIds = new Set();
