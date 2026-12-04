@@ -69,7 +69,7 @@ async function send(){
    if(['Auto','English','हिन्दी'].includes(saved.language))preferences.language=saved.language;
    if(['Balanced','Concise','Detailed'].includes(saved.style))preferences.style=saved.style;
   }catch{}
-  const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\\/+$/,'');
+  const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\/+$/,'');
   const response=await fetch(apiBase+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'The AI request could not be completed.');
@@ -111,11 +111,11 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
  c.innerHTML+='<label class="setting-row">API server URL <input id="apiServerUrl" type="url" inputmode="url" placeholder="https://your-server.example" autocomplete="url"></label><p class="data-description">Leave blank to use the current website server. For an Android APK, enter your deployed HTTPS backend URL. Never put an AI provider key here.</p><div class="connection-actions"><button type="button" class="tiny-btn" id="saveApiServer">Save server</button><button type="button" class="tiny-btn" id="testApiServer">Test connection</button></div><p class="data-description" id="apiConnectionStatus" role="status">Connection not tested yet.</p>';
  const endpoint=$('#apiServerUrl');endpoint.value=localStorage.getItem('chta-gjk-api-base-v1')||'';
  const normalizeEndpoint=value=>{
-  const trimmed=value.trim().replace(/\\/+$/,'');if(!trimmed)return '';
+  const trimmed=value.trim().replace(/\/+$/,'');if(!trimmed)return '';
   let parsed;try{parsed=new URL(trimmed)}catch{throw new Error('Enter a complete server URL, including https://')}
   if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password||parsed.search||parsed.hash)throw new Error('Use a valid HTTPS server URL (HTTP is only allowed for localhost).');
   if(parsed.protocol==='http:'&&!['localhost','127.0.0.1'].includes(parsed.hostname))throw new Error('Use HTTPS for remote servers.');
-  return parsed.origin+parsed.pathname.replace(/\\/+$/,'');
+  return parsed.origin+parsed.pathname.replace(/\/+$/,'');
  };
  $('#saveApiServer').addEventListener('click',()=>{
   try{const value=normalizeEndpoint(endpoint.value);if(value)localStorage.setItem('chta-gjk-api-base-v1',value);else localStorage.removeItem('chta-gjk-api-base-v1');endpoint.value=value;$('#apiConnectionStatus').textContent='Server address saved on this device.';toast('API server address saved')}
