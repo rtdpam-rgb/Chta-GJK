@@ -50,6 +50,8 @@ test('queries whose words are spread across title and messages still find the ch
   assert.equal(results.length, 1);
   assert.equal(results[0].id, 'a');
   assert.equal(results[0].matchCount, 0);
+  assert.match(results[0].snippet, /weekend trip/i);
+  assert.equal(results[0].matchedRole, 'user');
 });
 
 test('search ignores punctuation differences between the query and saved text', () => {
