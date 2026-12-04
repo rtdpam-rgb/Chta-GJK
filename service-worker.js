@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chta-gjk-shell-v3.9.0';
+const CACHE_NAME = 'chta-gjk-shell-v3.10.0';
 const APP_SHELL = [
   './',
   './index.html',
