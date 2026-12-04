@@ -395,3 +395,33 @@ test('chat import preview counts malformed chat shapes as invalid', () => {
   assert.equal(preview.importableChats, 2);
   assert.equal(preview.invalidChats, 2);
 });
+
+
+test('sanitizes malformed message records and removes only adjacent exact duplicates', () => {
+  const result = sanitizeImportedMessages([
+    { role: 'user', text: 'Hello' },
+    { role: 'user', text: 'Hello' },
+    { role: 'assistant', text: 'Hi' },
+    { role: 'assistant', text: 'Hi' },
+    { role: 'user', text: 'Hello' },
+    null,
+    [],
+    { role: 'system', text: 'ignore' },
+    { role: 'assistant', text: 42 }
+  ]);
+  assert.deepEqual(result.messages, [
+    { role: 'user', text: 'Hello' },
+    { role: 'assistant', text: 'Hi' },
+    { role: 'user', text: 'Hello' }
+  ]);
+  assert.equal(result.consumedChars, 13);
+});
+
+test('sanitizes only the newest 150 messages and handles invalid character budgets', () => {
+  const messages = Array.from({ length: 151 }, (_, index) => ({ role: 'user', text: String(index) }));
+  const result = sanitizeImportedMessages(messages, Number.POSITIVE_INFINITY);
+  assert.equal(result.messages.length, 150);
+  assert.equal(result.messages[0].text, '1');
+  assert.equal(result.messages.at(-1).text, '150');
+  assert.deepEqual(sanitizeImportedMessages(messages, Number.NaN), { messages: [], consumedChars: 0 });
+});
