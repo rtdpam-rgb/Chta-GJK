@@ -537,3 +537,11 @@ test('chat-switch cancellation releases the composer and prevents stale request 
   assert.match(app, /if\(activeChatRequest===requestController\)/);
   assert.match(app, /newChat=function\(\)\{cancelActiveChatRequest\('chat-switch'\)/);
 });
+
+test('chat-switch cancellation removes an empty placeholder or marks a partial reply before persistence', async () => {
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(app, /let activeChatLoadingRow=null/);
+  assert.match(app, /if\(reason==='chat-switch'&&activeChatLoadingRow\?\.isConnected\)/);
+  assert.match(app, /if\(partial\)[\s\S]*?textContent='Generation stopped'[\s\S]*?else\{\s*row\.remove\(\)/);
+  assert.match(app, /activeChatLoadingRow=loadingRow/);
+});
