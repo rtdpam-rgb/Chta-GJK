@@ -42,3 +42,26 @@ Do not place AI provider API keys or other secrets in frontend JavaScript. A fut
 
 - `docs/interface-scope.md` — implemented UI and remaining product scope.
 - `docs/implementation-roadmap.md` — delivery plan and current build status.
+
+
+## Experimental language-model track
+
+A separate Python training track now lives alongside the existing frontend:
+- `src/model.py` — tiny decoder-only Transformer (character-level baseline).
+- `src/train.py` — trains from JSONL records using next-character prediction.
+- `src/chat.py` — local command-line generation from a saved checkpoint.
+- `data/seed.jsonl` — a very small Hindi/English starter corpus covering letters, counting, arithmetic, tables, vocabulary and basic facts.
+
+### Train the experimental model
+
+Install Python 3.10+ and PyTorch, then run:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+pip install -r requirements.txt
+python -m src.train --data data/seed.jsonl --steps 1000
+python -m src.chat --checkpoint checkpoints/model.pt
+```
+
+This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Next work is to build a verified, substantially larger dataset, add validation/evaluation, and improve tokenization and training before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
