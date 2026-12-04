@@ -313,3 +313,17 @@ test('chat import preview respects the folder cap and existing folder ids', () =
   });
   assert.equal(summarizeChatImport(payload, [], [...existing, { id: 'last', name: 'Last' }]).newFolders, 0);
 });
+
+
+test('chat import preview counts a repeated source folder id only once', () => {
+  const payload = {
+    format: 'chta-gjk-local-backup',
+    chats: [],
+    folders: [
+      { id: 'same-source-id', name: 'First Name' },
+      { id: 'same-source-id', name: 'Second Name' },
+      { id: 'another-id', name: 'Third Name' }
+    ]
+  };
+  assert.equal(summarizeChatImport(payload).newFolders, 2);
+});
