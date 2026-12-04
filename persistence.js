@@ -12,6 +12,10 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
 
   const KEY = 'chta-gjk-conversations-v2';
   const ACTIVE_KEY = 'chta-gjk-active-conversation-v2';
+  const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
+  let folders = [];
+  try { const saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
+  let selectedFolderId = '';
   const status = document.createElement('span');
   status.className = 'autosave-status';
   status.textContent = '● Local history on';
@@ -44,6 +48,7 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     saveTimer = setTimeout(() => {
       try {
         localStorage.setItem(KEY, JSON.stringify(chats));
+        localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
         if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
         status.textContent = '● All chats saved locally';
       } catch (_) { status.textContent = '! Browser storage full'; }
@@ -61,10 +66,18 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     persist();
     renderLists();
   }
+  function renderFolders() {
+    const target = document.querySelector('#folderList');
+    if (!target) return;
+    target.innerHTML = '';
+    const all = document.createElement('button'); all.type='button'; all.className='folder-item' + (!selectedFolderId ? ' selected' : ''); all.textContent='All chats'; all.dataset.folderId=''; target.append(all);
+    folders.forEach(folder => { const button=document.createElement('button'); button.type='button'; button.className='folder-item' + (selectedFolderId===folder.id?' selected':''); button.dataset.folderId=folder.id; const count=chats.filter(c=>!c.archived&&c.folderId===folder.id).length; button.textContent='▰ '+folder.name+' · '+count; target.append(button); });
+  }
   function renderLists() {
     historyList.innerHTML = '';
     pinnedList.innerHTML = '';
-    const activeChats = chats.filter(c => !c.archived && !c.pinned).sort((a,b) => b.updated-a.updated);
+    renderFolders();
+    const activeChats = chats.filter(c => !c.archived && !c.pinned && (!selectedFolderId || c.folderId === selectedFolderId)).sort((a,b) => b.updated-a.updated);
     const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => b.updated-a.updated);
     function addItem(chat, target) {
       const button = document.createElement('button');
@@ -124,6 +137,9 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     setTimeout(() => { creatingNew = false; createChat(); }, 0);
   }, true);
   document.addEventListener('click', event => {
+    const folder = event.target.closest('.folder-item[data-folder-id]');
+    if (folder) { selectedFolderId = folder.dataset.folderId; renderLists(); return; }
+    if (event.target.closest('#createChatFolder')) { const name=prompt('Create a chat folder'); if(name?.trim()){ const clean=name.trim().slice(0,40); if(folders.some(f=>f.name.toLowerCase()===clean.toLowerCase())) { status.textContent='! Folder already exists'; return; } folders.push({id:makeId(),name:clean,created:Date.now()}); persist(); renderLists(); status.textContent='● Folder created'; } return; }
     const item = event.target.closest('.history-item[data-chat-id]');
     if (!item) return;
     const chat = chats.find(c => c.id === item.dataset.chatId && !c.archived);
@@ -158,6 +174,10 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
       chat.pinned = !chat.pinned;
       persist(); renderLists();
       status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
+    } else if (action === 'moveFolder') {
+      const choices = ['No folder', ...folders.map(folder => folder.name)];
+      const answer = prompt('Move chat to folder:\n' + choices.map((name,index)=>`${index}: ${name}`).join('\n'), '0');
+      if (answer !== null) { const index=Number(answer); if(Number.isInteger(index)&&index>=0&&index<choices.length){ chat.folderId=index===0?'':folders[index-1].id; chat.updated=Date.now(); persist(); renderLists(); status.textContent=index===0?'● Chat removed from folder':'● Chat moved to folder'; } }
     } else if (action === 'tag') {
       const value = prompt('Add a short tag (leave empty to remove)', chat.tag || '');
       if (value !== null) {
@@ -212,6 +232,21 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     },
     search(query) {
       return searchChats(chats, query);
+    },
+    listFolders() { return folders.map(folder => ({...folder, chatCount:chats.filter(chat=>!chat.archived&&chat.folderId===folder.id).length})); },
+    createFolder(name) {
+      const clean=String(name||'').trim().slice(0,40);
+      if(!clean || folders.length>=100 || folders.some(folder=>folder.name.toLowerCase()===clean.toLowerCase())) return false;
+      const folder={id:makeId(),name:clean,created:Date.now()}; folders.push(folder); persist(); renderLists(); return folder.id;
+    },
+    moveChatToFolder(chatId, folderId='') {
+      const chat=chats.find(item=>item.id===chatId); if(!chat || (folderId && !folders.some(folder=>folder.id===folderId))) return false;
+      chat.folderId=folderId; chat.updated=Date.now(); persist(); renderLists(); return true;
+    },
+    deleteFolder(folderId) {
+      if(!folders.some(folder=>folder.id===folderId)) return false;
+      folders=folders.filter(folder=>folder.id!==folderId); chats.forEach(chat=>{if(chat.folderId===folderId)chat.folderId='';});
+      if(selectedFolderId===folderId)selectedFolderId=''; persist(); renderLists(); return true;
     },
     listProjectChats(projectId) {
       return filterProjectChats(chats, projectId).map(chat => ({id:chat.id,title:chat.title,updated:chat.updated})).sort((a,b) => b.updated-a.updated);
@@ -278,6 +313,7 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
           archived:raw.archived === true,
           tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
           projectId:typeof raw.projectId === 'string' ? raw.projectId.slice(0,100) : '',
+          folderId:typeof raw.folderId === 'string' && folders.some(folder=>folder.id===raw.folderId) ? raw.folderId : '',
           updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
         });
         known.add(raw.id);
