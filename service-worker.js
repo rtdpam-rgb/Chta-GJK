@@ -3,6 +3,7 @@ const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
+  './chat-ui-polish.css',
   './app.js',
   './message-undo.js',
   './message-trash.js',
