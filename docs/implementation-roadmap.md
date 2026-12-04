@@ -1,12 +1,12 @@
 # Chta GJK — Delivery Roadmap
 
-## What has been started (v1.6)
+## Implemented product foundation (v1.8)
 
 The repository now contains a responsive, interactive frontend prototype with:
 - Original Chta GJK chat-inspired brand mark based on the user-provided logo direction.
 - Desktop sidebar and mobile slide-out drawer.
 - Welcome screen and suggestion cards.
-- Chat message layout and local demo response.
+- Chat message layout connected to a server-side AI chat endpoint (provider key required).
 - Message composer, attachment menu, search modal, and light/dark theme toggle.
 - Responsive layout rules for phone and desktop widths.
 - Markdown table rendering and local image preview gallery.
@@ -42,6 +42,9 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - UI prototype: implemented as a browser-local frontend
 - Backend foundation: implemented on the `feature/ai-chat-backend-v1-7` branch; requires local configuration and testing
 - AI chat route: wired to the composer; requires a valid server-side provider key to return real responses
+- Conversation context: last 20 messages from the active local chat are sent with each request
+- Response preferences: locally saved language and response style are forwarded as bounded server-side prompt preferences
+- Cross-chat memory, account sync and server-side conversation storage: not implemented
 - Authentication and cloud sync: not started
 - Android packaging: not started
 - Release APK: not available yet
@@ -58,3 +61,11 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Added full-text search with snippets across local conversation titles, messages and tags.
 - Added conversation tags and search navigation, including archived conversations.
 - Pinned conversations continue to act as favorites; tag metadata travels with local backups.
+
+
+## Version 1.8 progress
+- Connected the active conversation's recent message history to each AI request (up to 20 messages).
+- Forwarded saved language and response-style preferences from the browser-local profile.
+- Validated and allowlisted preference values on the server before adding them to the system prompt.
+- Added a mocked provider integration test to verify the request payload and returned assistant reply.
+- Clarified that there is no cross-chat memory or server-side chat database yet, and that chat content is forwarded to the configured provider.
