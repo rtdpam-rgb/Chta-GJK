@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameChatFolder, unassignProjectChats } from './workspace-utils.mjs';
+import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -13,6 +13,10 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
   const KEY = 'chta-gjk-conversations-v2';
   const ACTIVE_KEY = 'chta-gjk-active-conversation-v2';
   const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
+  const SORT_KEY = 'chta-gjk-history-sort-v1';
+  const historySort = document.querySelector('#historySort');
+  const savedSort = localStorage.getItem(SORT_KEY);
+  if (historySort) historySort.value = ['newest','oldest','title'].includes(savedSort) ? savedSort : 'newest';
   let folders = [];
   try { const saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
   let selectedFolderId = '';
@@ -86,7 +90,7 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
     historyList.innerHTML = '';
     pinnedList.innerHTML = '';
     renderFolders();
-    const activeChats = chats.filter(c => !c.archived && !c.pinned && (!selectedFolderId || c.folderId === selectedFolderId)).sort((a,b) => b.updated-a.updated);
+    const activeChats = sortConversationChats(chats.filter(c => !c.archived && !c.pinned && (!selectedFolderId || c.folderId === selectedFolderId)), historySort?.value || 'newest');
     const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => b.updated-a.updated);
     const archivedChats = chats.filter(c => c.archived).sort((a,b) => b.updated-a.updated);
     const searchQuery = (document.querySelector('#searchInput')?.value || '').trim().toLowerCase();
@@ -167,6 +171,8 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
     renderChat(chat);
     persist();
   }
+
+  historySort?.addEventListener('change', () => { localStorage.setItem(SORT_KEY, historySort.value); renderLists(); });
 
   renderLists();
   renderChat(current());
