@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.1.0
+## Current build: v3.2.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -39,9 +39,26 @@ Requirements: Node.js 20 or newer.
 2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
 3. Optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible provider.
 4. Run `npm start` and open `http://localhost:3000`.
-5. Run the automated checks with `npm test` (39 tests).
+5. Run the automated checks with `npm test` (42 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.2.0 — Android API connection groundwork
+
+- Added a Connection settings panel to configure an HTTPS Chta GJK backend URL on this device; a blank value uses the current website's same-origin API.
+- Added a server health-check button that reports whether the backend is reachable and whether its server-side AI provider key is configured.
+- Added restricted CORS support for the Capacitor Android origin and explicitly configured origins via `APP_ORIGINS` (comma-separated exact origins).
+- Added API preflight handling for JSON POST requests. Unknown external origins remain blocked.
+- The Android app never stores or sends the AI provider key; it stays in the backend environment.
+
+### Android backend setup
+
+1. Deploy the Node server behind HTTPS and configure its server-side `AI_API_KEY`.
+2. Add `capacitor://localhost` (already allowed for the native shell) and any additional exact app origins to `APP_ORIGINS` only when needed.
+3. In the app, open **Settings → Connection**, enter the backend base URL and save it.
+4. Use **Test connection** to verify reachability and AI-key configuration.
+
+This is the backend connection foundation for a future APK; it does not itself generate a native Android package. A public backend still needs authentication, production-grade rate limiting and abuse monitoring before wider release.
 
 ## Version 3.1.0 — installable Android-friendly PWA
 
