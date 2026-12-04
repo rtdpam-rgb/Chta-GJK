@@ -39,3 +39,30 @@ test('normalizes UTF-8 BOM and Windows line endings', () => {
 test('rejects binary-looking content with null bytes', () => {
   assert.throws(() => normalizeAttachmentText('plain\u0000binary'), /binary data/);
 });
+
+import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocumentText } from '../document-utils.mjs';
+
+test('accepts PDF and DOCX documents case-insensitively', () => {
+  for (const name of ['brief.PDF', 'report.docx']) assert.equal(validateDocumentAttachment({ name, size: 120 }), 'ok');
+});
+
+test('enforces document size and count limits', () => {
+  assert.equal(validateDocumentAttachment({ name: 'large.pdf', size: DOCUMENT_ATTACHMENT_LIMITS.maxFileBytes + 1 }), 'too-large');
+  assert.equal(validateDocumentAttachment({ name: 'next.docx', size: 10 }, DOCUMENT_ATTACHMENT_LIMITS.maxFiles), 'too-many');
+  assert.equal(validateDocumentAttachment({ name: 'notes.txt', size: 10 }), 'unsupported');
+});
+
+test('extracts and normalizes PDF and DOCX text through injected parsers', async () => {
+  const file = name => ({ name, size: 10, async arrayBuffer() { return new ArrayBuffer(4); } });
+  const parsers = {
+    async pdf() { return 'PDF\\r\\ncontent'; },
+    async docx() { return '\\uFEFFDOCX content'; }
+  };
+  assert.equal(await extractDocumentText(file('sample.pdf'), parsers), 'PDF\\ncontent');
+  assert.equal(await extractDocumentText(file('sample.docx'), parsers), 'DOCX content');
+});
+
+test('reports scanned or empty documents without sending blank context', async () => {
+  const file = { name: 'scan.pdf', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
+  await assert.rejects(extractDocumentText(file, { async pdf() { return '  '; } }), /No selectable text/);
+});
