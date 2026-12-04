@@ -642,3 +642,17 @@ body.light .message.message-selected .bubble{outline-color:var(--accent)}
 .history-item[hidden]{display:none!important}
 .history-filter-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 16%,transparent)}
 @media(max-width:760px){.history-filter-wrap{margin:7px 1px 4px;padding:9px 10px}.history-filter-wrap input{font-size:13px;min-height:24px}}
+
+
+/* Settings Center: compact, touch-friendly layout on phones. */
+@media(max-width:600px){
+  #settingsModal{top:4%;max-height:92dvh;padding:16px;overflow:auto}
+  #settingsModal .settings-layout{grid-template-columns:minmax(0,1fr);min-height:0;gap:12px}
+  #settingsModal .settings-nav{display:flex;flex-direction:row;overflow-x:auto;gap:6px;padding:0 0 10px;border-right:0;border-bottom:1px solid var(--line);scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  #settingsModal .settings-nav-group{display:contents}
+  #settingsModal .settings-nav-label{display:none}
+  #settingsModal .settings-nav button{width:auto;flex:0 0 auto;min-height:36px;white-space:nowrap;scroll-snap-align:start}
+  #settingsModal .settings-content{padding:6px 0 12px}
+  #settingsModal .settings-account-card{gap:9px;padding:11px}
+  #settingsModal .settings-account-edit{padding:7px 9px}
+}
