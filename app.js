@@ -194,7 +194,7 @@ async function send(){
    toast(error.message||'Could not read the selected files');
   }
  }finally{
-  sendingMessage=false;activeChatRequest=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
+  sendingMessage=false;activeChatRequest=null;regenerateTargetRow=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
  }
 }
 function getMessagePlainText(bubble){
