@@ -39,28 +39,30 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 async function send(){
- let text=input.value.trim();if(sendingMessage)return;
- const attachmentApi=window.ChtaGJKAttachments;
- if(attachmentApi?.hasFiles()){
-  try{const context=await attachmentApi.readContext();if(context)text=[text,context].filter(Boolean).join('\n\n');}
-  catch(error){toast(error.message||'Could not read the selected files');return;}
- }
- if(!text)return;
- welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();
- const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
-
- const loadingRow=addMessage('','assistant');
- const loadingBubble=loadingRow?.querySelector('.bubble');
- loadingRow?.classList.add('assistant-thinking');
- if(loadingBubble){
-  loadingBubble.setAttribute('aria-label','Chta GJK is generating a response');
-  loadingBubble.innerHTML='<span class="typing-indicator" role="status" aria-label="Chta GJK is thinking"><i></i><i></i><i></i></span><span class="thinking-label">Thinking</span>';
- }
+ if(sendingMessage)return;
  sendingMessage=true;
  $('#sendBtn').disabled=true;
  $('#sendBtn').classList.add('is-sending');
  input.setAttribute('aria-busy','true');
+ let loadingRow=null;
  try{
+  let text=input.value.trim();
+  const attachmentApi=window.ChtaGJKAttachments;
+  if(attachmentApi?.hasFiles()){
+   const context=await attachmentApi.readContext();
+   if(context)text=[text,context].filter(Boolean).join('\n\n');
+  }
+  if(!text)return;
+  welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();
+  const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
+
+  loadingRow=addMessage('','assistant');
+  const loadingBubble=loadingRow?.querySelector('.bubble');
+  loadingRow?.classList.add('assistant-thinking');
+  if(loadingBubble){
+   loadingBubble.setAttribute('aria-label','Chta GJK is generating a response');
+   loadingBubble.innerHTML='<span class="typing-indicator" role="status" aria-label="Chta GJK is thinking"><i></i><i></i><i></i></span><span class="thinking-label">Thinking</span>';
+  }
   let preferences={language:'Auto',style:'Balanced'};
   try{
    const saved=JSON.parse(localStorage.getItem('chta-gjk-local-profile-v1')||'{}');
@@ -73,7 +75,12 @@ async function send(){
   if(typeof result.reply!=='string'||!result.reply.trim())throw new Error('The AI provider returned an empty response.');
   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent=result.reply.trim();}
  }catch(error){
-  if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}
+  if(loadingRow){
+   const loadingBubble=loadingRow.querySelector('.bubble');
+   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}
+  }else{
+   toast(error.message||'Could not read the selected files');
+  }
  }finally{
   sendingMessage=false;$('#sendBtn').disabled=false;$('#sendBtn').classList.remove('is-sending');input.removeAttribute('aria-busy');input.focus();
  }
@@ -99,7 +106,7 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
   catch{toast('Could not save preferences in this browser')}
  };
  language.addEventListener('change',savePreferences);style.addEventListener('change',savePreferences);
- }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 2.5.0 · local text attachments</p><p>AI responses connect through your configured server provider key. Accounts, cloud sync and app integrations are not connected yet.</p>';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
+ }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 2.5.2 · safer attachment sending</p><p>AI responses connect through your configured server provider key. Accounts, cloud sync and app integrations are not connected yet.</p>';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
 
