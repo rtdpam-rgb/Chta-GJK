@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRecoveryRecords, createRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
+import { analyzeRecoveryRecords, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
 
 const backup = { format: 'chta-gjk-local-backup', version: 2, chats: [{ id: 'chat-1', messages: [] }] };
 
@@ -49,4 +49,10 @@ test('repair plan enforces snapshot retention limit', () => {
   const plan = planRecoveryRepair(records, 5);
   assert.equal(plan.keepIds.length, 5);
   assert.equal(plan.excessRemoved, 2);
+});
+
+test('verified recovery history exposes only integrity-checked snapshot metadata', () => {
+  const snapshot = createRecoveryEnvelope({ ...backup, chats: [{ id: 'chat-a', messages: [] }, { id: 'chat-b', messages: [] }] }, 1234);
+  assert.deepEqual(inspectRecoveryEnvelope(snapshot), { id: snapshot.id, createdAt: 1234, chatCount: 2 });
+  assert.equal(inspectRecoveryEnvelope({ ...snapshot, checksum: 'tampered' }), null);
 });
