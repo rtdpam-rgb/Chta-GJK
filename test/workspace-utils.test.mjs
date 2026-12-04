@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, inspectChatBackup, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, removeAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, inspectChatBackup, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -515,4 +515,11 @@ test('automatic backup snapshots are deduplicated, throttled, and retained withi
   const fourth = { id: 'f', createdAt: 184000, backup: { chats: [{ id: 'four' }] } };
   assert.deepEqual(appendAutoBackupSnapshot([first, later, third], fourth, 3), [later, third, fourth]);
   assert.deepEqual(appendAutoBackupSnapshot([first], null), [first]);
+});
+
+test('automatic backup history removes only the selected snapshot', () => {
+  const snapshots = [{id:'one'}, {id:'two'}, {id:'three'}];
+  assert.deepEqual(removeAutoBackupSnapshot(snapshots, 'two'), [{id:'one'}, {id:'three'}]);
+  assert.deepEqual(removeAutoBackupSnapshot(snapshots, 'missing'), snapshots);
+  assert.deepEqual(removeAutoBackupSnapshot(null, 'one'), []);
 });
