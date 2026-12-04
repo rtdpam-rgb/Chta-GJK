@@ -85,4 +85,59 @@
       });
     }
   });
+
+  // Give the Settings and Profile dialogs predictable keyboard and screen-reader behavior.
+  const profileModal = document.getElementById('profileModal');
+  let returnFocus = null;
+  const dialogSelectors = '#settingsModal, #profileModal';
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('#settingsOpen, #profileOpen, .settings-account-edit');
+    if (trigger) returnFocus = trigger;
+  }, true);
+
+  [modal, profileModal].filter(Boolean).forEach(dialog => {
+    const heading = dialog.querySelector('.modal-head h2');
+    if (heading) {
+      if (!heading.id) heading.id = dialog.id + 'Title';
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.setAttribute('aria-labelledby', heading.id);
+    }
+
+    const focusable = () => [...dialog.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )].filter(element => !element.closest('.hidden') && element.getClientRects().length);
+
+    const observer = new MutationObserver(() => {
+      const isOpen = !dialog.classList.contains('hidden');
+      if (isOpen) {
+        const target = dialog.querySelector('.modal-close') || focusable()[0];
+        target?.focus();
+      } else if (![...document.querySelectorAll(dialogSelectors)].some(item => !item.classList.contains('hidden'))) {
+        if (returnFocus?.isConnected) returnFocus.focus();
+        returnFocus = null;
+      }
+    });
+    observer.observe(dialog, { attributes: true, attributeFilter: ['class'] });
+
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || dialog.classList.contains('hidden')) return;
+      const items = focusable();
+      if (!items.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+  });
+
 })();
