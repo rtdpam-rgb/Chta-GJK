@@ -5,6 +5,13 @@
 
 # Chta GJK — Delivery Roadmap
 
+## Version 2.4 workspace progress
+- Added browser-local Projects with create, open, delete and active-project state.
+- Added a Library for reusable text notes, prompts and references with copy/delete actions.
+- New conversations inherit the active project; existing chats can be assigned from the Projects panel.
+- Project cards show their associated non-archived chat counts.
+- Project and Library data remain local to this browser; cloud sync and uploaded-file storage are not implemented.
+
 ## Implemented product foundation (v2.2)
 
 The repository now contains a responsive, interactive frontend prototype with:
