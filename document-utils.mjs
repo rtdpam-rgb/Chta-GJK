@@ -5,7 +5,10 @@ export const SUPPORTED_DOCUMENT_EXTENSIONS = Object.freeze(['pdf', 'docx']);
 
 export function validateDocumentAttachment(file, currentDocumentCount = 0) {
   if (!file || typeof file.name !== 'string' || !Number.isFinite(file.size) || file.size < 0 || !Number.isInteger(currentDocumentCount) || currentDocumentCount < 0) return 'invalid';
-  const extension = file.name.split('.').pop()?.toLowerCase() || '';
+  if (!file.name || /[\\/\u0000-\u001F\u007F]/u.test(file.name)) return 'invalid';
+  const dot = file.name.lastIndexOf('.');
+  if (dot <= 0 || dot === file.name.length - 1) return 'invalid';
+  const extension = file.name.slice(dot + 1).toLowerCase();
   if (!SUPPORTED_DOCUMENT_EXTENSIONS.includes(extension)) return 'unsupported';
   if (file.size > DOCUMENT_ATTACHMENT_LIMITS.maxFileBytes) return 'too-large';
   if (currentDocumentCount >= DOCUMENT_ATTACHMENT_LIMITS.maxFiles) return 'too-many';
