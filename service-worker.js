@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chta-gjk-shell-v3.22.0';
+const CACHE_NAME = 'chta-gjk-shell-v3.23.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,7 +15,7 @@ const APP_SHELL = [
   './quick-prompts.js',
   './enhancements.js',
   './shortcuts.js',
-  './persistence.js',
+  './persistence.js',\n  './storage-recovery.mjs',
   './backup.js',
   './attachments.js',
   './attachment-utils.mjs',
