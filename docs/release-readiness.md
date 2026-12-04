@@ -4,6 +4,7 @@
 - [x] App display name: Chta GJK
 - [x] Android application ID in Capacitor config: `com.chtagjk.app`
 - [x] Existing brand icon and logo source files identified
+- [x] Android CI generates a native adaptive launcher icon, legacy launcher icon, and Android 12+ splash-screen branding from the Chta GJK visual identity
 - [ ] Confirm public developer / publisher name
 - [ ] Confirm support email and website
 - [ ] Confirm copyright holder
