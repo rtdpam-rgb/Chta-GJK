@@ -33,6 +33,8 @@
 - [ ] Review the final listing copy against the actual shipped features.
 
 ## Security
+- [x] Capacitor Android bridge scheme is explicitly HTTPS; automated tests guard the application ID, app name, web asset directory, and absence of a development server URL in release configuration.
+- [x] API server settings reject non-localhost HTTP endpoints; remote API endpoints must use HTTPS.
 - [x] No signing keystore or signing passwords are stored in the repository.
 - [ ] Verify production API keys exist only in server-side secrets.
 - [ ] Verify HTTPS is used for production API traffic.
