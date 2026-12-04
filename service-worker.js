@@ -18,6 +18,7 @@ const APP_SHELL = [
   './persistence.js',
   './backup.js',
   './backup-scheduler.js',
+  './backup-schedule-utils.mjs',
   './attachments.js',
   './attachment-utils.mjs',
   './document-utils.mjs',
