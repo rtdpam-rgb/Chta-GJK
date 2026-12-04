@@ -66,7 +66,7 @@ searchResults?.addEventListener('keydown',event=>{
  else focusSearchResult(current-1);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
-function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="bookmark" title="Bookmark response" aria-pressed="false">☆ Bookmark</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);if(who==='assistant'){const bookmark=actions.querySelector('[data-message-action="bookmark"]');const storedText=String(text||'').trim().slice(0,6000);try{const saved=JSON.parse(localStorage.getItem('chta-gjk-library-v1')||'[]');if(Array.isArray(saved)&&saved.some(item=>item&&item.category==='Bookmarks'&&item.body===storedText)){bookmark.classList.add('active');bookmark.textContent='★ Bookmarked';bookmark.setAttribute('aria-pressed','true');}}catch{}}messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
+function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="bookmark" title="Bookmark response" aria-pressed="false">☆ Bookmark</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}row.append(actions);if(who==='assistant'){const bookmark=actions.querySelector('[data-message-action="bookmark"]');const storedText=String(text||'').trim().slice(0,6000);try{const saved=JSON.parse(localStorage.getItem('chta-gjk-library-v1')||'[]');if(Array.isArray(saved)&&saved.some(item=>item&&item.category==='Bookmarks'&&item.body===storedText)){bookmark.classList.add('active');bookmark.textContent='★ Bookmarked';bookmark.setAttribute('aria-pressed','true');}}catch{}}messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 let activeChatRequest=null;
 let regeneratePending=false;
@@ -481,3 +481,74 @@ messages.addEventListener('click', event => {
    else toast('Sharing is not available in this browser');
  }
 });
+
+
+/* v1.6 — select multiple messages for quick bulk actions. */
+(() => {
+ const selected = new Set();
+ const toolbar = document.createElement('div');
+ toolbar.className = 'message-bulk-toolbar';
+ toolbar.hidden = true;
+ toolbar.innerHTML = '<strong data-message-selection-count>0 selected</strong><button type="button" data-message-bulk="copy">Copy</button><button type="button" data-message-bulk="save">Save to Library</button><button type="button" data-message-bulk="delete" class="danger">Delete</button><button type="button" data-message-bulk="clear">Cancel</button>';
+ document.querySelector('#chatArea')?.append(toolbar);
+ const update = () => {
+   for (const row of [...selected]) if (!row.isConnected) selected.delete(row);
+   toolbar.hidden = selected.size === 0;
+   toolbar.querySelector('[data-message-selection-count]').textContent = selected.size + ' selected';
+   document.querySelectorAll('#messages .message [data-message-action="bulk-select"]').forEach(button => {
+     const active = selected.has(button.closest('.message'));
+     button.textContent = active ? '✓ Selected' : 'Select';
+     button.setAttribute('aria-pressed', String(active));
+   });
+ };
+ messages.addEventListener('click', event => {
+   const button = event.target.closest('[data-message-action="bulk-select"]');
+   if (!button) return;
+   event.preventDefault();
+   event.stopPropagation();
+   const row = button.closest('.message');
+   if (!row) return;
+   if (selected.has(row)) selected.delete(row); else selected.add(row);
+   row.classList.toggle('message-bulk-selected', selected.has(row));
+   update();
+ });
+ toolbar.addEventListener('click', async event => {
+   const button = event.target.closest('[data-message-bulk]');
+   if (!button || !selected.size) return;
+   const rows = [...selected].filter(row => row.isConnected);
+   const entries = rows.map(row => ({role:row.classList.contains('user')?'You':'Chta GJK',text:row.querySelector('.bubble')?.textContent || ''})).filter(item => item.text.trim());
+   if (button.dataset.messageBulk === 'copy') {
+     try { await navigator.clipboard.writeText(entries.map(item => item.role + ':\n' + item.text).join('\n\n')); toast(entries.length + ' messages copied'); }
+     catch { toast('Could not copy selected messages'); }
+     return;
+   }
+   if (button.dataset.messageBulk === 'save') {
+     let items = [];
+     try { const stored = JSON.parse(localStorage.getItem('chta-gjk-library-v1') || '[]'); if (Array.isArray(stored)) items = stored; } catch {}
+     let added = 0;
+     entries.forEach((entry,index) => {
+       if (items.some(item => item && item.body === entry.text && item.category === 'Saved messages')) return;
+       items.push({id:globalThis.crypto?.randomUUID?.() || 'note-' + Date.now() + '-' + index,title:(entry.role + ' · ' + entry.text.slice(0,55)).slice(0,80),body:entry.text,category:'Saved messages',createdAt:new Date().toISOString()});
+       added++;
+     });
+     try { localStorage.setItem('chta-gjk-library-v1', JSON.stringify(items)); toast(added ? added + ' messages saved to Library' : 'Selected messages are already saved'); }
+     catch { toast('Library storage is full'); }
+     return;
+   }
+   if (button.dataset.messageBulk === 'delete') {
+     if (!confirm('Delete ' + rows.length + ' selected message(s) from this conversation?')) return;
+     rows.forEach(row => row.remove());
+     selected.clear();
+     update();
+     toast(rows.length + ' messages deleted');
+     return;
+   }
+   if (button.dataset.messageBulk === 'clear') {
+     rows.forEach(row => row.classList.remove('message-bulk-selected'));
+     selected.clear();
+     update();
+   }
+ });
+ const observer = new MutationObserver(update);
+ observer.observe(messages, {childList:true,subtree:true});
+})();
