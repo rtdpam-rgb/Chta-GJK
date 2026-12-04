@@ -1,4 +1,4 @@
-import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
+import { updateLibraryItem, filterLibraryItems, setLibraryCategory } from './workspace-utils.mjs';
 (() => {
   'use strict';
   const PROJECTS_KEY = 'chta-gjk-projects-v1';
@@ -73,7 +73,7 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
         <button class="workspace-primary" type="submit">＋ Save to Library</button>
       </form>`}
       ${editing ? `<form id="libraryEditForm" class="workspace-form" data-library-edit-id="${esc(editing.id)}"><label>Edit title<input name="title" maxlength="80" value="${esc(editing.title)}" required></label><label>Category<input name="category" maxlength="40" list="libraryCategoryOptions" value="${esc(editing.category || 'General')}" placeholder="e.g. Work or a new category"></label><label>Edit note or reference<textarea name="body" maxlength="6000" rows="5" required>${esc(editing.body)}</textarea></label><div class="workspace-item-actions"><button class="workspace-primary" type="submit">Save changes</button><button type="button" data-library-action="cancel-edit">Cancel</button></div></form>` : ''}
-      <div class="workspace-item-actions library-bulk-actions"><label><input type="checkbox" id="librarySelectAll" aria-label="Select all items"> Select all</label><span id="librarySelectionCount">${selectedLibraryIds.size} selected</span><button type="button" data-library-action="export-selected" ${selectedLibraryIds.size ? '' : 'disabled'}>Export selected</button><button type="button" data-library-action="delete-selected" class="workspace-danger" ${selectedLibraryIds.size ? '' : 'disabled'}>Delete selected</button></div>
+      <div class="workspace-item-actions library-bulk-actions"><label><input type="checkbox" id="librarySelectAll" aria-label="Select all items"> Select all</label><span id="librarySelectionCount">${selectedLibraryIds.size} selected</span><input id="libraryBulkCategory" maxlength="40" list="libraryCategoryOptions" placeholder="Set category…" aria-label="Category for selected notes" style="width:130px" ${selectedLibraryIds.size ? '' : 'disabled'}><button type="button" data-library-action="set-category" ${selectedLibraryIds.size ? '' : 'disabled'}>Apply category</button><button type="button" data-library-action="export-selected" ${selectedLibraryIds.size ? '' : 'disabled'}>Export selected</button><button type="button" data-library-action="delete-selected" class="workspace-danger" ${selectedLibraryIds.size ? '' : 'disabled'}>Delete selected</button></div>
       <div class="workspace-list" id="libraryList">${items.length ? items.slice().reverse().map(item => `
         <article class="workspace-item library-item" data-library-id="${esc(item.id)}">
           <label class="library-select-control"><input type="checkbox" data-library-select="${esc(item.id)}" ${selectedLibraryIds.has(item.id) ? 'checked' : ''} aria-label="Select ${esc(item.title)}"></label><div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.category || 'General')} · Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
@@ -198,9 +198,13 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
       const count = panel().querySelector('#librarySelectionCount');
       const remove = panel().querySelector('[data-library-action="delete-selected"]');
       const exportSelected = panel().querySelector('[data-library-action="export-selected"]');
+      const categoryInput = panel().querySelector('#libraryBulkCategory');
+      const setCategory = panel().querySelector('[data-library-action="set-category"]');
       if (count) count.textContent = `${selectedLibraryIds.size} selected`;
       if (remove) remove.disabled = selectedLibraryIds.size === 0;
       if (exportSelected) exportSelected.disabled = selectedLibraryIds.size === 0;
+      if (categoryInput) categoryInput.disabled = selectedLibraryIds.size === 0;
+      if (setCategory) setCategory.disabled = selectedLibraryIds.size === 0;
       const boxes = [...panel().querySelectorAll('[data-library-select]')];
       const all = panel().querySelector('#librarySelectAll');
       if (all) { all.checked = boxes.length > 0 && boxes.every(box => box.checked); all.indeterminate = boxes.some(box => box.checked) && !all.checked; }
@@ -214,9 +218,13 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
       const count = panel().querySelector('#librarySelectionCount');
       const remove = panel().querySelector('[data-library-action="delete-selected"]');
       const exportSelected = panel().querySelector('[data-library-action="export-selected"]');
+      const categoryInput = panel().querySelector('#libraryBulkCategory');
+      const setCategory = panel().querySelector('[data-library-action="set-category"]');
       if (count) count.textContent = `${selectedLibraryIds.size} selected`;
       if (remove) remove.disabled = selectedLibraryIds.size === 0;
       if (exportSelected) exportSelected.disabled = selectedLibraryIds.size === 0;
+      if (categoryInput) categoryInput.disabled = selectedLibraryIds.size === 0;
+      if (setCategory) setCategory.disabled = selectedLibraryIds.size === 0;
     }
   });
 
@@ -268,6 +276,14 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
         document.body.append(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         notify(`Exported ${selected.length} selected item${selected.length === 1 ? '' : 's'}.`);
+        return;
+      }
+      if (libraryAction.dataset.libraryAction === 'set-category') {
+        const category = panel().querySelector('#libraryBulkCategory')?.value || '';
+        const items = read(LIBRARY_KEY);
+        const count = setLibraryCategory(items, [...selectedLibraryIds], category);
+        if (!count) { notify('Select at least one Library item first.'); return; }
+        if (write(LIBRARY_KEY, items)) { renderLibrary(); notify(`Updated category for ${count} selected item${count === 1 ? '' : 's'}.`); }
         return;
       }
       if (libraryAction.dataset.libraryAction === 'delete-selected') {
