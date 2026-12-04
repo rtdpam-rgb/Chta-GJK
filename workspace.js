@@ -59,7 +59,7 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     const categoryOptions = () => categories.map(category => `<option value="${esc(category)}">${esc(category)}</option>`).join('');
     const categoryDatalist = `<datalist id="libraryCategoryOptions">${categoryOptions()}</datalist>`;
     panel().innerHTML = `
-      <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><div class="workspace-item-actions"><span class="workspace-count">${items.length} saved</span><button type="button" data-library-action="export" ${items.length ? "" : "disabled"}>Export backup</button></div></div>
+      <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><div class="workspace-item-actions"><span class="workspace-count">${items.length} saved</span><button type="button" data-library-action="export" ${items.length ? "" : "disabled"}>Export backup</button><button type="button" data-library-action="import">Import backup</button><input id="libraryBackupInput" type="file" accept=".json,application/json" hidden></div></div>
       <div class="workspace-form library-filters"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label><label>Filter by category<select id="libraryCategoryFilter"><option value="">All categories</option>${categoryOptions()}</select></label></div>${categoryDatalist}
       <form id="librarySaveForm" class="workspace-form">
         <label>Title<input name="title" maxlength="80" placeholder="Give this note a title" required></label>
@@ -139,6 +139,46 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     panel().querySelectorAll('.library-item').forEach(card => { card.hidden = !visibleIds.has(card.dataset.libraryId); });
   }
 
+  document.addEventListener('change', async event => {
+    if (event.target.id !== 'libraryBackupInput') return;
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { notify('Backup file is too large (2 MB maximum).'); return; }
+    try {
+      const backup = JSON.parse(await file.text());
+      if (backup?.format !== 'chta-gjk-library' || backup?.version !== 1 || !Array.isArray(backup.items)) {
+        notify('This is not a supported Chta GJK Library backup.'); return;
+      }
+      if (backup.items.length > 5000) { notify('Backup contains too many entries.'); return; }
+      const imported = backup.items.filter(item =>
+        item && typeof item === 'object' &&
+        typeof item.title === 'string' && item.title.trim().length > 0 && item.title.length <= 80 &&
+        typeof item.body === 'string' && item.body.trim().length > 0 && item.body.length <= 6000 &&
+        (item.category == null || (typeof item.category === 'string' && item.category.length <= 40))
+      );
+      if (!imported.length) { notify('No valid Library notes found in this backup.'); return; }
+      const current = read(LIBRARY_KEY), knownIds = new Set(current.map(item => item.id));
+      const knownContent = new Set(current.map(item => item.title.trim() + '\u0000' + item.body.trim()));
+      let added = 0;
+      for (const source of imported) {
+        const signature = source.title.trim() + '\u0000' + source.body.trim();
+        if (knownContent.has(signature)) continue;
+        const item = {
+          id: typeof source.id === 'string' && source.id && !knownIds.has(source.id)
+            ? source.id : (globalThis.crypto?.randomUUID?.() || 'note-' + Date.now() + '-' + added),
+          title: source.title.trim(), body: source.body.trim(),
+          category: (source.category || 'General').trim() || 'General',
+          createdAt: typeof source.createdAt === 'string' && !Number.isNaN(Date.parse(source.createdAt))
+            ? source.createdAt : new Date().toISOString()
+        };
+        current.push(item); knownIds.add(item.id); knownContent.add(signature); added++;
+      }
+      if (!added) { notify('No new notes to import; duplicates were skipped.'); return; }
+      if (write(LIBRARY_KEY, current)) { editingLibraryId = ''; renderLibrary(); notify(`Imported ${added} note${added === 1 ? '' : 's'}; duplicates skipped.`); }
+    } catch { notify('Could not read this backup file.'); }
+  });
+
   document.addEventListener('input', event => {
     if (event.target.id === 'librarySearchInput') applyLibraryFilters();
   });
@@ -183,6 +223,10 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     }
     const libraryAction = event.target.closest('[data-library-action]');
     if (libraryAction) {
+      if (libraryAction.dataset.libraryAction === 'import') {
+        panel().querySelector('#libraryBackupInput')?.click();
+        return;
+      }
       if (libraryAction.dataset.libraryAction === 'export') {
         const items = read(LIBRARY_KEY);
         if (!items.length) { notify('Your Library is empty.'); return; }
