@@ -40,7 +40,7 @@
   }
 
   document.addEventListener('click', event => {
-    const action = event.target.closest('[data-message-action="edit"], [data-message-action="delete"]');
+    const action = event.target.closest('[data-message-action="edit"], [data-message-action="delete"], [data-message-bulk="delete"]');
     if (!action || !messages.contains(action)) return;
     const snapshot = Array.from(messages.children, node => node.cloneNode(true));
     const previousDraft = composer.value;
