@@ -173,6 +173,12 @@ async function send(){
   sendingMessage=false;activeChatRequest=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
  }
 }
+function getMessagePlainText(bubble){
+ if(!bubble)return '';
+ const copy=bubble.cloneNode(true);
+ copy.querySelectorAll('button,.code-block-head,.code-head').forEach(node=>node.remove());
+ return (copy.innerText||copy.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+}
 function updateSendButtonState(){
  const button=$('#sendBtn');
  if(!button)return;
@@ -199,13 +205,13 @@ messages.addEventListener('click',async event=>{
  if(!row)return;
  const bubble=row.querySelector('.bubble');
  if(action==='copy'){
-  const value=bubble?.textContent||'';
+  const value=getMessagePlainText(bubble);
   try{await navigator.clipboard.writeText(value);toast('Message copied');}
   catch{toast('Could not copy this message');}
   return;
  }
  if(action==='save'&&row.classList.contains('assistant')){
-  const body=bubble?.textContent?.trim()||'';
+  const body=getMessagePlainText(bubble);
   if(!body){toast('There is no response to save');return;}
   const key='chta-gjk-library-v1';
   let items=[];
@@ -225,7 +231,7 @@ messages.addEventListener('click',async event=>{
  }
  if(action==='edit'&&row.classList.contains('user')){
   window.ChtaGJKVersions?.save(row);
-  const value=bubble?.textContent||'';
+  const value=getMessagePlainText(bubble);
   let next=row.nextElementSibling;
   while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
   row.remove();
@@ -436,7 +442,7 @@ messages.addEventListener('click', event => {
  if (!row) return;
  const bubble = row.querySelector('.bubble');
  if (action === 'save' && row.classList.contains('assistant')) {
-   const text = bubble?.textContent?.trim() || '';
+   const text = getMessagePlainText(bubble);
    if (!text) { toast('There is no response text to save'); return; }
    const key = 'chta-gjk-library-v1';
    let items = [];
@@ -464,7 +470,7 @@ messages.addEventListener('click', event => {
      toast('Could not save: browser storage may be full');
    }
  } else if (action === 'bookmark' && row.classList.contains('assistant')) {
-   const text = bubble?.textContent?.trim() || '';
+   const text = getMessagePlainText(bubble);
    if (!text) { toast('There is no response text to bookmark'); return; }
    const key = 'chta-gjk-library-v1';
    let items = [];
@@ -501,11 +507,11 @@ messages.addEventListener('click', event => {
      toast('Response added to Bookmarks in your Library');
    } catch { toast('Could not bookmark: browser storage may be full'); }
  } else if (action === 'copy') {
-   const text = bubble?.textContent || '';
+   const text = getMessagePlainText(bubble);
    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
    else toast('Clipboard is unavailable in this browser');
  } else if (action === 'edit' && row.classList.contains('user')) {
-   const edited = window.prompt('Edit your message', bubble?.textContent || '');
+   const edited = window.prompt('Edit your message', getMessagePlainText(bubble));
    if (edited === null || !edited.trim()) return;
    bubble.textContent = edited.trim();
    let next = row.nextElementSibling;
@@ -538,7 +544,7 @@ messages.addEventListener('click', event => {
    }
    toast(selected ? (action === 'helpful' ? 'Thanks for the feedback' : 'Feedback noted') : 'Feedback cleared');
  } else if (action === 'share') {
-   const text = bubble?.textContent || '';
+   const text = getMessagePlainText(bubble);
    if (navigator.share) navigator.share({title:'Chta GJK response',text}).catch(()=>{});
    else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied to share'));
    else toast('Sharing is not available in this browser');
