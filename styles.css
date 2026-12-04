@@ -587,3 +587,12 @@ body.light .send-btn:hover{background:#000}
  .message.user .bubble{max-width:94%}
 }
 @media(prefers-reduced-motion:reduce){.typing-indicator i{animation:none}}
+
+
+/* v3.16.1 — clear composer states */
+.send-btn:disabled{cursor:default;opacity:.38;transform:none;box-shadow:none}
+.send-btn.is-ready{opacity:1}
+.composer:has(.send-btn:disabled){border-color:#414141}
+.composer:has(.send-btn.is-ready){border-color:#626262}
+@media(hover:hover){.send-btn:disabled:hover{background:#f2f2f2}}
+body.light .send-btn:disabled:hover{background:#222}
