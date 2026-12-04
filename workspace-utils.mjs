@@ -178,6 +178,23 @@ export function normalizeImportedFolder(raw) {
   return { id, name, created: Number.isFinite(raw.created) ? raw.created : Date.now() };
 }
 
+export function normalizeImportedChat(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+      typeof raw.id !== 'string' || !raw.id.trim() || !Array.isArray(raw.messages)) return null;
+  const id = raw.id.trim().slice(0, 100);
+  if (!id) return null;
+  return {
+    id,
+    title: (typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : 'Imported chat').slice(0, 80),
+    pinned: raw.pinned === true,
+    archived: raw.archived === true,
+    tag: typeof raw.tag === 'string' ? raw.tag.trim().slice(0, 24) : '',
+    projectId: typeof raw.projectId === 'string' ? raw.projectId.trim().slice(0, 100) : '',
+    folderId: typeof raw.folderId === 'string' ? raw.folderId.trim().slice(0, 100) : '',
+    updated: Number.isFinite(raw.updated) && raw.updated >= 0 ? raw.updated : Date.now()
+  };
+}
+
 export function summarizeChatImport(payload, existingChats = [], existingFolders = []) {
   const isFullBackup = payload?.format === 'chta-gjk-local-backup' && Array.isArray(payload.chats);
   const isSelectedExport = payload?.format === 'chta-gjk-chat-export' && Array.isArray(payload.conversations);
@@ -187,11 +204,12 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
   let duplicateChats = 0;
   let invalidChats = 0;
   for (const chat of (isFullBackup ? payload.chats : payload.conversations).slice(0, 500)) {
-    if (!chat || typeof chat !== 'object' || !Array.isArray(chat.messages) || typeof chat.id !== 'string' || !chat.id.trim()) {
+    const normalized = normalizeImportedChat(chat);
+    if (!normalized) {
       invalidChats++;
       continue;
     }
-    const id = chat.id.trim().slice(0, 100);
+    const id = normalized.id;
     if (known.has(id)) duplicateChats++;
     else { known.add(id); importableChats++; }
   }
