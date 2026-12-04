@@ -331,3 +331,12 @@ body.light .inline-code{background:#eee;color:#222}
 @media(prefers-reduced-motion:reduce){
  #collapseSidebar,.sidebar,.side-link{transition:none!important}
 }
+
+
+/* v3.16 — compact folder management controls */
+.folder-row{display:flex;align-items:center;gap:2px;min-width:0;border-radius:8px}
+.folder-row .folder-item{flex:1;min-width:0}
+.folder-action{flex:0 0 25px;width:25px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);opacity:.55;cursor:pointer;font-size:13px}
+.folder-row:hover .folder-action,.folder-action:focus-visible{opacity:1;background:var(--surface);color:var(--text);outline:none}
+.folder-action.folder-delete:hover,.folder-action.folder-delete:focus-visible{color:#ff777f}
+@media(hover:none){.folder-action{opacity:.8}}
