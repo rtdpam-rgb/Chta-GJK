@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, normalizeStoredChat, normalizeStoredFolders, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, normalizeStoredChat, normalizeStoredFolders, normalizeStoredChats, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -475,4 +475,36 @@ test('normalizes saved folders, caps the list, and removes duplicate ids and nam
   assert.equal(folders.some(folder => folder.id === 'three'), false);
   assert.equal(folders.length, 100);
   assert.deepEqual(normalizeStoredFolders(null), []);
+});
+
+
+test('restores chat history within one aggregate text budget across conversations', () => {
+  const chats = normalizeStoredChats([
+    { id: 'recent', title: 'Recent', messages: [{ role: 'user', text: '12345' }] },
+    { id: 'older', title: 'Older', messages: [{ role: 'assistant', text: 'abcdef' }] }
+  ], 500, 7);
+  assert.equal(chats.length, 2);
+  assert.equal(chats[0].messages[0].text, '12345');
+  assert.equal(chats[1].messages[0].text, 'ab');
+  assert.equal(chats.reduce((total, chat) => total + chat.messages.reduce((sum, message) => sum + message.text.length, 0), 0), 7);
+});
+
+test('aggregate restore budget preserves newest conversations and deduplicates normalized ids', () => {
+  const chats = normalizeStoredChats([
+    { id: 'same', title: 'Newest', messages: [{ role: 'user', text: 'newest' }] },
+    { id: ' same ', title: 'Duplicate', messages: [{ role: 'user', text: 'duplicate' }] },
+    { id: 'older', title: 'Older', messages: [{ role: 'assistant', text: 'older' }] }
+  ], 2, 6);
+  assert.deepEqual(chats.map(chat => chat.title), ['Newest', 'Older']);
+  assert.equal(chats[0].messages[0].text, 'newest');
+  assert.equal(chats[1].messages.length, 0);
+});
+
+test('aggregate restore enforces a safe conversation count and handles invalid limits', () => {
+  const input = Array.from({ length: 4 }, (_, index) => ({
+    id: 'chat-' + index, title: 'Chat ' + index, messages: []
+  }));
+  assert.deepEqual(normalizeStoredChats(input, 2).map(chat => chat.id), ['chat-0', 'chat-1']);
+  assert.deepEqual(normalizeStoredChats(input, 0), []);
+  assert.deepEqual(normalizeStoredChats(null), []);
 });
