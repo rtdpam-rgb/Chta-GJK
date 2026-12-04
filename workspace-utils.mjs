@@ -300,3 +300,16 @@ export function duplicateSelectedChats(chats, selectedIds, now = Date.now()) {
   }
   return copies;
 }
+
+
+export function setLibraryCategory(items, selectedIds, category) {
+  if (!Array.isArray(items) || !Array.isArray(selectedIds) || typeof category !== 'string') return 0;
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  if (!ids.size) return 0;
+  const cleanCategory = category.trim().slice(0, 40) || 'General';
+  let updated = 0;
+  for (const item of items) {
+    if (item && ids.has(item.id)) { item.category = cleanCategory; item.updatedAt = new Date().toISOString(); updated++; }
+  }
+  return updated;
+}
