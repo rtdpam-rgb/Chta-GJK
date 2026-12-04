@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay');
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2300)}
-function newChat(){messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
+function newChat(){messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
 $('#newChat').addEventListener('click',newChat);
 $('#attachToggle').addEventListener('click',e=>{e.stopPropagation();$('#attachMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#attachMenu')&&!e.target.closest('#attachToggle'))$('#attachMenu').classList.add('hidden')});
@@ -199,6 +199,7 @@ messages.addEventListener('click',async event=>{
   input.style.height='auto';
   input.style.height=Math.min(input.scrollHeight,150)+'px';
   input.focus();
+  updateSendButtonState();
   toast('Edit your message, then send it again');
   return;
  }
@@ -211,7 +212,7 @@ messages.addEventListener('click',async event=>{
  }
 });
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('#sendBtn').disabled)send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';updateSendButtonState()});
-document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.focus()}));
+document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus()}));
 document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();toast('Conversation preview selected')}));
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':'general')}));
 function applyTheme(theme){const light=theme==='Light'||(theme==='System'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);document.body.classList.toggle('light',light)}
