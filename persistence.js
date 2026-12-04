@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -300,7 +300,10 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         status.textContent='● '+bundle.conversations.length+' chat(s) exported as JSON backup'; return;
       }
       if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
-      if(action==='move'){
+      if(action==='restore'){
+        const restoredCount=restoreArchivedChats(chats,ids);
+        if(!restoredCount){status.textContent='! No archived chats selected';return;}
+      } else if(action==='move'){
         const folderId=document.querySelector('#bulkFolderSelect')?.value||'';
         if(folderId && !folders.some(folder=>folder.id===folderId)){status.textContent='! Choose a valid destination folder';return;}
         chats.forEach(chat=>{if(selectedChatIds.has(chat.id)){chat.folderId=folderId;chat.updated=Date.now();}});
