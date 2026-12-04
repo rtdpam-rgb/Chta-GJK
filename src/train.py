@@ -9,7 +9,8 @@ from src.model import TinyGPT
 
 def load_text(path):
     rows = []
-    with open(path, encoding="utf-8") as f:
+    for dataset_path in path.split(","):
+      with open(dataset_path.strip(), encoding="utf-8") as f:
         for line in f:
             if line.strip():
                 item = json.loads(line)
@@ -23,7 +24,7 @@ def load_text(path):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", default="data/seed.jsonl")
+    p.add_argument("--data", default="data/seed.jsonl,data/curriculum.jsonl")
     p.add_argument("--steps", type=int, default=1000)
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--block-size", type=int, default=128)
