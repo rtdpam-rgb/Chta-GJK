@@ -1,3 +1,8 @@
+## Version 2.3 progress
+- Added an animated, accessible assistant response activity indicator instead of a plain static waiting message.
+- Improved the send button's disabled/active state and exposed response generation with `aria-busy`.
+- Respects reduced-motion preferences for the typing animation.
+
 # Chta GJK — Delivery Roadmap
 
 ## Implemented product foundation (v2.2)
