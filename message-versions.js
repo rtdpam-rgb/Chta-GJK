@@ -15,9 +15,13 @@
   const list = dialog.querySelector('.message-versions-list');\n  const search = dialog.querySelector('#messageVersionsSearch');
   function count() { const n=read().length; trigger.dataset.versionCount=String(n); trigger.title='Message versions ('+n+')'; trigger.setAttribute('aria-label','Message version history, '+n+' saved versions'); }
   function render() {
-    const items=read(); list.replaceChildren();
+    const items=read();
+    const query=search.value.trim().toLocaleLowerCase();
+    const filtered=items.filter(item=>!query||(String(item.text||'')+' '+String(item.savedAt||'')).toLocaleLowerCase().includes(query));
+    list.replaceChildren();
     if(!items.length){const empty=document.createElement('p');empty.className='message-versions-empty';empty.textContent='No edited message versions yet. Edit a message to save its previous version here.';list.append(empty);}
-    items.slice().reverse().forEach(item=>{
+    else if(!filtered.length){const empty=document.createElement('p');empty.className='message-versions-empty';empty.textContent='No saved versions match your search.';list.append(empty);}
+    filtered.slice().reverse().forEach(item=>{
       const card=document.createElement('article');card.className='message-version-item';
       const body=document.createElement('p');body.textContent=item.text;
       const meta=document.createElement('small');meta.textContent='Saved '+new Date(item.savedAt).toLocaleString();
