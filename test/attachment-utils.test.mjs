@@ -55,10 +55,10 @@ test('enforces document size and count limits', () => {
 test('extracts and normalizes PDF and DOCX text through injected parsers', async () => {
   const file = name => ({ name, size: 10, async arrayBuffer() { return new ArrayBuffer(4); } });
   const parsers = {
-    async pdf() { return 'PDF\\r\\ncontent'; },
-    async docx() { return '\\uFEFFDOCX content'; }
+    async pdf() { return 'PDF\r\ncontent'; },
+    async docx() { return '\uFEFFDOCX content'; }
   };
-  assert.equal(await extractDocumentText(file('sample.pdf'), parsers), 'PDF\\ncontent');
+  assert.equal(await extractDocumentText(file('sample.pdf'), parsers), 'PDF\ncontent');
   assert.equal(await extractDocumentText(file('sample.docx'), parsers), 'DOCX content');
 });
 
