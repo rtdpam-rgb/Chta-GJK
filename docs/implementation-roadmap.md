@@ -1,3 +1,9 @@
+## Version 3.20.0 progress
+- Added bulk Markdown export for selected conversations, alongside the existing JSON backup export.
+- Markdown exports include conversation titles, update timestamps, tags, folder names, message roles, message text and supported emoji reactions.
+- Invalid message records are excluded from the generated transcript; empty conversations receive a clear placeholder.
+- Exports are generated locally in the browser and are not uploaded to a server.
+
 ## Version 3.19.0 progress
 - Expanded local chat search with speaker filters for user messages and assistant replies.
 - Added inclusive start/end date filters based on each conversation's last-updated date.
