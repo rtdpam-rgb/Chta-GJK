@@ -100,16 +100,29 @@ function renderAssistantContent(container,source){
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button><button type="button" data-message-action="copy" title="Copy message">Copy</button><button type="button" data-message-action="delete" title="Delete message">Delete</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="bookmark" title="Bookmark response" aria-pressed="false">☆ Bookmark</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button><button type="button" data-message-action="delete" title="Delete response">Delete</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}row.append(actions);if(who==='assistant'){const bookmark=actions.querySelector('[data-message-action="bookmark"]');const storedText=String(text||'').trim().slice(0,6000);try{const saved=JSON.parse(localStorage.getItem('chta-gjk-library-v1')||'[]');if(Array.isArray(saved)&&saved.some(item=>item&&item.category==='Bookmarks'&&item.body===storedText)){bookmark.classList.add('active');bookmark.textContent='★ Bookmarked';bookmark.setAttribute('aria-pressed','true');}}catch{}}messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 let activeChatRequest=null;
+function cancelActiveChatRequest(reason='chat-switch'){
+ const request=activeChatRequest;
+ if(!request)return;
+ request.abort(reason);
+ // Release the composer immediately; the old request's finally block is identity-guarded.
+ sendingMessage=false;
+ activeChatRequest=null;
+ $('#sendBtn').classList.remove('is-sending','is-stop');
+ $('#sendBtn').textContent='↑';
+ input.removeAttribute('aria-busy');
+ updateSendButtonState();
+}
 // A conversation switch replaces the shared message DOM. Abort its request first
 // so late stream chunks cannot leak into the newly selected conversation.
-window.addEventListener('chta:before-chat-switch',()=>activeChatRequest?.abort());
+window.addEventListener('chta:before-chat-switch',()=>cancelActiveChatRequest('chat-switch'));
 let regeneratePending=false;
 let editingMessageRow=null;
 let regenerateTargetRow=null;
 async function send(){
  if(sendingMessage)return;
  sendingMessage=true;
- activeChatRequest=new AbortController();
+ const requestController=new AbortController();
+ activeChatRequest=requestController;
  $('#sendBtn').disabled=false;
  $('#sendBtn').classList.add('is-sending','is-stop');
  $('#sendBtn').textContent='■';
@@ -128,6 +141,7 @@ async function send(){
   const attachmentApi=window.ChtaGJKAttachments;
   if(attachmentApi?.hasFiles()){
    const context=await attachmentApi.readContext();
+   if(requestController.signal.aborted)return;
    if(context)text=[text,context].filter(Boolean).join('\n\n');
   }
   if(!text&&!regenerate)return;
@@ -161,7 +175,7 @@ async function send(){
    if(assistant&&typeof assistant.instructions==='string')preferences.assistantInstructions=assistant.instructions.slice(0,2000);
   }catch{}
   const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\/+$/,'');
-  const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences}),signal:activeChatRequest.signal});
+  const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences}),signal:requestController.signal});
   if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'The AI request could not be completed.');}
   if(!response.body)throw new Error('This browser cannot display a streamed AI response.');
   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
@@ -174,13 +188,14 @@ async function send(){
    if(typeof event.delta==='string'){streamedReply+=event.delta;if(loadingBubble){loadingBubble.textContent=streamedReply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
   };
   while(true){
-   const {value,done}=await reader.read();if(done)break;
+   const {value,done}=await reader.read();if(requestController.signal.aborted)return;if(done)break;
    buffer+=decoder.decode(value,{stream:true});
    const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';
    for(const eventText of events)applyStreamEvent(eventText);
   }
   buffer+=decoder.decode();
   if(buffer.trim())applyStreamEvent(buffer);
+  if(requestController.signal.aborted)return;
   if(!streamedReply.trim())throw new Error('The AI provider returned an empty response.');
   if(editTarget&&editTarget.isConnected){
    let next=editTarget.nextElementSibling;
@@ -194,6 +209,7 @@ async function send(){
   regenerateTargetRow=null;
   if(loadingBubble)renderAssistantContent(loadingBubble,streamedReply);
  }catch(error){
+  if(requestController.signal.aborted&&requestController.signal.reason==='chat-switch')return;
   if(editTarget&&editTarget.isConnected){input.value=submittedText;input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';updateSendButtonState();}
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
@@ -202,7 +218,9 @@ async function send(){
    toast(error.message||'Could not read the selected files');
   }
  }finally{
-  sendingMessage=false;activeChatRequest=null;regenerateTargetRow=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
+  if(activeChatRequest===requestController){
+   sendingMessage=false;activeChatRequest=null;regenerateTargetRow=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
+  }
  }
 }
 function getMessagePlainText(bubble){
@@ -390,7 +408,7 @@ $('#contextMenu').querySelectorAll('[data-action]').forEach(b=>b.addEventListene
 const oldSend=send;
 send=function(){const isRegeneration=regeneratePending;const value=input.value.trim();if(!value&&!isRegeneration)return;if(!isRegeneration&&(!activeConversation||!activeHistoryButton()))addHistory(value.length>thirty?value.slice(0,30)+'…':value);oldSend()};
 const thirty=30;
-newChat=function(){activeConversation=null;editingMessageRow=null;regeneratePending=false;regenerateTargetRow=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
+newChat=function(){cancelActiveChatRequest('chat-switch');activeConversation=null;editingMessageRow=null;regeneratePending=false;regenerateTargetRow=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
 
 /* Rebind controls after wrapping the preview handlers above. */
 $('#sendBtn').removeEventListener('click', oldSend);
