@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, assessRecoveryRestoreProtection, assessRecoveryMonitorStatus, getRecoveryStorageHealth, repairRecoveryStorage, decideRecoverySnapshotSchedule, assessRecoverySnapshotQuality, recommendRecoverySnapshot } from './storage-recovery.mjs';
+import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, assessRecoveryRestoreProtection, assessRecoveryMonitorStatus, getRecoveryStorageHealth, repairRecoveryStorage, decideRecoverySnapshotSchedule, assessRecoverySnapshotQuality, recommendRecoverySnapshot, buildRecoverySnapshotTimeline } from './storage-recovery.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
@@ -533,6 +533,14 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
         return {...metadata,backup,quality,integrityVerified:true};
       }));
       return recommendRecoverySnapshot(candidates.filter(Boolean),currentBackup);
+    },
+    async getRecoverySnapshotTimeline() {
+      const metadata = await listRecoverySnapshots();
+      const verified = await Promise.all(metadata.map(async item => {
+        const backup = await readRecoverySnapshotById(item.id);
+        return backup ? {...item,backup,integrityVerified:true} : null;
+      }));
+      return buildRecoverySnapshotTimeline(verified.filter(Boolean));
     },
     async assessRecoverySnapshotQuality(snapshotId) {
       const snapshots = await listRecoverySnapshots();
