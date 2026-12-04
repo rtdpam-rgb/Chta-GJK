@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.11.0
+## Current build: v3.12.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -16,6 +16,7 @@ The repository currently includes:
 - Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
 - Organize conversations into local folders, filter the history by folder, move chats between folders, and keep chats when a folder is deleted.
 - Bulk-manage selected conversations: archive, pin, unpin, move to a folder, or delete; select all visible chats and review the selection count.
+- Organize chat history into Today, Yesterday, Previous 7 days and month/year groups; browse archived chats in a dedicated collapsible section and restore them with one tap.
 - Multi-word local conversation search across titles, tags and message text, with ranked results, snippets and matching-message counts.
 - Refined dark/light visual themes, accessible focus states, improved message readability and mobile composer spacing.
 - Added a clear animated assistant typing state, accessible generation status, and composer feedback while an AI response is being prepared.
@@ -46,6 +47,13 @@ Requirements: Node.js 20 or newer.
 5. Run the automated checks with `npm test` (45 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.12.0 — organized history and archive management
+
+- Grouped conversation history by local date: Today, Yesterday, Previous 7 days and month/year.
+- Added a collapsible Archived section with per-chat Restore actions and archive counts.
+- Made the sidebar search filter history results as the query changes, including archived conversations.
+- Exposed listArchived() and restoreChat() in the local history API.
 
 ## Version 3.11.0 — bulk chat management
 
