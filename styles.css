@@ -146,3 +146,10 @@ body.light .workspace-form{background:#f7f7fc}
 body.light .workspace-form input,body.light .workspace-form textarea{background:#fff;color:#20263b}
 body.light .workspace-item{background:#fff}
 @media(max-width:760px){.workspace-heading{gap:6px}.workspace-count{font-size:9px}.workspace-item{gap:7px;padding:9px}.workspace-item-actions{flex-direction:column;align-items:stretch}.workspace-list{max-height:30vh}}
+
+/* v2.5 local text attachment chips */
+#attachmentTray{display:flex;flex-wrap:wrap;gap:6px;padding:7px 0 2px}
+.file-context-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#8872ff12;color:var(--text);font-size:10px}
+.file-context-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-context-chip button{border:0;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer}
+.file-context-note{flex-basis:100%;color:var(--muted);font-size:9px}
