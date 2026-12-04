@@ -163,3 +163,6 @@ body.light .workspace-item{background:#fff}
 .workspace-form select:focus{border-color:var(--accent)}
 body.light .workspace-form select{background:#fff;color:#20263b}
 @media(max-width:480px){.library-filters{grid-template-columns:1fr}}
+
+/* Chat folders */
+.folder-head{margin-top:20px}.folder-list{max-height:180px;overflow:auto}.folder-item{border:0;background:transparent;color:#8993b0;text-align:left;padding:8px 11px;border-radius:8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.folder-item:hover,.folder-item.selected{background:#ffffff0a;color:#e9ebfa}
