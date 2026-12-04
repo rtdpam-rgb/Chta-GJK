@@ -121,7 +121,7 @@
       const badge = index === recommendedIndex ? ' ★ RECOMMENDED' : '';
       const change = timelineById.get(snapshot.id)?.changes;
       const delta = change
-        ? ' · Δ chats +' + change.addedChats + '/-' + change.removedChats + ', messages ' + (change.messageDelta >= 0 ? '+' : '') + change.messageDelta
+        ? ' · Δ chats +' + change.addedChats + '/-' + change.removedChats + ', messages ' + (change.messageDelta >= 0 ? '+' : '') + change.messageDelta + ', folders Δ ' + (change.folderDelta >= 0 ? '+' : '') + change.folderDelta
         : ' · baseline';
       return (index + 1) + '. ' + new Date(snapshot.createdAt).toLocaleString() + ' — ' + snapshot.chatCount + ' chat(s) — ' + rating + delta + badge;
     });

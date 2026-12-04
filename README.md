@@ -4,9 +4,10 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.15.0
+## Current build: v3.34.0
 
 The repository currently includes:
+- Verified recovery snapshot timeline with per-snapshot chat, message and folder change summaries; restore remains manual and protected by a preview.
 - ChatGPT-inspired responsive chat layout with a refined navigation rail, polished welcome screen, suggestion cards, and focused composer.
 - Persistent collapsible sidebar with Ctrl/Cmd + B shortcut and keyboard-visible focus states.
 - Dark/light theme and keyboard shortcuts.
