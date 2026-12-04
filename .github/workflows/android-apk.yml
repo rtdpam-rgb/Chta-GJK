@@ -35,7 +35,7 @@ jobs:
           mkdir -p android/app/src/main/res/mipmap-xxxhdpi
           cp index.html styles.css app.js android/app/src/main/assets/www/
           cp -R assets/. android/app/src/main/assets/www/assets/
-          cp assets/chtagjk-logo.webp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.jpg
+          cp assets/chtagjk-logo.webp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
