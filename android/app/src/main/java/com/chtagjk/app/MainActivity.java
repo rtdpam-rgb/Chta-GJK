@@ -2,24 +2,32 @@ package com.chtagjk.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.view.KeyEvent;
 
 public class MainActivity extends Activity {
+    private static final int FILE_CHOOSER_REQUEST = 42;
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
-    private static final int FILE_CHOOSER_REQUEST = 42;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Window window = getWindow();
+        window.setStatusBarColor(Color.rgb(9, 10, 16));
+        window.setNavigationBarColor(Color.rgb(9, 10, 16));
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+
         webView = new WebView(this);
+        webView.setBackgroundColor(Color.rgb(9, 10, 16));
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -28,6 +36,8 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
 
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
@@ -40,7 +50,7 @@ public class MainActivity extends Activity {
                 try {
                     startActivityForResult(intent, FILE_CHOOSER_REQUEST);
                     return true;
-                } catch (Exception e) {
+                } catch (Exception error) {
                     fileCallback = null;
                     return false;
                 }
@@ -58,8 +68,8 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER_REQUEST && fileCallback != null) {
-            Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
-            fileCallback.onReceiveValue(results);
+            Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            fileCallback.onReceiveValue(result);
             fileCallback = null;
         }
     }
@@ -67,12 +77,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
+        if (webView != null) webView.saveState(outState);
     }
 
     @Override
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (fileCallback != null) fileCallback.onReceiveValue(null);
+        if (webView != null) {
+            webView.stopLoading();
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
     }
 }
