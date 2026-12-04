@@ -13,6 +13,7 @@ const REQUIRED_FILES = [
   'enhancements.js',
   'shortcuts.js',
   'persistence.js',
+  'profile-utils.mjs',
   'backup.js',
   'attachments.js',
   'attachment-utils.mjs',
