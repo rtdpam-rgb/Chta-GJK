@@ -1,3 +1,4 @@
+import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
@@ -58,7 +59,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const makeId = () => 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const readMessages = () => [...messages.querySelectorAll('.message')].filter(row => row.dataset.contextExclude !== 'true').map(row => ({
     role: row.classList.contains('user') ? 'user' : 'assistant',
-    text: row.querySelector('.bubble')?.textContent || ''
+    text: row.querySelector('.bubble')?.textContent || '',
+    reaction: normalizeReaction(row.dataset.reaction)
   })).filter(m => m.text.trim()).slice(-150);
 
   let chats = [];
@@ -192,7 +194,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     if (!chat || !chat.messages.length) welcome?.classList.remove('hidden');
     else {
       welcome?.classList.add('hidden');
-      chat.messages.forEach(m => window.addMessage?.(m.text, m.role));
+      chat.messages.forEach(m => window.addMessage?.(m.text, m.role, m.reaction));
     }
     restoring = false;
     activeId = chat?.id || null;

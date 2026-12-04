@@ -19,3 +19,11 @@ test('unsupported reaction values do not change the current reaction', () => {
   assert.equal(toggleReaction('👍', '🔥'), '👍');
   assert.equal(toggleReaction('', '🔥'), '');
 });
+
+import { normalizeReaction } from '../reaction-utils.mjs';
+
+test('normalizing persisted reactions accepts supported emoji only', () => {
+  assert.equal(normalizeReaction('❤️'), '❤️');
+  assert.equal(normalizeReaction('🔥'), '');
+  assert.equal(normalizeReaction(undefined), '');
+});

@@ -27,7 +27,10 @@ if (messages) {
     row.querySelector('.message-actions')?.after(result);
   };
 
-  const observeRows = () => messages.querySelectorAll('.message').forEach(addReactButton);
+  const observeRows = () => messages.querySelectorAll('.message').forEach(row => {
+    addReactButton(row);
+    if (row.dataset.reaction && !row.querySelector('.message-reaction-result')) renderReaction(row);
+  });
   observeRows();
   new MutationObserver(observeRows).observe(messages, { childList: true, subtree: true });
 
