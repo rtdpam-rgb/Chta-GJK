@@ -216,7 +216,12 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
 
   renderLists();
   renderChat(current());
-  input.addEventListener('input', () => { if (!restoring) updateCurrent(); });
+  input.addEventListener('input', () => {
+    const chat = current();
+    if (!chat || restoring) return;
+    chat.draft = input.value.slice(0,20000);
+    persist();
+  });
   const observer = new MutationObserver(() => { if (!restoring && !creatingNew) updateCurrent(); });
   observer.observe(messages, {childList:true,subtree:true,characterData:true});
 
