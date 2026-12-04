@@ -5,7 +5,7 @@ const makeBackup=(ids,messages=1)=>({format:'chta-gjk-local-backup',chats:ids.ma
 const item=(id,createdAt,backup)=>({id,createdAt,backup,integrityVerified:true});
 test('timeline compares each verified snapshot with the previous older point',()=>{
  const timeline=buildRecoverySnapshotTimeline([
-  item('new',300,makeBackup(['a','c'],3)),
+  item('new',300,makeBackup(['a','c'],4)),
   item('old',100,makeBackup(['a','b'],2)),
   item('middle',200,makeBackup(['a','b','c'],2)),
   {...item('unverified',400,makeBackup(['z'])),integrityVerified:false}
