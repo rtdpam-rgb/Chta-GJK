@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -148,4 +148,20 @@ test('folder picker filters names case-insensitively and handles invalid input',
   assert.deepEqual(filterChatFolders(folders, 'work').map(folder => folder.id), ['1', '3']);
   assert.deepEqual(filterChatFolders(folders, '   ').map(folder => folder.id), ['1', '2', '3']);
   assert.deepEqual(filterChatFolders(null, 'work'), []);
+});
+
+
+test('exports only selected conversations with detached message data and a versioned format', () => {
+  const chats = [
+    { id: 'a', title: 'Alpha', messages: [{ role: 'user', text: 'Hello' }], folderId: 'work' },
+    { id: 'b', title: 'Beta', messages: [{ role: 'assistant', text: 'World' }] }
+  ];
+  const bundle = createChatExportBundle(chats, ['b', 'missing', 'a']);
+  assert.equal(bundle.format, 'chta-gjk-chat-export');
+  assert.equal(bundle.version, 1);
+  assert.deepEqual(bundle.conversations.map(chat => chat.id), ['a', 'b']);
+  bundle.conversations[0].messages[0].text = 'Changed';
+  assert.equal(chats[0].messages[0].text, 'Hello');
+  assert.equal(createChatExportBundle(chats, []), null);
+  assert.equal(createChatExportBundle(null, ['a']), null);
 });
