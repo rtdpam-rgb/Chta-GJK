@@ -19,7 +19,7 @@ test('starting a new chat aborts the active request and clears pending actions',
 });
 
 test('switching conversations aborts the previous response stream', () => {
-  assert.match(app, /chta:before-chat-switch',[\s\S]{0,100}activeChatRequest\?\.abort\(\)/);
+  assert.match(app, /window\.addEventListener\('chta:before-chat-switch',\(\)=>cancelActiveChatRequest\('chat-switch'\)\)/);
 });
 
 test('regeneration clears stale edit state before sending', () => {
