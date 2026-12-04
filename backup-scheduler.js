@@ -1,4 +1,4 @@
-import { normalizeBackupSchedule, getNextBackupReminderAt, shouldShowBackupReminder } from './backup-schedule-utils.mjs';
+import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderAt, shouldShowBackupReminder } from './backup-schedule-utils.mjs';
 
 /* Chta GJK v3.26 — local backup reminders.
  * Best-effort browser reminders: Chta GJK must remain open.
@@ -68,10 +68,7 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, shouldShowBackupRemin
   }
 
   function deliverReminder() {
-    const dueAt = settings.frequency === 'daily'
-      ? getNextBackupReminderAt({...settings, time: settings.time}, new Date(Date.now() - 24 * 60 * 60 * 1000)).getTime()
-      : null;
-    settings.lastReminderAt = dueAt && dueAt <= Date.now() ? dueAt : Date.now();
+    settings.lastReminderAt = getDueBackupReminderAt(settings, new Date()).getTime();
     persist();
     const message = 'It is time to create your encrypted Chta GJK backup.';
     if ('Notification' in window && Notification.permission === 'granted') {
