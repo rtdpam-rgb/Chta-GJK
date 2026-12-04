@@ -157,3 +157,9 @@ body.light .workspace-item{background:#fff}
 /* v2.5.1 drag-and-drop feedback */
 .composer.is-file-drop-target{border-color:var(--accent);background:linear-gradient(145deg,#8872ff24,#35d8e812);box-shadow:0 0 0 4px #8872ff22,0 10px 45px #02040b70}
 .composer.is-file-drop-target:after{content:'Drop supported text files to attach';position:absolute;inset:5px;border:1px dashed #a99aff;border-radius:13px;display:grid;place-items:center;background:#10162beF;color:#c9c0ff;font-size:12px;font-weight:700;pointer-events:none;z-index:2}
+
+.library-filters{grid-template-columns:minmax(0,1fr) minmax(130px,.65fr)}
+.workspace-form select{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;outline:none}
+.workspace-form select:focus{border-color:var(--accent)}
+body.light .workspace-form select{background:#fff;color:#20263b}
+@media(max-width:480px){.library-filters{grid-template-columns:1fr}}
