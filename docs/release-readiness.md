@@ -9,7 +9,7 @@
 - [ ] Confirm copyright holder
 
 ## Android build and signing
-- [x] Capacitor Android build workflow exists for a debug APK.
+- [x] Capacitor Android build workflow exists for a debug APK.\n- [x] CI stamps generated Android Gradle metadata with versionName 3.16.0 and versionCode 31600.\n- [x] Automated tests cover the Android version-stamping helper.
 - [x] CI workflow installs and launches the debug APK in an Android emulator.
 - [ ] Confirm final Android versionName and incrementing versionCode.
 - [ ] Generate and securely back up the release keystore.
@@ -19,7 +19,7 @@
 - [ ] Test install, upgrade, app icon, splash screen, back navigation, keyboard, status bar, network failures, and offline behavior on physical devices.
 
 ## Store and legal readiness
-- [ ] Publish a privacy policy that matches the real server and AI-provider data flow.
+- [ ] Review and complete `docs/privacy-policy-draft.md`, then publish a policy that matches the deployed server and AI-provider data flow.
 - [ ] Confirm whether terms of service are required and publish them if applicable.
 - [ ] Complete Google Play Data safety and content-rating declarations.
 - [ ] Capture phone screenshots and create the feature graphic.
