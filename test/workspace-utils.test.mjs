@@ -227,3 +227,15 @@ test('bounds total imported message text while prioritizing the newest valid mes
   assert.equal(sanitizeImportedMessages(input, 0).messages.length, 0);
   assert.deepEqual(sanitizeImportedMessages(null), { messages: [], consumedChars: 0 });
 });
+
+test('sets or clears tags only on selected chats with a 24 character limit', () => {
+  const chats = [{ id: 'a', tag: 'old' }, { id: 'b', tag: 'keep' }];
+  assert.equal(setChatTag(chats, ['a'], '  Project Alpha  '), 1);
+  assert.equal(chats[0].tag, 'Project Alpha');
+  assert.equal(chats[1].tag, 'keep');
+  assert.equal(setChatTag(chats, ['a'], 'x'.repeat(30)), 1);
+  assert.equal(chats[0].tag.length, 24);
+  assert.equal(setChatTag(chats, ['a'], '   '), 1);
+  assert.equal(chats[0].tag, '');
+  assert.equal(setChatTag(null, ['a'], 'tag'), 0);
+});
