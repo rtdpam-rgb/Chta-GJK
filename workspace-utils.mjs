@@ -218,6 +218,8 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
     .slice(0, 100);
   const folderIds = new Set(validExistingFolders.map(folder => folder.id));
   const folderNames = new Set(validExistingFolders.map(folder => folder.name.trim().toLocaleLowerCase()).filter(Boolean));
+  const restorableFolderIds = new Set(folderIds);
+  const seenImportedFolderIds = new Set();
   let remainingFolderSlots = Math.max(0, 100 - validExistingFolders.length);
   let newFolders = 0;
   let duplicateFolders = 0;
@@ -230,8 +232,16 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
       invalidFolders++;
       return;
     }
-    if (folderIds.has(folder.id) || folderNames.has(folder.name.toLocaleLowerCase())) {
+    if (seenImportedFolderIds.has(folder.id)) {
       duplicateFolders++;
+      return;
+    }
+    seenImportedFolderIds.add(folder.id);
+    const existingById = validExistingFolders.find(item => item.id === folder.id);
+    const existingByName = existingById || validExistingFolders.find(item => item.name.trim().toLocaleLowerCase() === folder.name.toLocaleLowerCase());
+    if (existingByName) {
+      duplicateFolders++;
+      restorableFolderIds.add(folder.id);
       return;
     }
     if (!remainingFolderSlots) {
@@ -240,13 +250,21 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
     }
     folderIds.add(folder.id);
     folderNames.add(folder.name.toLocaleLowerCase());
+    restorableFolderIds.add(folder.id);
     remainingFolderSlots--;
     newFolders++;
   });
   folderLimitSkipped += Math.max(0, incomingFolders.length - 100);
+  let chatsWithUnrestoredFolder = 0;
+  for (const raw of (isFullBackup ? payload.chats : payload.conversations).slice(0, 500)) {
+    const normalized = normalizeImportedChat(raw);
+    if (!normalized || !normalized.folderId) continue;
+    if (known.has(normalized.id) && Array.isArray(existingChats) && existingChats.some(chat => chat?.id === normalized.id)) continue;
+    if (!restorableFolderIds.has(normalized.folderId)) chatsWithUnrestoredFolder++;
+  }
   return {
     importableChats, duplicateChats, invalidChats, newFolders,
-    duplicateFolders, invalidFolders, folderLimitSkipped,
+    duplicateFolders, invalidFolders, folderLimitSkipped, chatsWithUnrestoredFolder,
     limited: (isFullBackup ? payload.chats : payload.conversations).length > 500
   };
 }
