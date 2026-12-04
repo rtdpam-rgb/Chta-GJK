@@ -398,7 +398,7 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolde
     },
     exportData() {
       updateCurrent();
-      return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};
+      return {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
     },
     search(query) {
       return searchChats(chats, query);
@@ -483,6 +483,23 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolde
         throw new Error('This file is not a valid Chta GJK backup.');
       }
       const known = new Set(chats.map(chat => chat.id));
+      const folderMap = new Map();
+      let importedFolders = 0;
+      if (Array.isArray(payload.folders)) {
+        payload.folders.slice(0,100).forEach(raw => {
+          if (!raw || typeof raw.id !== 'string' || typeof raw.name !== 'string') return;
+          const cleanName = raw.name.trim().slice(0,40);
+          if (!cleanName) return;
+          let folder = folders.find(item => item.id === raw.id);
+          if (!folder) folder = folders.find(item => item.name.toLowerCase() === cleanName.toLowerCase());
+          if (!folder && folders.length < 100) {
+            folder = {id:makeId(),name:cleanName,created:Number.isFinite(raw.created)?raw.created:Date.now()};
+            folders.push(folder);
+            importedFolders++;
+          }
+          if (folder) folderMap.set(raw.id, folder.id);
+        });
+      }
       let added = 0;
       payload.chats.slice(0,500).forEach(raw => {
         if (!raw || typeof raw.id !== 'string' || known.has(raw.id) || !Array.isArray(raw.messages)) return;
@@ -495,7 +512,7 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolde
           archived:raw.archived === true,
           tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
           projectId:typeof raw.projectId === 'string' ? raw.projectId.slice(0,100) : '',
-          folderId:typeof raw.folderId === 'string' && folders.some(folder=>folder.id===raw.folderId) ? raw.folderId : '',
+          folderId:typeof raw.folderId === 'string' ? (folderMap.get(raw.folderId) || (folders.some(folder=>folder.id===raw.folderId)?raw.folderId:'')) : '',
           updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
         });
         known.add(raw.id);
