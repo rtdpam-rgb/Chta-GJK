@@ -87,8 +87,8 @@ async function send(){
    const context=await attachmentApi.readContext();
    if(context)text=[text,context].filter(Boolean).join('\n\n');
   }
-  if(!text)return;
-  welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();
+  if(!text&&!regenerate)return;
+  if(!regenerate){welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();}
   const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
 
   loadingRow=addMessage('','assistant');
