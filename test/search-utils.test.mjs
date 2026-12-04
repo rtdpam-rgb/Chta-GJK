@@ -79,3 +79,19 @@ test('search keeps Hindi text searchable after Unicode normalization', () => {
   assert.equal(results.length, 1);
   assert.equal(results[0].id, 'hindi');
 });
+
+test('search snippets point to the match after punctuation and repeated whitespace', () => {
+  const text = 'word,   '.repeat(40) + 'TARGET ' + 'tail '.repeat(30);
+  const results = searchChats([
+    { id:'long', title:'Long message', messages:[{role:'assistant',text}], updated:30 }
+  ], 'target');
+  assert.equal(results.length, 1);
+  assert.match(results[0].snippet, /TARGET/i);
+});
+
+test('search safely handles malformed chat collections and missing message arrays', () => {
+  assert.deepEqual(searchChats(null, 'needle'), []);
+  const results = searchChats([{id:'empty',title:'',messages:null}], 'new');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].title, 'New chat');
+});
