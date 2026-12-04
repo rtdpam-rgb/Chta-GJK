@@ -1,3 +1,4 @@
+import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
 (() => {
   'use strict';
   const PROJECTS_KEY = 'chta-gjk-projects-v1';
@@ -54,18 +55,21 @@
   function renderLibrary() {
     const items = read(LIBRARY_KEY);
     const editing = items.find(item => item.id === editingLibraryId);
+    const categories = [...new Set(['General', 'Work', 'Study', 'Ideas', 'Reference', ...items.map(item => item.category || 'General')])].sort((a, b) => a.localeCompare(b));
+    const categoryOptions = selected => categories.map(category => `<option value="${esc(category)}" ${category === (selected || 'General') ? 'selected' : ''}>${esc(category)}</option>`).join('');
     panel().innerHTML = `
       <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><span class="workspace-count">${items.length} saved</span></div>
-      <div class="workspace-form"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label></div>
+      <div class="workspace-form library-filters"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label><label>Filter by category<select id="libraryCategoryFilter"><option value="">All categories</option>${categoryOptions('')}</select></label></div>
       <form id="librarySaveForm" class="workspace-form">
         <label>Title<input name="title" maxlength="80" placeholder="Give this note a title" required></label>
+        <label>Category<select name="category">${categoryOptions('General')}</select></label>
         <label>Note or reference<textarea name="body" maxlength="6000" rows="4" placeholder="Paste useful text, links, prompts or research notes..." required></textarea></label>
         <button class="workspace-primary" type="submit">＋ Save to Library</button>
       </form>
-      ${editing ? `<form id="libraryEditForm" class="workspace-form" data-library-edit-id="${esc(editing.id)}"><label>Edit title<input name="title" maxlength="80" value="${esc(editing.title)}" required></label><label>Edit note or reference<textarea name="body" maxlength="6000" rows="5" required>${esc(editing.body)}</textarea></label><div class="workspace-item-actions"><button class="workspace-primary" type="submit">Save changes</button><button type="button" data-library-action="cancel-edit">Cancel</button></div></form>` : ''}
+      ${editing ? `<form id="libraryEditForm" class="workspace-form" data-library-edit-id="${esc(editing.id)}"><label>Edit title<input name="title" maxlength="80" value="${esc(editing.title)}" required></label><label>Category<select name="category">${categoryOptions(editing.category || 'General')}</select></label><label>Edit note or reference<textarea name="body" maxlength="6000" rows="5" required>${esc(editing.body)}</textarea></label><div class="workspace-item-actions"><button class="workspace-primary" type="submit">Save changes</button><button type="button" data-library-action="cancel-edit">Cancel</button></div></form>` : ''}
       <div class="workspace-list" id="libraryList">${items.length ? items.slice().reverse().map(item => `
         <article class="workspace-item library-item" data-library-id="${esc(item.id)}">
-          <div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
+          <div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.category || 'General')} · Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
           <div class="workspace-item-actions"><button type="button" data-library-action="edit">Edit</button><button type="button" data-library-action="copy">Copy</button><button type="button" class="workspace-danger" data-library-action="delete" aria-label="Delete ${esc(item.title)}">×</button></div>
         </article>`).join('') : '<div class="workspace-empty"><b>Your Library is ready.</b>Save a useful answer, prompt, link or research note here.</div>'}</div>
       <p class="workspace-footnote">Library notes are stored locally in this browser. Uploaded-file storage and cross-device sync are future steps.</p>`;
@@ -110,32 +114,35 @@
     if (event.target.id === 'libraryEditForm') {
       event.preventDefault();
       const id = event.target.dataset.libraryEditId, data = new FormData(event.target);
-      const title = String(data.get('title') || '').trim(), body = String(data.get('body') || '').trim();
+      const title = String(data.get('title') || '').trim(), body = String(data.get('body') || '').trim(), category = String(data.get('category') || 'General').trim();
       if (!title || !body) return;
       const items = read(LIBRARY_KEY);
-      const updated = updateLibraryItem(items, id, { title, body });
+      const updated = updateLibraryItem(items, id, { title, body, category });
       if (updated && write(LIBRARY_KEY, items)) { editingLibraryId = ''; renderLibrary(); notify('Library note updated.'); }
     }
     if (event.target.id === 'librarySaveForm') {
       event.preventDefault();
       const data = new FormData(event.target);
-      const title = String(data.get('title') || '').trim(), body = String(data.get('body') || '').trim();
+      const title = String(data.get('title') || '').trim(), body = String(data.get('body') || '').trim(), category = String(data.get('category') || 'General').trim() || 'General';
       if (!title || !body) return;
       const items = read(LIBRARY_KEY);
-      items.push({ id: globalThis.crypto?.randomUUID?.() || 'note-' + Date.now(), title, body, createdAt: new Date().toISOString() });
+      items.push({ id: globalThis.crypto?.randomUUID?.() || 'note-' + Date.now(), title, body, category, createdAt: new Date().toISOString() });
       if (write(LIBRARY_KEY, items)) { renderLibrary(); notify('Saved to your Library.'); }
     }
   });
 
+  function applyLibraryFilters() {
+    const query = panel().querySelector('#librarySearchInput')?.value || '';
+    const category = panel().querySelector('#libraryCategoryFilter')?.value || '';
+    const visibleIds = new Set(filterLibraryItems(read(LIBRARY_KEY), query, category).map(item => item.id));
+    panel().querySelectorAll('.library-item').forEach(card => { card.hidden = !visibleIds.has(card.dataset.libraryId); });
+  }
+
   document.addEventListener('input', event => {
-    if (event.target.id !== 'librarySearchInput') return;
-    const query = event.target.value.trim().toLowerCase();
-    const items = read(LIBRARY_KEY);
-    panel().querySelectorAll('.library-item').forEach(card => {
-      const item = items.find(entry => entry.id === card.dataset.libraryId);
-      const haystack = item ? (item.title + ' ' + item.body).toLowerCase() : '';
-      card.hidden = Boolean(query) && !haystack.includes(query);
-    });
+    if (event.target.id === 'librarySearchInput') applyLibraryFilters();
+  });
+  document.addEventListener('change', event => {
+    if (event.target.id === 'libraryCategoryFilter') applyLibraryFilters();
   });
 
   document.addEventListener('click', async event => {
