@@ -3,10 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REQUIRED_FILES = [
+export const REQUIRED_FILES = [
   'index.html',
   'styles.css',
   'app.js',
+  'chat-actions-utils.mjs',
   'enhancements.js',
   'shortcuts.js',
   'persistence.js',
