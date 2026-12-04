@@ -169,6 +169,42 @@ messages.addEventListener('click',async event=>{
   catch{toast('Could not save: browser storage is full');}
   return;
  }
+ if(action==='bookmark'&&row.classList.contains('assistant')){
+  const body=bubble?.textContent?.trim().slice(0,6000)||'';
+  if(!body){toast('There is no response to bookmark');return;}
+  const key='chta-gjk-library-v1';let items=[];
+  try{const stored=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(stored))items=stored;}catch{}
+  const index=items.findIndex(item=>item&&item.category==='Bookmarks'&&item.body===body);
+  if(index>=0){items.splice(index,1);button.classList.remove('active');button.textContent='☆ Bookmark';button.setAttribute('aria-pressed','false');toast('Bookmark removed');}
+  else{items.push({id:globalThis.crypto?.randomUUID?.()||'bookmark-'+Date.now(),title:'Bookmarked response',body,category:'Bookmarks',createdAt:new Date().toISOString()});button.classList.add('active');button.textContent='★ Bookmarked';button.setAttribute('aria-pressed','true');toast('Response bookmarked');}
+  try{localStorage.setItem(key,JSON.stringify(items));}catch{toast('Could not update bookmarks: browser storage is full');}
+  return;
+ }
+ if((action==='helpful'||action==='not-helpful')&&row.classList.contains('assistant')){
+  const choice=action==='helpful'?'helpful':'not-helpful';
+  const previous=row.dataset.feedback||'';
+  row.dataset.feedback=previous===choice?'':choice;
+  row.querySelectorAll('[data-message-action="helpful"],[data-message-action="not-helpful"]').forEach(control=>{
+   const active=control.dataset.messageAction===row.dataset.feedback;
+   control.classList.toggle('active',active);control.setAttribute('aria-pressed',String(active));
+  });
+  toast(row.dataset.feedback==='helpful'?'Thanks for your feedback':row.dataset.feedback==='not-helpful'?'Feedback noted':'Feedback cleared');
+  return;
+ }
+ if(action==='share'&&row.classList.contains('assistant')){
+  const shareText=bubble?.textContent||'';
+  try{
+   if(navigator.share)await navigator.share({title:'Chta GJK response',text:shareText});
+   else{await navigator.clipboard.writeText(shareText);toast('Response copied to share');}
+  }catch(error){if(error.name!=='AbortError')toast('Could not share this response');}
+  return;
+ }
+ if(action==='bulk-select'){
+  const selected=row.classList.toggle('message-selected');
+  button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));
+  button.textContent=selected?'Selected':'Select';
+  return;
+ }
  if(action==='delete'){
   window.ChtaGJKTrash?.save(row);
   row.remove();
