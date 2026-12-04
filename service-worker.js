@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chta-gjk-shell-v3.6.0';
+const CACHE_NAME = 'chta-gjk-shell-v3.13.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './attachment-utils.mjs',
   './document-utils.mjs',
   './account.js',
+  './settings-polish.js',
   './workspace.js',
   './assistants.js',
   './assistant-utils.mjs',

@@ -200,7 +200,9 @@ test('static server serves the offline service worker as JavaScript', async () =
     const response = await fetch(base + '/service-worker.js');
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /javascript/);
-    assert.match(await response.text(), /chta-gjk-shell-v3\.6\.0/);
+    const serviceWorker = await response.text();
+    assert.match(serviceWorker, /chta-gjk-shell-v3\.13\.0/);
+    assert.match(serviceWorker, /settings-polish\.js/);
   });
 });
 
@@ -327,4 +329,61 @@ test('chat endpoint forwards bounded custom assistant instructions to the system
  globalThis.fetch=async(url,options)=>{if(String(url).startsWith('https://provider.example/')){sent=JSON.parse(options.body);return new Response(JSON.stringify({choices:[{message:{content:'Ready.'}}]}),{status:200,headers:{'content-type':'application/json'}})}return oldFetch(url,options)};
  try{await withServer(async base=>{const r=await oldFetch(base+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Teach me'}],preferences:{assistantInstructions:'Use short examples.'}})});assert.equal(r.status,200);assert.match(sent.messages[0].content,/Use short examples/)});}
  finally{globalThis.fetch=oldFetch;if(key===undefined)delete process.env.AI_API_KEY;else process.env.AI_API_KEY=key;if(baseUrl===undefined)delete process.env.AI_BASE_URL;else process.env.AI_BASE_URL=baseUrl}
+});
+
+test('static server serves profile modules with cross-tab synchronization hooks', async () => {
+  await withServer(async base => {
+    const [settingsResponse, accountResponse] = await Promise.all([
+      fetch(base + '/settings-polish.js'),
+      fetch(base + '/account.js')
+    ]);
+    assert.equal(settingsResponse.status, 200);
+    assert.equal(accountResponse.status, 200);
+    assert.match(settingsResponse.headers.get('content-type'), /javascript/);
+    assert.match(accountResponse.headers.get('content-type'), /javascript/);
+    const [settingsScript, accountScript] = await Promise.all([
+      settingsResponse.text(),
+      accountResponse.text()
+    ]);
+    assert.match(settingsScript, /addEventListener\('storage'/);
+    assert.match(accountScript, /addEventListener\('storage'/);
+    assert.match(accountScript, /chta-profile-updated/);
+  });
+});
+
+test('Settings Center uses a compact touch-friendly mobile navigation layout', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/styles.css');
+    assert.equal(response.status, 200);
+    const stylesheet = await response.text();
+    assert.match(stylesheet, /@media\s*\(max-width:\s*600px\)/);
+    assert.match(stylesheet, /#settingsModal \.settings-nav\{[^}]*overflow-x:auto/s);
+    assert.match(stylesheet, /#settingsModal \.settings-layout\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
+  });
+});
+
+test('appearance preferences listen for cross-tab theme and accent changes', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/app.js');
+    assert.equal(response.status, 200);
+    const script = await response.text();
+    assert.match(script, /addEventListener\('storage'/);
+    assert.match(script, /event\.key === 'chta-gjk-theme-v1'/);
+    assert.match(script, /event\.key === 'chta-gjk-accent-v1'/);
+    assert.match(script, /applyTheme\(localStorage\.getItem\('chta-gjk-theme-v1'\)/);
+    assert.match(script, /applyAccent\(localStorage\.getItem\('chta-gjk-accent-v1'\)/);
+  });
+});
+
+
+test('local chat autosave status is announced accessibly', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/persistence.js');
+    assert.equal(response.status, 200);
+    const script = await response.text();
+    assert.match(script, /status\.setAttribute\('role', 'status'\)/);
+    assert.match(script, /status\.setAttribute\('aria-live', 'polite'\)/);
+    assert.match(script, /Saved just now/);
+    assert.match(script, /Browser storage full/);
+  });
 });

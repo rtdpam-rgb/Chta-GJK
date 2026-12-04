@@ -169,6 +169,42 @@ messages.addEventListener('click',async event=>{
   catch{toast('Could not save: browser storage is full');}
   return;
  }
+ if(action==='bookmark'&&row.classList.contains('assistant')){
+  const body=bubble?.textContent?.trim().slice(0,6000)||'';
+  if(!body){toast('There is no response to bookmark');return;}
+  const key='chta-gjk-library-v1';let items=[];
+  try{const stored=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(stored))items=stored;}catch{}
+  const index=items.findIndex(item=>item&&item.category==='Bookmarks'&&item.body===body);
+  if(index>=0){items.splice(index,1);button.classList.remove('active');button.textContent='☆ Bookmark';button.setAttribute('aria-pressed','false');toast('Bookmark removed');}
+  else{items.push({id:globalThis.crypto?.randomUUID?.()||'bookmark-'+Date.now(),title:'Bookmarked response',body,category:'Bookmarks',createdAt:new Date().toISOString()});button.classList.add('active');button.textContent='★ Bookmarked';button.setAttribute('aria-pressed','true');toast('Response bookmarked');}
+  try{localStorage.setItem(key,JSON.stringify(items));}catch{toast('Could not update bookmarks: browser storage is full');}
+  return;
+ }
+ if((action==='helpful'||action==='not-helpful')&&row.classList.contains('assistant')){
+  const choice=action==='helpful'?'helpful':'not-helpful';
+  const previous=row.dataset.feedback||'';
+  row.dataset.feedback=previous===choice?'':choice;
+  row.querySelectorAll('[data-message-action="helpful"],[data-message-action="not-helpful"]').forEach(control=>{
+   const active=control.dataset.messageAction===row.dataset.feedback;
+   control.classList.toggle('active',active);control.setAttribute('aria-pressed',String(active));
+  });
+  toast(row.dataset.feedback==='helpful'?'Thanks for your feedback':row.dataset.feedback==='not-helpful'?'Feedback noted':'Feedback cleared');
+  return;
+ }
+ if(action==='share'&&row.classList.contains('assistant')){
+  const shareText=bubble?.textContent||'';
+  try{
+   if(navigator.share)await navigator.share({title:'Chta GJK response',text:shareText});
+   else{await navigator.clipboard.writeText(shareText);toast('Response copied to share');}
+  }catch(error){if(error.name!=='AbortError')toast('Could not share this response');}
+  return;
+ }
+ if(action==='bulk-select'){
+  const selected=row.classList.toggle('message-selected');
+  button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));
+  button.textContent=selected?'Selected':'Select';
+  return;
+ }
  if(action==='delete'){
   window.ChtaGJKTrash?.save(row);
   row.remove();
@@ -201,10 +237,26 @@ document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',(
 document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();toast('Conversation preview selected')}));
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':'general')}));
 function applyTheme(theme){const light=theme==='Light'||(theme==='System'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);document.body.classList.toggle('light',light)}
+function applyAccent(accent){
+ const palettes={violet:['#8872ff','#35d8e8'],blue:['#438bff','#52c7f2'],emerald:['#19a77b','#69d7b0']};
+ const colors=palettes[accent]||palettes.violet;
+ document.documentElement.style.setProperty('--accent',colors[0]);
+ document.documentElement.style.setProperty('--cyan',colors[1]);
+}
+applyAccent(localStorage.getItem('chta-gjk-accent-v1')||'violet');
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.getItem('chta-gjk-theme-v1')||'System')==='System')applyTheme('System')});
 applyTheme(localStorage.getItem('chta-gjk-theme-v1')||'System');
+window.addEventListener('storage', event => {
+ if (event.key === 'chta-gjk-theme-v1' || event.key === null) {
+  applyTheme(localStorage.getItem('chta-gjk-theme-v1') || 'System');
+ }
+ if (event.key === 'chta-gjk-accent-v1' || event.key === null) {
+  applyAccent(localStorage.getItem('chta-gjk-accent-v1') || 'violet');
+ }
+});
+
 const tabContent={connection:['Connection','Connect this app to your separately hosted Chta GJK AI server.'],general:['General','Choose how Chta GJK feels when you use it.'],appearance:['Appearance','Choose your preferred theme and visual style.'],personalization:['Personalization','Set your preferred language and assistant style.'],data:['Data controls','Manage chat history and data preferences.'],apps:['Connected apps','Connect supported services when integrations are available.'],about:['About Chta GJK','A thoughtfully designed AI chat experience.']};
-function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.querySelectorAll('.settings-nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));const c=$('#settingsContent');c.innerHTML='<h3>'+d[0]+'</h3><p>'+d[1]+'</p>';if(tab==='appearance')c.innerHTML+='<label class="setting-row">Theme <select id="themeSelect"><option>Dark</option><option>Light</option><option>System</option></select></label><label class="setting-row">Accent colour <select><option>Violet / Cyan</option><option>Blue</option><option>Emerald</option></select></label>';else if(tab==='general'||tab==='personalization'){
+function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.querySelectorAll('.settings-nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));const c=$('#settingsContent');c.innerHTML='<h3>'+d[0]+'</h3><p>'+d[1]+'</p>';if(tab==='appearance')c.innerHTML+='<label class="setting-row">Theme <select id="themeSelect"><option>Dark</option><option>Light</option><option>System</option></select></label><label class="setting-row">Accent colour <select id="accentSelect"><option value="violet">Violet / Cyan</option><option value="blue">Blue</option><option value="emerald">Emerald</option></select></label><p class="data-description">Accent colours update buttons, highlights and focus indicators across the interface.</p>';else if(tab==='general'||tab==='personalization'){
  c.innerHTML+='<label class="setting-row">Language <select id="settingsLanguageSelect"><option value="Auto">Auto-detect</option><option value="English">English</option><option value="हिन्दी">हिन्दी</option></select></label><label class="setting-row">Response style <select id="settingsStyleSelect"><option value="Balanced">Balanced</option><option value="Concise">Concise</option><option value="Detailed">Detailed</option></select></label>';
  let profile={name:'Jay Shree Ram',language:'Auto',style:'Balanced'};
  try{profile={...profile,...JSON.parse(localStorage.getItem('chta-gjk-local-profile-v1')||'{}')}}catch{}
@@ -238,7 +290,7 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
   try{const response=await fetch(base+'/api/health');const result=await response.json().catch(()=>({}));if(!response.ok||result.ok!==true)throw new Error(result.error||'Server health check failed.');status.textContent=result.aiConfigured?'Server connected. AI provider is configured.':'Server connected, but AI_API_KEY is not configured on the server.'}
   catch(error){status.textContent='Could not reach the server. Check the URL, HTTPS and allowed app origins.'}
  });
- }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 3.15.0 · Responsive interface & persistent navigation';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
+ }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 3.15.0 · Responsive interface & persistent navigation';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}const accent=$('#accentSelect');if(accent){accent.value=localStorage.getItem('chta-gjk-accent-v1')||'violet';accent.addEventListener('change',()=>{localStorage.setItem('chta-gjk-accent-v1',accent.value);applyAccent(accent.value);toast('Accent colour updated')})}}
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
 
@@ -572,4 +624,22 @@ messages.addEventListener('click', event => {
  });
  const observer = new MutationObserver(update);
  observer.observe(messages, {childList:true,subtree:true});
+})();
+
+
+/* Quick-filter chat history without changing or deleting stored conversations. */
+(()=>{
+ const trigger=document.querySelector('#historyFilter');
+ const list=document.querySelector('#historyList');
+ if(!trigger||!list)return;
+ const wrap=document.createElement('div');wrap.className='history-filter-wrap';wrap.hidden=true;
+ const field=document.createElement('input');field.type='search';field.placeholder='Filter conversations…';field.setAttribute('aria-label','Filter chat history');field.autocomplete='off';
+ const count=document.createElement('small');count.className='history-filter-count';count.setAttribute('aria-live','polite');
+ wrap.append(field,count);list.before(wrap);
+ const apply=()=>{const query=field.value.trim().toLocaleLowerCase();let visible=0;list.querySelectorAll('.history-item').forEach(item=>{const match=!query||item.textContent.toLocaleLowerCase().includes(query);item.hidden=!match;if(match)visible++});count.textContent=query?visible+' found':'';};
+ trigger.setAttribute('aria-expanded','false');
+ trigger.addEventListener('click',()=>{const opening=wrap.hidden;wrap.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));if(opening){field.focus();apply()}else{field.value='';apply();trigger.focus()}});
+ field.addEventListener('input',apply);
+ field.addEventListener('keydown',event=>{if(event.key==='Escape'){field.value='';apply();wrap.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()}});
+ const observer=new MutationObserver(apply);observer.observe(list,{childList:true,subtree:true,characterData:true});
 })();

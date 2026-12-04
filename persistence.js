@@ -51,6 +51,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
 
   const status = document.createElement('span');
   status.className = 'autosave-status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.setAttribute('aria-atomic', 'true');
   status.textContent = '● Local history on';
   status.title = 'Chats are saved only in this browser.';
   document.querySelector('.composer-hint')?.prepend(status);
@@ -83,8 +86,10 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         localStorage.setItem(KEY, JSON.stringify(chats));
         localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
         if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
-        status.textContent = '● All chats saved locally';
-      } catch (_) { status.textContent = '! Browser storage full'; }
+        const savedAt = new Date();
+        status.textContent = '● Saved just now';
+        status.title = 'All chats saved locally at ' + savedAt.toLocaleTimeString();
+      } catch (_) { status.textContent = '! Browser storage full'; status.title = 'Free up browser storage or export a backup before continuing.'; }
     }, 180);
   }
   function updateCurrent() {
@@ -154,6 +159,14 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       const label = document.createElement('span');
       label.className = 'history-title';
       label.textContent = chat.title || 'New chat';
+      const meta = document.createElement('span');
+      meta.className = 'history-meta';
+      const messageCount = Array.isArray(chat.messages) ? chat.messages.length : 0;
+      const hasDraft = typeof chat.draft === 'string' && chat.draft.trim().length > 0;
+      meta.textContent = hasDraft ? (messageCount ? messageCount + ' · Draft' : 'Draft') : messageCount ? String(messageCount) + (messageCount === 1 ? ' message' : ' messages') : 'Empty';
+      meta.setAttribute('aria-label', hasDraft ? 'Unsent draft' : messageCount + ' saved messages');
+      label.append(meta);
+      button.setAttribute('aria-label', (chat.title || 'New chat') + ', ' + meta.textContent);
       if (chat.tag) {
         const tag = document.createElement('span');
         tag.className = 'history-tag';
@@ -206,6 +219,24 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     renderChat(chat);
     persist();
   }
+
+  // Keep the active conversation recoverable after an accidental tab close or reload.
+  function persistOnExit() {
+    const chat = current();
+    if (!chat || restoring) return;
+    chat.messages = readMessages();
+    chat.draft = input.value.slice(0,20000);
+    chat.updated = Date.now();
+    try {
+      localStorage.setItem(KEY, JSON.stringify(chats));
+      localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
+      localStorage.setItem(ACTIVE_KEY, activeId || '');
+    } catch (_) { /* The normal autosave status reports storage failures. */ }
+  }
+  window.addEventListener('pagehide', persistOnExit);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') persistOnExit();
+  });
 
   historySort?.addEventListener('change', () => {
     folderSortPreferences = updateFolderSortPreference(folderSortPreferences, selectedFolderId, historySort.value) || folderSortPreferences;
@@ -397,6 +428,20 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     } else if (action === 'exportTxt') {
       const content=window.ChtaGJKHistory.exportChatText(chat.id).replace(new Date(chat.updated||Date.now()).toISOString(),new Date(chat.updated||Date.now()).toLocaleString());
       const blob=new Blob([content],{type:'text/plain;charset=utf-8'}); const url=URL.createObjectURL(blob); const link=document.createElement('a'); link.href=url; link.download=(chat.title||'chta-gjk-chat').replace(/[^a-z0-9-_]+/gi,'-').slice(0,60)+'.txt'; document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); status.textContent='● Chat exported as TXT';
+    } else if (action === 'exportMarkdown') {
+      const heading = (chat.title || 'Untitled conversation').replace(/[\\r\\n]+/g, ' ').trim();
+      const lines = ['# ' + heading, '', '_Exported from Chta GJK · ' + new Date(chat.updated || Date.now()).toLocaleString() + '_', ''];
+      chat.messages.forEach(message => {
+        lines.push('## ' + (message.role === 'user' ? 'You' : 'Chta GJK'), '', String(message.text || '').replace(/\\r\\n?/g, '\\n'), '');
+      });
+      const blob = new Blob([lines.join('\\n')], {type:'text/markdown;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = (heading || 'chta-gjk-chat').replace(/[^a-z0-9-_]+/gi,'-').slice(0,60) + '.md';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = '● Chat exported as Markdown';
     } else if (action === 'printPdf') {
       const printWindow = window.open('', '_blank');
       if (!printWindow) { status.textContent='! Allow pop-ups to print this conversation'; return; }
