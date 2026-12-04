@@ -74,3 +74,12 @@ export function deleteChatFolder(folders, chats, id) {
   for (const chat of chats) if (chat && chat.folderId === id) chat.folderId = '';
   return true;
 }
+
+export function sortConversationChats(chats, mode = 'newest') {
+  if (!Array.isArray(chats)) return [];
+  const items = chats.filter(Boolean);
+  const time = chat => Number.isFinite(Number(chat.updated)) ? Number(chat.updated) : 0;
+  if (mode === 'oldest') return items.sort((a, b) => time(a) - time(b));
+  if (mode === 'title') return items.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { sensitivity: 'base', numeric: true }) || time(b) - time(a));
+  return items.sort((a, b) => time(b) - time(a));
+}
