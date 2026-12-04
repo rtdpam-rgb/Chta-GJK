@@ -14,6 +14,7 @@
 - [x] CI stamps generated Android Gradle metadata with versionName 3.16.0 and versionCode 31600.
 - [x] Automated tests cover the Android version-stamping helper.
 - [x] CI workflow installs and launches the debug APK in an Android emulator.
+- [x] Emulator smoke test checks the installed package ID's versionName (`3.16.0`) and versionCode (`31600`) after launch.
 - [x] Set Android versionName to 3.16.0 and initial CI versionCode to 31600; increment versionCode for every subsequent Play release.
 - [x] Add owner-only upload-key generation and GitHub Actions secret setup instructions in `docs/android-release-signing.md`.
 - [ ] Generate and securely back up the release keystore.
