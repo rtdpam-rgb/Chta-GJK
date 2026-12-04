@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, removeAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -492,20 +492,34 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
     listAutoBackups() {
       try {
         return JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]')
-          .filter(item => item && item.backup && inspectChatBackup(item.backup))
-          .map(item => ({id:item.id,createdAt:item.createdAt,chatCount:item.backup.chats?.length || item.backup.conversations?.length || 0}));
+          .filter(item => item && typeof item.id === 'string' && item.backup && inspectChatBackup(item.backup))
+          .map(item => ({id:item.id,createdAt:item.createdAt,chatCount:item.backup.chats?.length || item.backup.conversations?.length || 0,folderCount:Array.isArray(item.backup.folders)?item.backup.folders.length:0,size:JSON.stringify(item.backup).length}))
+          .sort((a,b)=>b.createdAt-a.createdAt);
       } catch (_) { return []; }
     },
-    restoreLatestAutoBackup() {
+    getAutoBackupData(snapshotId) {
+      try {
+        const snapshots = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]');
+        const item = Array.isArray(snapshots) ? snapshots.find(entry => entry?.id === snapshotId) : null;
+        return item?.backup && inspectChatBackup(item.backup) ? JSON.parse(JSON.stringify(item.backup)) : null;
+      } catch (_) { return null; }
+    },
+    deleteAutoBackup(snapshotId) {
+      try {
+        const snapshots = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]');
+        if (!Array.isArray(snapshots) || !snapshots.some(item => item?.id === snapshotId)) return false;
+        localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(removeAutoBackupSnapshot(snapshots, snapshotId)));
+        return true;
+      } catch (_) { return false; }
+    },
+    restoreAutoBackup(snapshotId) {
       let snapshots = [];
       try { snapshots = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]'); } catch (_) {}
-      const snapshot = Array.isArray(snapshots) ? snapshots[snapshots.length - 1] : null;
+      const snapshot = Array.isArray(snapshots) ? snapshots.find(item => item?.id === snapshotId) : null;
       if (!snapshot?.backup || !inspectChatBackup(snapshot.backup) || !Array.isArray(snapshot.backup.chats)) return 0;
       saveAutoBackupSnapshot(true);
-      const restoredFolders = (Array.isArray(snapshot.backup.folders) ? snapshot.backup.folders : [])
-        .slice(0,100).map(normalizeImportedFolder).filter(Boolean);
-      const seenIds = new Set();
-      const restoredChats = [];
+      const restoredFolders = (Array.isArray(snapshot.backup.folders) ? snapshot.backup.folders : []).slice(0,100).map(normalizeImportedFolder).filter(Boolean);
+      const seenIds = new Set(), restoredChats = [];
       let remainingChars = 2_000_000;
       for (const raw of snapshot.backup.chats.slice(0,500)) {
         const chat = normalizeImportedChat(raw);
@@ -516,13 +530,14 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
         restoredChats.push({...chat,messages:clean.messages});
       }
       if (!restoredChats.length) return 0;
-      folders = restoredFolders;
-      chats = restoredChats;
+      folders = restoredFolders; chats = restoredChats;
       if (!chats.some(chat => chat.id === activeId && !chat.archived)) activeId = chats.find(chat => !chat.archived)?.id || chats[0].id;
-      persist();
-      renderLists();
-      renderChat(current());
+      persist(); renderLists(); renderChat(current());
       return chats.length;
+    },
+    restoreLatestAutoBackup() {
+      const latest = this.listAutoBackups()[0];
+      return latest ? this.restoreAutoBackup(latest.id) : 0;
     },
     bulkAction(ids, action, folderId='') {
       const chosen=new Set(Array.isArray(ids)?ids:[]); if(!chosen.size || !isBulkChatAction(action))return 0;

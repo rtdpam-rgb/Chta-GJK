@@ -1,3 +1,11 @@
+## Version 3.23.0 progress
+- Added a Backup History panel for all retained automatic snapshots.
+- Each snapshot can be restored individually, downloaded as JSON, or deleted.
+- Snapshot metadata includes creation time, chat/folder counts, and approximate serialized size.
+- Restore creates a safety snapshot of current data before replacing chats and folders.
+- Added a helper test ensuring deletion of one snapshot preserves the others.
+- All backup history remains local to the browser.
+
 ## Version 3.22.0 progress
 - Added automatic local snapshots when conversation data is saved, with a 60-second minimum interval.
 - Retains up to three snapshots in browser storage and skips snapshots larger than 500 KB to avoid excessive local-storage use.

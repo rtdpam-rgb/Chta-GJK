@@ -368,3 +368,8 @@ export function appendAutoBackupSnapshot(snapshots, snapshot, limit = 3, minInte
   if (latest && snapshot.createdAt - latest.createdAt < minIntervalMs) return current.slice(-Math.max(1, limit));
   return [...current, snapshot].slice(-Math.max(1, Math.floor(limit)));
 }
+
+export function removeAutoBackupSnapshot(snapshots, snapshotId) {
+  if (!Array.isArray(snapshots) || typeof snapshotId !== 'string' || !snapshotId) return Array.isArray(snapshots) ? snapshots : [];
+  return snapshots.filter(item => item?.id !== snapshotId);
+}
