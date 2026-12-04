@@ -100,10 +100,27 @@ function renderAssistantContent(container,source){
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button><button type="button" data-message-action="copy" title="Copy message">Copy</button><button type="button" data-message-action="delete" title="Delete message">Delete</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="bookmark" title="Bookmark response" aria-pressed="false">☆ Bookmark</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button><button type="button" data-message-action="delete" title="Delete response">Delete</button><button type="button" data-message-action="bulk-select" aria-pressed="false">Select</button>';}row.append(actions);if(who==='assistant'){const bookmark=actions.querySelector('[data-message-action="bookmark"]');const storedText=String(text||'').trim().slice(0,6000);try{const saved=JSON.parse(localStorage.getItem('chta-gjk-library-v1')||'[]');if(Array.isArray(saved)&&saved.some(item=>item&&item.category==='Bookmarks'&&item.body===storedText)){bookmark.classList.add('active');bookmark.textContent='★ Bookmarked';bookmark.setAttribute('aria-pressed','true');}}catch{}}messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 let activeChatRequest=null;
+let activeChatLoadingRow=null;
 function cancelActiveChatRequest(reason='chat-switch'){
  const request=activeChatRequest;
  if(!request)return;
  request.abort(reason);
+ if(reason==='chat-switch'&&activeChatLoadingRow?.isConnected){
+  const row=activeChatLoadingRow;
+  const bubble=row.querySelector('.bubble');
+  const partial=bubble?.textContent?.trim()||'';
+  row.classList.remove('assistant-thinking');
+  if(partial){
+   bubble?.removeAttribute('aria-label');
+   const note=document.createElement('p');
+   note.className='generation-status-note';
+   note.textContent='Generation stopped';
+   bubble?.append(note);
+  }else{
+   row.remove();
+  }
+ }
+ activeChatLoadingRow=null;
  // Release the composer immediately; the old request's finally block is identity-guarded.
  sendingMessage=false;
  activeChatRequest=null;
@@ -160,6 +177,7 @@ async function send(){
   );
 
   loadingRow=addMessage('','assistant');
+  activeChatLoadingRow=loadingRow;
   const loadingBubble=loadingRow?.querySelector('.bubble');
   loadingRow?.classList.add('assistant-thinking');
   if(loadingBubble){
@@ -219,7 +237,7 @@ async function send(){
   }
  }finally{
   if(activeChatRequest===requestController){
-   sendingMessage=false;activeChatRequest=null;regenerateTargetRow=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
+   sendingMessage=false;activeChatRequest=null;activeChatLoadingRow=null;regenerateTargetRow=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
   }
  }
 }
