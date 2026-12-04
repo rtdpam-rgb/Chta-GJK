@@ -139,10 +139,24 @@ async function send(){
    toast(error.message||'Could not read the selected files');
   }
  }finally{
-  sendingMessage=false;activeChatRequest=null;$('#sendBtn').disabled=false;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';$('#sendBtn').setAttribute('aria-label','Send message');$('#sendBtn').removeAttribute('title');input.removeAttribute('aria-busy');input.focus();
+  sendingMessage=false;activeChatRequest=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
  }
 }
+function updateSendButtonState(){
+ const button=$('#sendBtn');
+ if(!button)return;
+ const hasContent=Boolean(input.value.trim())||Boolean(window.ChtaGJKAttachments?.hasFiles());
+ button.disabled=!sendingMessage&&!hasContent;
+ button.classList.toggle('is-ready',!sendingMessage&&hasContent);
+ button.setAttribute('aria-label',sendingMessage?'Stop generating':hasContent?'Send message':'Write a message to send');
+ button.title=sendingMessage?'Stop generating':hasContent?'Send message':'Write a message to send';
+}
 $('#sendBtn').addEventListener('click',()=>{if(sendingMessage){activeChatRequest?.abort();return;}send()});
+input.addEventListener('input',updateSendButtonState);
+window.addEventListener('chta:attachment-removed',updateSendButtonState);
+window.addEventListener('chta:attachments-cleared',updateSendButtonState);
+window.addEventListener('chta:attachment-added',updateSendButtonState);
+updateSendButtonState();
 messages.addEventListener('click',async event=>{
  const button=event.target.closest('[data-message-action]');
  if(!button||sendingMessage)return;
@@ -196,7 +210,7 @@ messages.addEventListener('click',async event=>{
   send();
  }
 });
-input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('#sendBtn').disabled)send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';updateSendButtonState()});
 document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.focus()}));
 document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();toast('Conversation preview selected')}));
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':'general')}));
