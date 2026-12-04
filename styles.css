@@ -662,3 +662,9 @@ body.light .message.message-selected .bubble{outline-color:var(--accent)}
 .history-title{display:flex;align-items:center;gap:7px;min-width:0}
 .history-meta{flex:0 0 auto;color:var(--muted);font-size:9px;font-weight:500;opacity:.78;white-space:nowrap}
 .history-item.selected .history-meta{color:var(--text);opacity:.72}
+
+
+/* Make local autosave status easy to scan without competing with the composer. */
+.autosave-status{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:10px;white-space:nowrap}
+.autosave-status[title]{cursor:help}
+@media(max-width:560px){.autosave-status{font-size:9px}}
