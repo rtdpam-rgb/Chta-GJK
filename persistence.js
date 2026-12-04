@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs';
+import { createProjectChatRecord, filterProjectChats, unassignProjectChats } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -220,12 +220,8 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
       const project = String(projectId || '').slice(0,100);
       if (!project) return false;
       if (current()) updateCurrent();
-      const chat = {
-        id: makeId(),
-        title: String(title || 'New project chat').trim().slice(0,80) || 'New project chat',
-        messages: [], pinned: false, archived: false,
-        projectId: project, updated: Date.now()
-      };
+      const chat = createProjectChatRecord(project, title, makeId(), Date.now());
+      if (!chat) return false;
       chats.unshift(chat);
       renderChat(chat);
       persist();
