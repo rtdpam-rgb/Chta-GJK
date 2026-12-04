@@ -244,6 +244,29 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
 }
 
 
+export function normalizeStoredChat(raw, remainingChars = 2_000_000) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+      typeof raw.id !== 'string' || !raw.id.trim() ||
+      typeof raw.title !== 'string' || !Array.isArray(raw.messages)) return null;
+  const id = raw.id.trim().slice(0, 100);
+  if (!id) return null;
+  const safeMessages = sanitizeImportedMessages(raw.messages, remainingChars);
+  return {
+    ...raw,
+    id,
+    title: raw.title.trim().slice(0, 80) || 'New chat',
+    messages: safeMessages.messages,
+    draft: typeof raw.draft === 'string' ? raw.draft.slice(0, 20_000) : '',
+    pinned: raw.pinned === true,
+    archived: raw.archived === true,
+    tag: typeof raw.tag === 'string' ? raw.tag.trim().slice(0, 24) : '',
+    projectId: typeof raw.projectId === 'string' ? raw.projectId.trim().slice(0, 100) : '',
+    folderId: typeof raw.folderId === 'string' ? raw.folderId.trim().slice(0, 100) : '',
+    updated: Number.isFinite(raw.updated) && raw.updated >= 0 ? raw.updated : 0
+  };
+}
+
+
 export function sanitizeImportedMessages(messages, remainingChars = 2_000_000) {
   if (!Array.isArray(messages)) return { messages: [], consumedChars: 0 };
   let remaining = Number.isFinite(remainingChars) ? Math.max(0, Math.floor(remainingChars)) : 0;
