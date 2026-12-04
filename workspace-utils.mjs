@@ -239,7 +239,7 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
     }
     seenImportedFolderIds.add(folder.id);
     const existingById = validExistingFolders.find(item => item.id === folder.id);
-    const existingByName = existingById || validExistingFolders.find(item => item.name.trim().toLocaleLowerCase() === folder.name.toLocaleLowerCase());
+    const existingByName = existingById || (folderNames.has(folder.name.toLocaleLowerCase()) ? true : null);
     if (existingByName) {
       duplicateFolders++;
       restorableFolderIds.add(folder.id);
