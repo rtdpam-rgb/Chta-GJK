@@ -543,6 +543,15 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     }
     flushPersist();
   }
+  // Flush drafts as soon as the composer loses focus. The debounced input
+  // save remains in place while typing; this closes the short navigation gap
+  // when a user taps a history item immediately after finishing a draft.
+  input.addEventListener('blur', () => {
+    const chat = current();
+    if (!chat || restoring) return;
+    chat.draft = input.value.slice(0,20000);
+    flushPersist();
+  });
   // pagehide also fires in mobile browsers and when a page enters the back/forward cache.
   window.addEventListener('pagehide', saveBeforeLeaving);
   document.addEventListener('visibilitychange', () => {
