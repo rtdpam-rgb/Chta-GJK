@@ -4,7 +4,7 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><button type="button" id="storageHealth" title="Check recovery snapshot integrity">Storage Health</button><button type="button" id="storageRepair" title="Remove damaged or repeated recovery snapshots">Storage Repair</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><button type="button" id="storageHealth" title="Check recovery snapshot integrity">Storage Health</button><button type="button" id="storageRepair" title="Remove damaged or repeated recovery snapshots">Storage Repair</button><button type="button" id="recoveryHistory" title="Browse and restore an older verified snapshot">Recovery History</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const notify = message => {
@@ -70,6 +70,26 @@
     const report = await api.repairRecoveryStorage();
     if (!report.available) { notify('Storage repair could not be completed'); return; }
     notify('Storage repaired: ' + report.removed + ' snapshot(s) removed; ' + report.keepIds.length + ' kept');
+  });
+  controls.querySelector('#recoveryHistory').addEventListener('click', async () => {
+    const api = window.ChtaGJKHistory;
+    if (!api) { notify('Chat history is not ready yet'); return; }
+    const snapshots = await api.listRecoverySnapshots();
+    if (!snapshots.length) { notify('No verified recovery history is available'); return; }
+    const options = snapshots.map((snapshot, index) =>
+      (index + 1) + '. ' + new Date(snapshot.createdAt).toLocaleString() + ' — ' + snapshot.chatCount + ' chat(s)'
+    );
+    const choice = window.prompt('Verified Recovery History\n\n' + options.join('\n') + '\n\nEnter the number to restore (Cancel to keep current chats):', '1');
+    if (choice === null) return;
+    const selectedIndex = Number.parseInt(choice, 10) - 1;
+    if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= snapshots.length) {
+      notify('Invalid recovery history selection'); return;
+    }
+    const selected = snapshots[selectedIndex];
+    if (!window.confirm('Restore this verified snapshot?\n\nCreated: ' + new Date(selected.createdAt).toLocaleString() +
+      '\nChats: ' + selected.chatCount + '\n\nYour current chats will be replaced. A safety snapshot will be kept first.')) return;
+    const restored = await api.restoreRecoverySnapshot(selected.id);
+    notify(restored ? restored + ' chat(s) restored from Recovery History' : 'Selected snapshot could not be restored');
   });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];

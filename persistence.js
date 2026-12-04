@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, getRecoveryStorageHealth, repairRecoveryStorage } from './storage-recovery.mjs';
+import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, getRecoveryStorageHealth, repairRecoveryStorage } from './storage-recovery.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
@@ -495,8 +495,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
     async listRecoverySnapshots() { return await listRecoverySnapshots(); },
     async getStorageHealth() { return await getRecoveryStorageHealth(); },
     async repairRecoveryStorage() { return await repairRecoveryStorage(); },
-    async restoreFromIndexedDB() {
-      const backup = await readLatestRecoverySnapshot();
+    async restoreRecoverySnapshot(snapshotId) {
+      const backup = await readRecoverySnapshotById(snapshotId);
       if (!backup || !inspectChatBackup(backup) || !Array.isArray(backup.chats)) return 0;
       saveAutoBackupSnapshot(true);
       const restoredFolders = (Array.isArray(backup.folders) ? backup.folders : []).slice(0,100).map(normalizeImportedFolder).filter(Boolean);
@@ -516,6 +516,10 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       if (!chats.some(chat => chat.id === activeId && !chat.archived)) activeId = chats.find(chat => !chat.archived)?.id || chats[0].id;
       persist(); renderLists(); renderChat(current());
       return chats.length;
+    },
+    async restoreFromIndexedDB() {
+      const snapshots = await listRecoverySnapshots();
+      return snapshots[0] ? await this.restoreRecoverySnapshot(snapshots[0].id) : 0;
     },
     listAutoBackups() {
       try {

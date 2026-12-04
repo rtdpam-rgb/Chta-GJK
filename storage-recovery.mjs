@@ -119,6 +119,21 @@ export async function readLatestRecoverySnapshot(options = {}) {
   }
 }
 
+export async function readRecoverySnapshotById(snapshotId, options = {}) {
+  if (typeof snapshotId !== 'string' || !snapshotId) return null;
+  let db;
+  try {
+    db = await openRecoveryDatabase(options.indexedDB);
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const request = tx.objectStore(STORE_NAME).get(snapshotId);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('Could not read recovery snapshot'));
+    });
+    return inspectRecoveryEnvelope(record) ? record.data : null;
+  } catch (_) { return null; }
+  finally { db?.close(); }
+}
 export function analyzeRecoveryRecords(records) {
   const items = Array.isArray(records) ? records : [];
   const verified = items.filter(item => inspectRecoveryEnvelope(item));
