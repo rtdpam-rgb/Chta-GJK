@@ -236,8 +236,11 @@ messages.addEventListener('click', event => {
    if (!previousUser) { toast('No prompt found to regenerate from'); return; }
    let next = row;
    while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
-   addMessage('This is a local interface preview. A connected AI backend is required to generate a new response. Your original prompt remains saved in this browser.', 'assistant');
-   toast('Preview response refreshed');
+   input.value = previousUser.querySelector('.bubble')?.textContent || '';
+   input.dispatchEvent(new Event('input', {bubbles:true}));
+   input.focus();
+   document.querySelector('#sendBtn')?.click();
+   toast('Generating a fresh AI response…');
  } else if (action === 'helpful') {
    button.classList.toggle('feedback-selected');
    toast(button.classList.contains('feedback-selected') ? 'Thanks for the feedback' : 'Feedback cleared');
