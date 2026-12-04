@@ -92,7 +92,7 @@
   const dialogSelectors = '#settingsModal, #profileModal';
   document.addEventListener('click', event => {
     const trigger = event.target.closest('#settingsOpen, #profileOpen, .settings-account-edit');
-    if (trigger) returnFocus = trigger;
+    if (trigger) returnFocus = trigger.matches('.settings-account-edit') ? document.getElementById('settingsOpen') : trigger;
   }, true);
 
   [modal, profileModal].filter(Boolean).forEach(dialog => {
