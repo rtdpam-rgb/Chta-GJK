@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, normalizeStoredChat, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -404,4 +404,45 @@ test('chat import preview counts malformed chat shapes as invalid', () => {
   });
   assert.equal(preview.importableChats, 2);
   assert.equal(preview.invalidChats, 2);
+});
+
+
+test('normalizes saved conversations and safely drops malformed or duplicate message data', () => {
+  const saved = normalizeStoredChat({
+    id: ' chat-1 ', title: '  A saved conversation  ', pinned: 1, archived: true,
+    draft: 'd'.repeat(25_000), updated: -1, folderId: ' folder-a ',
+    messages: [
+      { role: 'user', text: 'Hello' },
+      { role: 'system', text: 'not a chat message' },
+      { role: 'assistant', text: 'World' },
+      { role: 'assistant', text: 42 },
+      null
+    ]
+  });
+  assert.equal(saved.id, 'chat-1');
+  assert.equal(saved.title, 'A saved conversation');
+  assert.equal(saved.pinned, false);
+  assert.equal(saved.archived, true);
+  assert.equal(saved.draft.length, 20_000);
+  assert.equal(saved.updated, 0);
+  assert.equal(saved.folderId, 'folder-a');
+  assert.deepEqual(saved.messages, [
+    { role: 'user', text: 'Hello' },
+    { role: 'assistant', text: 'World' }
+  ]);
+  assert.equal(normalizeStoredChat({ id: 'bad', title: 'Bad', messages: 'nope' }), null);
+  assert.equal(normalizeStoredChat(null), null);
+});
+
+test('normalizes saved chat messages to a bounded history and rejects invalid chat records', () => {
+  const saved = normalizeStoredChat({
+    id: 'x'.repeat(120), title: ' '.repeat(90),
+    messages: Array.from({ length: 155 }, (_, index) => ({ role: 'user', text: String(index) }))
+  }, 100);
+  assert.equal(saved.id.length, 100);
+  assert.equal(saved.title, 'New chat');
+  assert.equal(saved.messages.length, 100);
+  assert.equal(saved.messages[0].text, '55');
+  assert.equal(saved.messages.at(-1).text, '154');
+  assert.equal(normalizeStoredChat({ id: '  ', title: 'x', messages: [] }), null);
 });
