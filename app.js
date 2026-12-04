@@ -151,6 +151,19 @@ messages.addEventListener('click',async event=>{
   catch{toast('Could not copy this message');}
   return;
  }
+ if(action==='save'&&row.classList.contains('assistant')){
+  const body=bubble?.textContent?.trim()||'';
+  if(!body){toast('There is no response to save');return;}
+  const key='chta-gjk-library-v1';
+  let items=[];
+  try{const stored=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(stored))items=stored;}catch{}
+  const title=(document.querySelector('.history-item.selected .history-title')?.textContent||'Saved answer').trim().slice(0,80);
+  if(items.some(item=>item&&item.body===body&&item.title===title)){button.textContent='✓ Saved';toast('This answer is already in your Library');return;}
+  items.push({id:globalThis.crypto?.randomUUID?.()||'note-'+Date.now(),title,body,category:'Saved answers',createdAt:new Date().toISOString()});
+  try{localStorage.setItem(key,JSON.stringify(items));button.textContent='✓ Saved';button.setAttribute('aria-pressed','true');toast('Answer saved to your Library');}
+  catch{toast('Could not save: browser storage is full');}
+  return;
+ }
  if(action==='edit'&&row.classList.contains('user')){
   const value=bubble?.textContent||'';
   let next=row.nextElementSibling;
