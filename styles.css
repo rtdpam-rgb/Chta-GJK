@@ -656,3 +656,9 @@ body.light .message.message-selected .bubble{outline-color:var(--accent)}
   #settingsModal .settings-account-card{gap:9px;padding:11px}
   #settingsModal .settings-account-edit{padding:7px 9px}
 }
+
+
+/* Conversation list metadata: message count and unsent draft state. */
+.history-title{display:flex;align-items:center;gap:7px;min-width:0}
+.history-meta{flex:0 0 auto;color:var(--muted);font-size:9px;font-weight:500;opacity:.78;white-space:nowrap}
+.history-item.selected .history-meta{color:var(--text);opacity:.72}
