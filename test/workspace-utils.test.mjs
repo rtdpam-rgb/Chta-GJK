@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -125,4 +125,19 @@ test('ignores invalid stored folder sort preferences and safely handles malforme
   assert.equal(getFolderSortMode({ all: 'random' }, ''), 'newest');
   assert.equal(getFolderSortMode(null, 'folder-1', 'title'), 'title');
   assert.deepEqual(updateFolderSortPreference(null, 'folder-1', 'oldest'), { 'folder-1': 'oldest' });
+});
+
+
+test('bulk undo snapshots restore chats and nested messages without sharing mutable objects', () => {
+  const chats = [{ id: 'a', title: 'Alpha', archived: false, messages: [{ role: 'user', text: 'Keep me' }] }];
+  const snapshot = createChatUndoSnapshot(chats, 'a');
+  chats[0].archived = true;
+  chats[0].messages[0].text = 'Changed';
+  const restored = restoreChatUndoSnapshot(snapshot);
+  assert.equal(restored.activeId, 'a');
+  assert.equal(restored.chats[0].archived, false);
+  assert.equal(restored.chats[0].messages[0].text, 'Keep me');
+  restored.chats[0].messages[0].text = 'Restored edit';
+  assert.equal(snapshot.chats[0].messages[0].text, 'Keep me');
+  assert.equal(restoreChatUndoSnapshot(null), null);
 });
