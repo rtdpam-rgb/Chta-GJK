@@ -51,6 +51,7 @@
     try {
       localStorage.setItem(KEY, JSON.stringify(profile));
       render(profile);
+      window.dispatchEvent(new CustomEvent('chta-profile-updated', { detail: profile }));
       const toast = document.querySelector('#toast');
       if (toast) {
         toast.textContent = 'Profile preferences saved on this device';
