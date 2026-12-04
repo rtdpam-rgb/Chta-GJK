@@ -53,3 +53,32 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  smoke-test-android:
+    name: Install and launch APK in Android emulator
+    needs: build-android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download debug APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: chta-gjk-debug-apk
+          path: artifacts
+      - name: Boot emulator and smoke-test app launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install artifacts/app-debug.apk
+            adb shell am start -n com.chtagjk.app/.MainActivity
+            sleep 15
+            adb shell pidof com.chtagjk.app
+            if [ "$?" -ne 0 ]; then
+              echo "Chta GJK process did not remain running after launch."
+              adb logcat -d -t 500
+              exit 1
+            fi
