@@ -320,3 +320,11 @@ test('streaming chat endpoint explains missing server-side key safely', async ()
     if (original !== undefined) process.env.AI_API_KEY = original;
   }
 });
+
+test('chat endpoint forwards bounded custom assistant instructions to the system prompt', async () => {
+ const key=process.env.AI_API_KEY,baseUrl=process.env.AI_BASE_URL,oldFetch=globalThis.fetch;let sent;
+ process.env.AI_API_KEY='test-only-secret';process.env.AI_BASE_URL='https://provider.example/v1';
+ globalThis.fetch=async(url,options)=>{if(String(url).startsWith('https://provider.example/')){sent=JSON.parse(options.body);return new Response(JSON.stringify({choices:[{message:{content:'Ready.'}}]}),{status:200,headers:{'content-type':'application/json'}})}return oldFetch(url,options)};
+ try{await withServer(async base=>{const r=await oldFetch(base+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Teach me'}],preferences:{assistantInstructions:'Use short examples.'}})});assert.equal(r.status,200);assert.match(sent.messages[0].content,/Use short examples/)});}
+ finally{globalThis.fetch=oldFetch;if(key===undefined)delete process.env.AI_API_KEY;else process.env.AI_API_KEY=key;if(baseUrl===undefined)delete process.env.AI_BASE_URL;else process.env.AI_BASE_URL=baseUrl}
+});
