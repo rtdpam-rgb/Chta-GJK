@@ -97,9 +97,24 @@
       'Folders: ' + preview.currentFolders + ' current / ' + preview.recoveryFolders + ' in snapshot',
       'Messages: ' + preview.currentMessages + ' current / ' + preview.recoveryMessages + ' in snapshot'
     ].join('\n');
+    const protection = preview.protection || {};
+    const ageWarning = protection.requiresTypedConfirmation
+      ? '\n\nWARNING: This is an older snapshot. Restoring it may replace newer chats saved in a later recovery snapshot.'
+      : '';
     if (!window.confirm('Recovery Preview\n\nSnapshot date: ' + new Date(selected.createdAt).toLocaleString() +
-      '\n\n' + summary + '\n\nRestoring replaces your current chats and folders. A safety snapshot will be kept first. Continue?')) return;
-    const restored = await api.restoreRecoverySnapshot(selected.id);
+      '\n\n' + summary + ageWarning + '\n\nRestoring replaces your current chats and folders. A safety snapshot will be kept first. Continue?')) return;
+    let confirmOlder = false;
+    if (protection.requiresTypedConfirmation) {
+      const phrase = window.prompt('This snapshot is older than the latest verified recovery snapshot. To continue, type RESTORE exactly. Cancel keeps your current chats.');
+      if (phrase !== 'RESTORE') { notify('Older snapshot restore cancelled'); return; }
+      confirmOlder = true;
+    }
+    const restoreButton = controls.querySelector('#recoveryHistory');
+    if (restoreButton?.disabled) return;
+    if (restoreButton) restoreButton.disabled = true;
+    let restored = 0;
+    try { restored = await api.restoreRecoverySnapshot(selected.id, {confirmOlder}); }
+    finally { if (restoreButton) restoreButton.disabled = false; }
     notify(restored ? restored + ' chat(s) restored from Recovery History' : 'Selected snapshot could not be restored');
   });
   fileInput.addEventListener('change', async () => {
