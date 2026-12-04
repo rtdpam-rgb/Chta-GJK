@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v2.5.3
+## Current build: v2.5.4
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -42,7 +42,7 @@ Requirements: Node.js 20 or newer.
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
 
-## Version 2.5.3 — tested attachment safeguards
+## Version 2.5.4 — tested attachment safeguards
 
 - Extracted attachment validation and prompt-context assembly into a small reusable module.
 - Added automated tests for supported formats, file size/count limits, combined context truncation and safe file-name handling.
