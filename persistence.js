@@ -15,31 +15,43 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
   const SORT_KEY = 'chta-gjk-history-sort-v1';
   const FOLDER_SORT_KEY = 'chta-gjk-folder-sort-v1';
-  // Prefer localStorage, but fall back to sessionStorage when browser privacy
-  // settings block it or its quota is exhausted. The fallback keeps data
-  // available for this tab's session without falsely promising durable saves.
+  // Prefer durable localStorage, but switch the entire persistence set to
+  // sessionStorage if local storage is blocked or its quota is exhausted.
+  // Migrating every known key prevents chats and folders splitting across stores.
   let storageBackend = 'local';
-  const storageGet = (key, fallback = null) => {
+  const storageKeys = [KEY, ACTIVE_KEY, FOLDERS_KEY, SORT_KEY, FOLDER_SORT_KEY];
+  const switchToSessionStorage = () => {
+    if (storageBackend === 'session') return;
     try {
-      if (storageBackend === 'session') {
-        const value = window.sessionStorage.getItem(key);
-        return value === null ? fallback : value;
+      for (const key of storageKeys) {
+        const value = window.localStorage.getItem(key);
+        if (value !== null) window.sessionStorage.setItem(key, value);
       }
-      const value = window.localStorage.getItem(key);
-      if (value !== null) return value;
     } catch (_) {
-      storageBackend = 'session';
+      // A partial migration is still useful; subsequent writes report failure.
+    }
+    storageBackend = 'session';
+  };
+  const storageGet = (key, fallback = null) => {
+    if (storageBackend === 'local') {
+      try {
+        const value = window.localStorage.getItem(key);
+        if (value !== null) return value;
+      } catch (_) {
+        switchToSessionStorage();
+      }
     }
     try {
       const value = window.sessionStorage.getItem(key);
-      if (value !== null) return value;
-    } catch (_) {}
-    return fallback;
+      return value === null ? fallback : value;
+    } catch (_) {
+      return fallback;
+    }
   };
   const storageSet = (key, value) => {
     if (storageBackend === 'local') {
       try { window.localStorage.setItem(key, value); return true; }
-      catch (_) { storageBackend = 'session'; }
+      catch (_) { switchToSessionStorage(); }
     }
     try { window.sessionStorage.setItem(key, value); return true; }
     catch (_) { return false; }
@@ -246,16 +258,13 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     }
     restoring = false;
     activeId = chat?.id || null;
-    try {
-      if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
-      renderLists();
-      status.textContent = '● Chat loaded locally';
-    } catch (_) {
-      // Storage can be blocked in private/restricted browser contexts; keep the
-      // conversation usable in memory even when the active-chat marker fails.
-      renderLists();
-      status.textContent = '! Chat loaded, but browser storage is unavailable';
-    }
+    const activeSaved = !activeId || storageSet(ACTIVE_KEY, activeId);
+    renderLists();
+    status.textContent = !activeSaved
+      ? '! Chat loaded, but its active marker could not be saved'
+      : storageBackend === 'session'
+        ? '● Chat loaded · session-only storage'
+        : '● Chat loaded locally';
   }
   function createChat() {
     // Creating a conversation should remain available even when browser storage is blocked.
