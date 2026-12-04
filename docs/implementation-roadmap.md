@@ -121,3 +121,8 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Corrected the attachment-context test to validate multiple file sections rather than assuming their contents are concatenated without headers.
 - Enforced the 80,000-character cap against the complete prompt context, including labels and separators.
 - Added coverage for the `.markdown` extension and total-context truncation.
+
+
+## v2.5.5 — clean new-chat attachment state
+- Starting a new conversation now clears any pending local attachments so files selected for one draft cannot accidentally carry into the next chat.
+- Added the main app entry script to the automated JavaScript syntax checks.
