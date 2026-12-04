@@ -160,12 +160,12 @@ async function send(){
   }
   buffer+=decoder.decode();
   if(buffer.trim())applyStreamEvent(buffer);
-  if(!reply.trim())throw new Error('The AI provider returned an empty response.');
-  if(loadingBubble)renderAssistantContent(loadingBubble,reply);
+  if(!streamedReply.trim())throw new Error('The AI provider returned an empty response.');
+  if(loadingBubble)renderAssistantContent(loadingBubble,streamedReply);
  }catch(error){
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
-   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');if(error.name==='AbortError'&&streamedReply.trim()){renderAssistantContent(loadingBubble,streamedReply);const note=document.createElement('p');note.className='generation-status-note';note.textContent='Generation stopped';loadingBubble.append(note);}else{loadingBubble.textContent=error.name==='AbortError'?'Generation stopped.':'Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}}
+   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');if(error.name==='AbortError'&&streamedReply.trim()){renderAssistantContent(loadingBubble,streamedReply);const note=document.createElement('p');note.className='generation-status-note';note.textContent='Generation stopped';loadingBubble.append(note);}else{if(error.name==='AbortError'&&streamedReply.trim()){renderAssistantContent(loadingBubble,streamedReply);const note=document.createElement('p');note.className='generation-status-note';note.textContent='Generation stopped';loadingBubble.append(note);}else{loadingBubble.textContent=error.name==='AbortError'?'Generation stopped.':'Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}}}
   }else{
    toast(error.message||'Could not read the selected files');
   }
