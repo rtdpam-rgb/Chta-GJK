@@ -124,7 +124,13 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   try {
     const stored = JSON.parse(storageGet(KEY, '[]'));
     if (Array.isArray(stored)) {
-      chats = normalizeStoredChats(stored);
+      const knownIds = new Set();
+      chats = normalizeStoredChats(stored).filter(chat => {
+        if (knownIds.has(chat.id)) return false;
+        knownIds.add(chat.id);
+        chat.draft = typeof chat?.draft === 'string' ? chat.draft : '';
+        return true;
+      });
     }
   } catch (_) {}
   if (!chats.length) {
