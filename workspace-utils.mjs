@@ -324,7 +324,8 @@ export function createChatMarkdownExport(chats, selectedIds, folders = []) {
     .map(folder => [folder.id, folder.name]));
   const sections = selected.map(chat => {
     const title = String(chat.title || 'Untitled conversation').replace(/[\r\n]+/g, ' ').trim();
-    const updated = Number.isFinite(chat.updated) ? new Date(chat.updated).toISOString() : 'Unknown';
+    const updatedDate = new Date(Number.isFinite(chat.updated) ? chat.updated : Number.NaN);
+    const updated = Number.isFinite(updatedDate.getTime()) ? updatedDate.toISOString() : 'Unknown';
     const metadata = ['Updated: ' + updated];
     if (chat.tag) metadata.push('Tag: ' + String(chat.tag).replace(/[\r\n]+/g, ' '));
     if (chat.folderId && folderNames.has(chat.folderId)) metadata.push('Folder: ' + folderNames.get(chat.folderId));
