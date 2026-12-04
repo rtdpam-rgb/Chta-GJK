@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chta-gjk-shell-v3.23.0';
+const CACHE_NAME = 'chta-gjk-shell-v3.24.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const APP_SHELL = [
   './assistants.js',
   './assistant-utils.mjs',
   './workspace-utils.mjs',
+  './transfer-utils.mjs',
   './search-utils.mjs',
   './manifest.webmanifest',
   './assets/brand-mark.svg',
