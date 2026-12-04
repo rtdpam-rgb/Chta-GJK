@@ -1,4 +1,6 @@
 /* Chta GJK — recover deleted messages from a local recycle bin. */
+import { keepDialogFocus } from './dialog-utils.mjs';
+
 (() => {
   'use strict';
   const KEY = 'chta-gjk-message-trash-v1';
@@ -40,7 +42,7 @@
     });
     count();
   }
-  function open() { render(); dialog.hidden = false; dialog.querySelector('[data-trash-close]').focus(); }
+  function open() { render(); dialog.hidden = false; search.focus(); }
   function close() { dialog.hidden = true; trigger.focus(); }
   trigger.addEventListener('click', open);
   search.addEventListener('input', render);
@@ -71,7 +73,7 @@
     } else notify('Message permanently deleted');
     write(items); render();
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dialog.hidden) close(); });
+  document.addEventListener('keydown', event => keepDialogFocus(event, dialog, close));
   window.ChtaGJKTrash = { refresh() { count(); if (!dialog.hidden) render(); }, save(row) {
     const text = row.querySelector('.bubble')?.textContent || '';
     if (!text.trim()) return;
