@@ -323,7 +323,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       selectedChatIds.clear(); selectionMode=false; persist(); renderLists();
       if(removedActive){const next=chats.find(chat=>!chat.archived);if(next)renderChat(next);else createChat();}
       offerBulkUndo(undoSnapshot);
-      status.textContent=`● ${action==='duplicate'?ids.length:ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':action==='tag'?'tagged':action==='duplicate'?'duplicated':'updated'} · Undo available`; return;
+      status.textContent=`● ${ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':action==='tag'?'tagged':action==='duplicate'?'duplicated':'updated'} · Undo available`; return;
     }
     const folderAction = event.target.closest('[data-folder-action][data-folder-id]');
     if (folderAction) {
