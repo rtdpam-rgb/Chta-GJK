@@ -213,3 +213,13 @@ messages.addEventListener('click', event => {
    else toast('Sharing is not available in this browser');
  }
 });
+
+
+/* v1.8 — show the Chta GJK brand on every cold app launch. */
+window.addEventListener('load',()=>{
+ const splash=document.getElementById('appSplash');
+ if(!splash)return;
+ const dismiss=()=>splash.classList.add('hide');
+ window.setTimeout(dismiss,1850);
+ window.setTimeout(()=>splash.remove(),2450);
+});
