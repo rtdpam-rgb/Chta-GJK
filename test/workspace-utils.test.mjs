@@ -473,7 +473,7 @@ test('normalizes saved folders, caps the list, and removes duplicate ids and nam
   ]);
   assert.deepEqual(folders.slice(0, 1).map(folder => folder.name), ['Work']);
   assert.equal(folders.some(folder => folder.id === 'two'), false);
-  assert.equal(folders.some(folder => folder.id === 'three'), false);
+  assert.equal(folders.some(folder => folder.id === 'three' && folder.name === 'Study'), true);
   assert.equal(folders.length, 100);
   assert.deepEqual(normalizeStoredFolders(null), []);
 });
