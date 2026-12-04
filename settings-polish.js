@@ -11,9 +11,11 @@
   const readProfile = () => {
     try {
       const p = JSON.parse(localStorage.getItem('chta-gjk-local-profile-v1') || '{}');
-      const name = typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 40) : 'Your profile';
-      return { name, initial: name.charAt(0).toUpperCase(), language: p.language || 'Auto', style: p.style || 'Balanced' };
-    } catch { return { name: 'Your profile', initial: 'U', language: 'Auto', style: 'Balanced' }; }
+      const name = typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 40) : 'Jay Shree Ram';
+      const language = ['Auto', 'English', 'हिन्दी'].includes(p.language) ? p.language : 'Auto';
+      const style = ['Balanced', 'Concise', 'Detailed'].includes(p.style) ? p.style : 'Balanced';
+      return { name, initial: name.charAt(0).toUpperCase(), language, style };
+    } catch { return { name: 'Jay Shree Ram', initial: 'J', language: 'Auto', style: 'Balanced' }; }
   };
 
   const summary = document.createElement('section');
@@ -24,6 +26,7 @@
     const p = readProfile();
     summary.querySelector('.settings-account-avatar').textContent = p.initial;
     summary.querySelector('strong').textContent = p.name;
+    summary.querySelector('small').textContent = `Personal workspace · ${p.language} · ${p.style}`;
   };
   updateSummary();
   summary.querySelector('button').addEventListener('click', () => {
