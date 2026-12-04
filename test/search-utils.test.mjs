@@ -112,7 +112,10 @@ test('speaker filter searches only the selected message role', () => {
   assert.equal(results.length, 1);
   assert.equal(results[0].id, 'b');
   assert.equal(results[0].matchedRole, 'assistant');
-  assert.deepEqual(searchChats(chats, 'quantum', { role: 'user' }), []);
+  const userResults = searchChats(chats, 'explain', { role: 'user' });
+  assert.equal(userResults.length, 1);
+  assert.equal(userResults[0].id, 'b');
+  assert.equal(userResults[0].matchedRole, 'user');
 });
 
 test('date filters include both boundary dates and exclude chats outside the range', () => {
