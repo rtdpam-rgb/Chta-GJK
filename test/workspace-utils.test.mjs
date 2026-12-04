@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, inspectChatBackup, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -463,4 +463,40 @@ test('Markdown export handles empty conversations and invalid selections safely'
   assert.equal(createChatMarkdownExport([], ['missing']), null);
   assert.equal(createChatMarkdownExport([{ id: 'a' }], []), null);
   assert.equal(createChatMarkdownExport(null, ['a']), null);
+});
+
+
+test('inspects supported backup metadata and rejects unsupported future versions', () => {
+  assert.deepEqual(inspectChatBackup({
+    format: 'chta-gjk-local-backup', version: 2,
+    exportedAt: '2026-10-01T12:00:00.000Z',
+    chats: [{ id: 'a' }, { id: 'b' }], folders: [{ id: 'f' }]
+  }), {
+    kind: 'Full local backup',
+    format: 'chta-gjk-local-backup',
+    version: 2,
+    exportedAt: '2026-10-01T12:00:00.000Z',
+    chatCount: 2,
+    folderCount: 1
+  });
+  assert.deepEqual(inspectChatBackup({
+    format: 'chta-gjk-chat-export', conversations: [{ id: 'a' }]
+  }), {
+    kind: 'Selected chat export',
+    format: 'chta-gjk-chat-export',
+    version: null,
+    exportedAt: null,
+    chatCount: 1,
+    folderCount: 0
+  });
+  assert.equal(inspectChatBackup({ format: 'chta-gjk-local-backup', version: 3, chats: [] }), null);
+  assert.equal(inspectChatBackup({ format: 'chta-gjk-local-backup', version: 0, chats: [] }), null);
+  assert.equal(inspectChatBackup({ format: 'other', chats: [] }), null);
+});
+
+test('backup inspection treats malformed export timestamps as unavailable', () => {
+  const result = inspectChatBackup({
+    format: 'chta-gjk-local-backup', version: 2, exportedAt: 'not-a-date', chats: []
+  });
+  assert.equal(result.exportedAt, null);
 });
