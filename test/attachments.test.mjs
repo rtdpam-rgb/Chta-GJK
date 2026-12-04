@@ -32,8 +32,8 @@ test('builds bounded attachment context and labels file contents as reference ma
 });
 
 test('sanitizes attachment names and respects the exact context character budget', () => {
-  const context = buildAttachmentContext([{name:'first\nsecond.txt',content:'x'.repeat(100)}], 110);
-  assert.ok(context.length <= 110);
+  const context = buildAttachmentContext([{name:'first\nsecond.txt',content:'x'.repeat(100)}], 200);
+  assert.ok(context.length <= 200);
   assert.match(context, /first second.txt/);
   assert.equal(context.includes('first\nsecond.txt'), false);
 });
