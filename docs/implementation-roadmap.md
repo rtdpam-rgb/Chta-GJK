@@ -1,9 +1,14 @@
+## Version 3.4.0 progress
+- Added an Android emulator smoke-test job that installs the generated debug APK, launches the native activity and verifies the app process remains alive.
+- The smoke test runs only after the APK build and artifact upload succeed; failures include recent Android logcat output for diagnosis.
+- Physical-device validation, backend deployment/authentication hardening and signed release packaging remain outstanding.
+
 ## Version 3.3.0 progress
 - Added a reproducible frontend-only web bundle step for native packaging.
 - Added Capacitor 8 app configuration and Android platform dependencies.
 - Added a GitHub Actions workflow to generate the Android project, build a debug APK and upload it as an artifact.
 - Allowed the Capacitor Android WebView origin (https://localhost) through the restricted backend CORS policy.
-- Production signing and physical-device validation remain outstanding.
+- Automated emulator launch verification is added in v3.4.0; production signing and physical-device validation remain outstanding.
 
 ## Version 3.2.0 progress
 - Added a device-local API server URL setting to support a separately hosted backend from a future Android wrapper.
