@@ -47,6 +47,17 @@ The repository currently includes:
 - Android signing, privacy, and store launch gates are tracked in `docs/release-readiness.md`.
 - Public publisher identity, support contact, copyright holder, and privacy-policy URL still require owner confirmation; no personal/legal details are guessed.
 
+
+## Android versioning
+
+The Android debug build workflow now stamps the generated Gradle project with versionName `3.16.0` and versionCode `31600` before packaging. This is a CI-generated setting; the native `android/` folder is generated during the workflow and is not committed as source.
+
+## Privacy and publisher setup
+
+- Review `docs/privacy-policy-draft.md` before publishing; it is a draft, not a live policy.
+- Complete `docs/developer-profile-template.md` with the public publisher identity and support contact.
+- Follow `docs/release-readiness.md` before producing a public release.
+
 ## Run locally
 
 Requirements: Node.js 20 or newer.
