@@ -79,3 +79,14 @@ test('search keeps Hindi text searchable after Unicode normalization', () => {
   assert.equal(results.length, 1);
   assert.equal(results[0].id, 'hindi');
 });
+
+test('search treats invisible Unicode separators as word boundaries', () => {
+  const hiddenSeparatorChat = [{
+    id: 'hidden-separator',
+    title: 'Weekend plans',
+    messages: [{ role: 'user', text: 'Plan a weekend trip' }]
+  }];
+  const results = searchChats(hiddenSeparatorChat, 'weekend\\u200Btrip');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'hidden-separator');
+});
