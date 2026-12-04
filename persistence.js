@@ -259,6 +259,23 @@
       if(!chat)return false;
       chat.archived=false;chat.updated=Date.now();persist();renderLists();return true;
     },
+    createProjectChat(projectId, title) {
+      if (current()) updateCurrent();
+      const projectChat = {id:makeId(),title:(String(title||'New project chat').trim().slice(0,80)||'New project chat'),messages:[],pinned:false,archived:false,projectId:String(projectId),updated:Date.now()};
+      chats.unshift(projectChat);
+      renderChat(projectChat);
+      persist();
+      return projectChat.id;
+    },
+    listProjectChats(projectId) {
+      return chats.filter(chat=>chat.projectId===String(projectId)&&!chat.archived).sort((a,b)=>(b.updated||0)-(a.updated||0)).map(chat=>({id:chat.id,title:chat.title,updated:chat.updated||0,messageCount:chat.messages.length}));
+    },
+    openProjectChat(id) {
+      const chat=chats.find(item=>item.id===id);
+      if(!chat)return false;
+      if(chat.archived)chat.archived=false;
+      renderChat(chat);persist();return true;
+    },
     clearAll() {
       chats = [{id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()}];
       activeId = chats[0].id;
