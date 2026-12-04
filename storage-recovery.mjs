@@ -154,6 +154,23 @@ export function compareRecoveryBackups(currentBackup, recoveryBackup) {
     recoveryMessages: countMessages(recoveryChats)
   };
 }
+export function assessRecoveryRestoreProtection(selectedSnapshot, snapshots) {
+  const items = Array.isArray(snapshots) ? snapshots.filter(item =>
+    item && typeof item.id === 'string' && Number.isFinite(item.createdAt)
+  ) : [];
+  const latest = items.reduce((best, item) => !best || item.createdAt > best.createdAt ? item : best, null);
+  const selected = selectedSnapshot && Number.isFinite(selectedSnapshot.createdAt) ? selectedSnapshot : null;
+  const isOlderThanLatest = Boolean(selected && latest && selected.createdAt < latest.createdAt);
+  return {
+    selectedSnapshotAt: selected?.createdAt ?? null,
+    latestSnapshotAt: latest?.createdAt ?? null,
+    isLatest: Boolean(selected && latest && selected.id === latest.id),
+    isOlderThanLatest,
+    requiresTypedConfirmation: isOlderThanLatest,
+    confirmationPhrase: isOlderThanLatest ? 'RESTORE' : null
+  };
+}
+
 export function analyzeRecoveryRecords(records) {
   const items = Array.isArray(records) ? records : [];
   const verified = items.filter(item => inspectRecoveryEnvelope(item));
