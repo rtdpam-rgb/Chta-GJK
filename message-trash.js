@@ -67,7 +67,7 @@
     write(items); render();
   });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dialog.hidden) close(); });
-  window.ChtaGJKTrash = { save(row) {
+  window.ChtaGJKTrash = { refresh() { count(); if (!dialog.hidden) render(); }, save(row) {
     const text = row.querySelector('.bubble')?.textContent || '';
     if (!text.trim()) return;
     const items = read();
