@@ -55,6 +55,8 @@ test('backup reminder requests notification permission only from its explicit co
   assert.ok(scheduler.includes('Notification.requestPermission()'));
   assert.ok(scheduler.includes('registration.showNotification'));
   assert.ok(scheduler.includes('CHTA_GJK_OPEN_ENCRYPTED_BACKUP'));
+  assert.ok(scheduler.includes('backupScheduleTestNotification'));
+  assert.ok(scheduler.includes('Chta GJK notification test'));
 });
 
 test('service worker routes reminder notification clicks back into the app', async () => {
