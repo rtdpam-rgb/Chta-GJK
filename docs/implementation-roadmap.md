@@ -1,3 +1,9 @@
+## Version 3.21.0 progress
+- Restore now shows backup type, format version, export date, and source chat/folder totals before import confirmation.
+- Unsupported future or invalid backup versions are rejected before any imported data is written.
+- Existing duplicate detection, invalid-chat skipping, and import caps remain in place.
+- Corrected the restore confirmation to display readable line breaks.
+
 ## Version 3.20.0 progress
 - Added bulk Markdown export for selected conversations, alongside the existing JSON backup export.
 - Markdown exports include conversation titles, update timestamps, tags, folder names, message roles, message text and supported emoji reactions.
