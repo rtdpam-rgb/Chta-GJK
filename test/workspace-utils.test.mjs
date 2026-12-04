@@ -529,3 +529,11 @@ test('chat switching aborts an in-flight stream before replacing the message sur
   assert.match(persistence, /window\.dispatchEvent\(new CustomEvent\('chta:before-chat-switch'/);
   assert.match(app, /window\.addEventListener\('chta:before-chat-switch',\s*\(\)\s*=>\s*activeChatRequest\?\.abort\(\)\)/);
 });
+
+test('chat-switch cancellation releases the composer and prevents stale request cleanup', async () => {
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(app, /function cancelActiveChatRequest\(reason='chat-switch'\)/);
+  assert.match(app, /requestController\.signal\.reason==='chat-switch'/);
+  assert.match(app, /if\(activeChatRequest===requestController\)/);
+  assert.match(app, /newChat=function\(\)\{cancelActiveChatRequest\('chat-switch'\)/);
+});
