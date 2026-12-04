@@ -1,3 +1,4 @@
+import { buildChatRequestHistory } from './chat-actions-utils.mjs';
 const $=s=>document.querySelector(s),input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay');
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2300)}
 function newChat(){editingMessageRow=null;regeneratePending=false;regenerateTargetRow=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
@@ -133,10 +134,13 @@ async function send(){
    if(!editTarget)addMessage(text,'user');
    input.value='';input.style.height='auto';attachmentApi?.clear();
   }
-  let conversationRows=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true');
-  if(editTarget){const cutoff=conversationRows.indexOf(editTarget);if(cutoff>=0)conversationRows=conversationRows.slice(0,cutoff+1);}
-  else if(regenerateTarget){const cutoff=conversationRows.indexOf(regenerateTarget);if(cutoff>=0)conversationRows=conversationRows.slice(0,cutoff);}
-  const history=conversationRows.map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row===editTarget?submittedText:(row.querySelector('.bubble')?.textContent||'')})).filter(item=>item.content.trim()).slice(-20);
+  const conversationRows=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true');
+  const editIndex=editTarget?conversationRows.indexOf(editTarget):-1;
+  const regenerateIndex=regenerateTarget?conversationRows.indexOf(regenerateTarget):-1;
+  const history=buildChatRequestHistory(
+   conversationRows.map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})),
+   {editIndex,regenerateIndex,editedText:submittedText,limit:20}
+  );
 
   loadingRow=addMessage('','assistant');
   const loadingBubble=loadingRow?.querySelector('.bubble');
