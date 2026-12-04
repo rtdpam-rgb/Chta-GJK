@@ -90,3 +90,43 @@ test('search treats invisible Unicode separators as word boundaries', () => {
   assert.equal(results.length, 1);
   assert.equal(results[0].id, 'hidden-separator');
 });
+
+test('search ranks exact phrase matches above chats with words spread across messages', () => {
+  const candidates = [
+    {
+      id: 'spread',
+      title: 'General notes',
+      messages: [
+        { role: 'user', text: 'weekend schedule' },
+        { role: 'assistant', text: 'trip ideas for later' }
+      ],
+      updated: 50
+    },
+    {
+      id: 'phrase',
+      title: 'General notes',
+      messages: [
+        { role: 'user', text: 'We can plan this later' },
+        { role: 'assistant', text: 'Here are weekend trip ideas' }
+      ],
+      updated: 1
+    }
+  ];
+  const results = searchChats(candidates, 'weekend trip');
+  assert.equal(results.length, 2);
+  assert.equal(results[0].id, 'phrase');
+  assert.equal(results[0].matchedRole, 'assistant');
+  assert.equal(results[0].snippet, 'Here are weekend trip ideas');
+});
+
+test('search snippets are capped to keep result rows compact', () => {
+  const longText = 'weekend trip ' + 'details '.repeat(30);
+  const results = searchChats([{
+    id: 'long',
+    title: 'Travel notes',
+    messages: [{ role: 'user', text: longText }]
+  }], 'weekend trip');
+  assert.equal(results.length, 1);
+  assert.ok(results[0].snippet.length <= 140);
+  assert.ok(results[0].snippet.endsWith('…'));
+});
