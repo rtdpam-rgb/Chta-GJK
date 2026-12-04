@@ -25,3 +25,21 @@ test('switching conversations aborts the previous response stream', () => {
 test('regeneration clears stale edit state before sending', () => {
   assert.match(app, /editingMessageRow=null;[\s\S]{0,120}regenerateTargetRow=row;[\s\S]{0,80}regeneratePending=true/);
 });
+
+test('manual stop aborts the active request without starting another send', () => {
+  assert.match(app, /if\(sendingMessage\)\{activeChatRequest\?\.abort\(\);return;\}send\(\)/);
+  assert.match(app, /requestController\.signal\.aborted&&error\.name==='AbortError'/);
+});
+
+test('chat-switch cancellation releases the composer and restores send controls', () => {
+  const cancel = app.match(/function cancelActiveChatRequest\(reason='chat-switch'\)\{[\s\S]*?\n\}/)?.[0] || '';
+  assert.match(cancel, /request\.abort\(reason\)/);
+  assert.match(cancel, /sendingMessage=false/);
+  assert.match(cancel, /activeChatRequest=null/);
+  assert.match(cancel, /removeAttribute\('aria-busy'\)/);
+  assert.match(cancel, /updateSendButtonState\(\)/);
+});
+
+test('an older aborted request cannot reset controls belonging to a newer request', () => {
+  assert.match(app, /if\(activeChatRequest===requestController\)\{[\s\S]*?sendingMessage=false;activeChatRequest=null/);
+});
