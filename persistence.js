@@ -557,10 +557,12 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       const incomingChats = isFullBackup ? payload.chats : payload.conversations;
       const known = new Set(chats.map(chat => chat.id));
       const folderMap = new Map();
+      const seenImportedFolderIds = new Set();
       let importedFolders = 0;
       if (Array.isArray(payload.folders)) {
         payload.folders.slice(0,100).forEach(raw => {
-          if (!raw || typeof raw.id !== 'string' || typeof raw.name !== 'string') return;
+          if (!raw || typeof raw.id !== 'string' || typeof raw.name !== 'string' || seenImportedFolderIds.has(raw.id)) return;
+          seenImportedFolderIds.add(raw.id);
           const cleanName = raw.name.trim().slice(0,40);
           if (!cleanName) return;
           let folder = folders.find(item => item.id === raw.id);
