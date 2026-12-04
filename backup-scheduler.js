@@ -68,6 +68,16 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
     window.alert('Time to create your encrypted Chta GJK backup. Open Backup → Encrypted Backup.');
   }
 
+  function openEncryptedBackupWhenReady(attempt = 0) {
+    const button = document.querySelector('#exportEncrypted');
+    if (button) { button.click(); return; }
+    if (attempt < 20) {
+      window.setTimeout(() => openEncryptedBackupWhenReady(attempt + 1), 250);
+      return;
+    }
+    openEncryptedBackup();
+  }
+
   async function showDeviceNotification(message, title = 'Chta GJK backup reminder', tag = 'chta-gjk-backup-reminder') {
     if (!('Notification' in window) || Notification.permission !== 'granted') return false;
     try {
@@ -180,6 +190,6 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
   if (launchUrl.searchParams.get('backupReminder') === '1') {
     launchUrl.searchParams.delete('backupReminder');
     window.history.replaceState({}, '', launchUrl.pathname + launchUrl.search + launchUrl.hash);
-    window.setTimeout(openEncryptedBackup, 500);
+    openEncryptedBackupWhenReady();
   }
 })();
