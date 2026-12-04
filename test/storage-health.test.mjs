@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRecoveryRecords, assessRecoveryMonitorStatus, assessRecoveryRestoreProtection, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
+import { analyzeRecoveryRecords, decideRecoverySnapshotSchedule, assessRecoveryMonitorStatus, assessRecoveryRestoreProtection, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
 
 const backup = { format: 'chta-gjk-local-backup', version: 2, chats: [{ id: 'chat-1', messages: [] }] };
 
@@ -108,4 +108,11 @@ test('recovery monitor classifies unavailable, damaged, low and healthy storage'
   const healthy = assessRecoveryMonitorStatus({available:true,verifiedSnapshots:4,corruptedSnapshots:0,duplicateSnapshots:0});
   assert.equal(healthy.level, 'healthy');
   assert.match(healthy.message, /4 verified/);
+});
+
+test('recovery scheduler debounces unchanged data and respects the minimum interval', () => {
+  assert.deepEqual(decideRecoverySnapshotSchedule({lastSnapshotAt:null,now:1000,contentChanged:true,minIntervalMs:60000}), {shouldSave:true,delayMs:0});
+  assert.deepEqual(decideRecoverySnapshotSchedule({lastSnapshotAt:1000,now:2000,contentChanged:true,minIntervalMs:60000}), {shouldSave:false,delayMs:59000});
+  assert.deepEqual(decideRecoverySnapshotSchedule({lastSnapshotAt:1000,now:61000,contentChanged:true,minIntervalMs:60000}), {shouldSave:true,delayMs:0});
+  assert.deepEqual(decideRecoverySnapshotSchedule({lastSnapshotAt:1000,now:61000,contentChanged:false,minIntervalMs:60000}), {shouldSave:false,delayMs:0});
 });
