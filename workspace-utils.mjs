@@ -257,14 +257,28 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
   });
   folderLimitSkipped += Math.max(0, incomingFolders.length - 100);
   let chatsWithUnrestoredFolder = 0;
+  let chatsWithTrimmedMessages = 0;
+  let messageCharsWillBeTrimmed = 0;
+  let remainingMessageChars = 2_000_000;
   for (const raw of (isFullBackup ? payload.chats : payload.conversations).slice(0, 500)) {
     const normalized = normalizeImportedChat(raw);
-    if (!normalized || !normalized.folderId || !importableChatIds.has(normalized.id)) continue;
-    if (!restorableFolderIds.has(normalized.folderId)) chatsWithUnrestoredFolder++;
+    if (!normalized || !importableChatIds.has(normalized.id)) continue;
+    if (normalized.folderId && !restorableFolderIds.has(normalized.folderId)) chatsWithUnrestoredFolder++;
+    const rawMessages = Array.isArray(raw.messages) ? raw.messages : [];
+    const validMessageChars = rawMessages.reduce((total, message) =>
+      total + (message && (message.role === 'user' || message.role === 'assistant') && typeof message.text === 'string' ? message.text.length : 0), 0);
+    const sanitized = sanitizeImportedMessages(rawMessages, remainingMessageChars);
+    remainingMessageChars -= sanitized.consumedChars;
+    const validMessageCount = rawMessages.filter(message =>
+      message && (message.role === 'user' || message.role === 'assistant') &&
+      typeof message.text === 'string' && message.text.length > 0).length;
+    if (sanitized.messages.length < validMessageCount || sanitized.consumedChars < validMessageChars) chatsWithTrimmedMessages++;
+    messageCharsWillBeTrimmed += Math.max(0, validMessageChars - sanitized.consumedChars);
   }
   return {
     importableChats, duplicateChats, invalidChats, newFolders,
     duplicateFolders, invalidFolders, folderLimitSkipped, chatsWithUnrestoredFolder,
+    chatsWithTrimmedMessages, messageCharsWillBeTrimmed,
     limited: (isFullBackup ? payload.chats : payload.conversations).length > 500
   };
 }

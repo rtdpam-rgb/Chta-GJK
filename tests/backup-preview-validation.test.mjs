@@ -18,6 +18,8 @@ test('accepts a version 2 full backup without profile data', () => {
     invalidFolders: 0,
     folderLimitSkipped: 0,
     chatsWithUnrestoredFolder: 0,
+    chatsWithTrimmedMessages: 0,
+    messageCharsWillBeTrimmed: 0,
     limited: false
   });
 });
@@ -108,4 +110,29 @@ test('counts repeated imported folder names as a duplicate instead of creating t
   });
   assert.equal(summary.newFolders, 1);
   assert.equal(summary.duplicateFolders, 1);
+});
+
+test('previews per-chat message-count and global character safety limits', () => {
+  const tooManyMessages = Array.from({ length: 151 }, (_, index) => ({
+    role: 'user',
+    text: 'x'
+  }));
+  const summary = summarizeChatImport({
+    format: 'chta-gjk-local-backup',
+    chats: [
+      { id: 'many-messages', messages: tooManyMessages },
+      { id: 'global-budget', messages: [{ role: 'assistant', text: 'y'.repeat(2_000_010) }] }
+    ]
+  });
+  assert.equal(summary.chatsWithTrimmedMessages, 2);
+  assert.equal(summary.messageCharsWillBeTrimmed, 1_980_011);
+});
+
+test('does not count duplicate chats when estimating message trimming', () => {
+  const summary = summarizeChatImport({
+    format: 'chta-gjk-local-backup',
+    chats: [{ id: 'existing', messages: [{ role: 'user', text: 'z'.repeat(2_000_010) }] }]
+  }, [{ id: 'existing' }], []);
+  assert.equal(summary.chatsWithTrimmedMessages, 0);
+  assert.equal(summary.messageCharsWillBeTrimmed, 0);
 });
