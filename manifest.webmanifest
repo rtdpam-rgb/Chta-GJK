@@ -2,10 +2,11 @@
   "id": "./",
   "name": "Chta GJK",
   "short_name": "Chta GJK",
-  "description": "Chta GJK AI chat app",
+  "description": "Chta GJK is an AI chat workspace for conversations, projects, and saved knowledge.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#090d1d",
   "theme_color": "#0b1024",
@@ -23,8 +24,5 @@
       "purpose": "maskable"
     }
   ],
-  "categories": [
-    "productivity",
-    "utilities"
-  ]
+  "categories": ["productivity", "utilities"]
 }
