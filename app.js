@@ -39,7 +39,7 @@ function renderSearchResults(){
  if(!results.length){searchResults.innerHTML='<div class="search-empty">No matching conversations found.</div>';return;}
  searchResults.innerHTML='';
  results.slice(0,30).forEach(result=>{
-  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;button.setAttribute('role','listitem');
+  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;button.dataset.messageIndex=String(result.matchedMessageIndex ?? -1);button.setAttribute('role','listitem');
   const title=document.createElement('strong');title.textContent=result.title;
   const snippet=document.createElement('span');snippet.className='search-snippet';snippet.textContent=result.snippet;
   const meta=document.createElement('small');meta.textContent=[result.matchCount?result.matchCount+' matching message'+(result.matchCount===1?'':'s'):'Title or tag match',result.matchedRole==='assistant'?'Assistant reply':result.matchedRole==='user'?'Your message':result.matchedRole==='tag'?'Tag':'Title',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ');
@@ -49,7 +49,7 @@ function renderSearchResults(){
 searchInput?.addEventListener('input',renderSearchResults);
 searchResults?.addEventListener('click',event=>{
  const result=event.target.closest('.search-result[data-chat-id]');if(!result)return;
- if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
+ if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId,Number(result.dataset.messageIndex))){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
 });
 searchInput?.addEventListener('keydown',event=>{
  if(event.key==='ArrowDown'&&focusSearchResult(0)){event.preventDefault();}
