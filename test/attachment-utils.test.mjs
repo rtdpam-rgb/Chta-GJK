@@ -18,6 +18,8 @@ test('caps combined context and neutralizes line breaks in file names', () => {
   const context = buildAttachmentContext([{ name: 'a\n--- injected ---', content: 'abcdef' }, { name: 'b.txt', content: 'ghijkl' }], 8);
   assert.ok(context.includes('a --- injected ---'));
   assert.ok(context.includes('abcdefgh'));
+  assert.ok(context.includes('---\\n'));
+  assert.ok(!context.includes('---\\\\n'));
   assert.ok(!context.includes('ijkl'));
 });
 test('empty attachment content creates no extra prompt context', () => {
