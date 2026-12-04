@@ -88,12 +88,12 @@ jobs:
             PACKAGE_INFO="$(adb shell dumpsys package com.chtagjk.app)"
             if ! printf '%s' "$PACKAGE_INFO" | grep -Fq 'versionName=3.16.0'; then
               echo "Installed Android package has an unexpected versionName."
-              printf '%s\\n' "$PACKAGE_INFO" | grep -E 'versionCode=|versionName=' || true
+              printf '%s\n' "$PACKAGE_INFO" | grep -E 'versionCode=|versionName=' || true
               exit 1
             fi
             if ! printf '%s' "$PACKAGE_INFO" | grep -Fq 'versionCode=31600'; then
               echo "Installed Android package has an unexpected versionCode."
-              printf '%s\\n' "$PACKAGE_INFO" | grep -E 'versionCode=|versionName=' || true
+              printf '%s\n' "$PACKAGE_INFO" | grep -E 'versionCode=|versionName=' || true
               exit 1
             fi
             echo "Chta GJK package ID, versionName, versionCode, and launch process verified."
