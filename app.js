@@ -65,7 +65,7 @@ searchResults?.addEventListener('keydown',event=>{
  else if(current<=0)searchInput?.focus();
  else focusSearchResult(current-1);
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
 function renderAssistantContent(container,source){
  container.replaceChildren();
  const addInline=(parent,value)=>{
