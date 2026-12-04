@@ -186,14 +186,20 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
     if (known.has(id)) duplicateChats++;
     else { known.add(id); importableChats++; }
   }
-  const folderNames = new Set(Array.isArray(existingFolders) ? existingFolders.map(folder => typeof folder?.name === 'string' ? folder.name.trim().toLocaleLowerCase() : '').filter(Boolean) : []);
+  const validExistingFolders = (Array.isArray(existingFolders) ? existingFolders : [])
+    .filter(folder => folder && typeof folder.id === 'string' && typeof folder.name === 'string')
+    .slice(0, 100);
+  const folderIds = new Set(validExistingFolders.map(folder => folder.id));
+  const folderNames = new Set(validExistingFolders.map(folder => folder.name.trim().toLocaleLowerCase()).filter(Boolean));
+  let remainingFolderSlots = Math.max(0, 100 - validExistingFolders.length);
   let newFolders = 0;
   for (const folder of (Array.isArray(payload.folders) ? payload.folders : []).slice(0, 100)) {
-    const name = typeof folder?.name === 'string' ? folder.name.trim().slice(0, 40) : '';
-    if (name && !folderNames.has(name.toLocaleLowerCase())) {
-      folderNames.add(name.toLocaleLowerCase());
-      newFolders++;
-    }
+    if (!folder || typeof folder.id !== 'string') continue;
+    const name = typeof folder.name === 'string' ? folder.name.trim().slice(0, 40) : '';
+    if (!name || folderIds.has(folder.id) || folderNames.has(name.toLocaleLowerCase()) || !remainingFolderSlots) continue;
+    folderNames.add(name.toLocaleLowerCase());
+    remainingFolderSlots--;
+    newFolders++;
   }
   return { importableChats, duplicateChats, invalidChats, newFolders, limited: (isFullBackup ? payload.chats : payload.conversations).length > 500 };
 }
