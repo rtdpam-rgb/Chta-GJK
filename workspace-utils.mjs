@@ -14,7 +14,13 @@ export function updateLibraryItem(items, id, updates) {
 }
 
 function normalizeLibrarySearchText(value) {
-  return String(value ?? '').normalize('NFKC').toLocaleLowerCase().replace(/\\s+/g, ' ').trim();
+  return String(value ?? '')
+    .normalize('NFKC')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLocaleLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export function filterLibraryItems(items, query = '', category = '') {
