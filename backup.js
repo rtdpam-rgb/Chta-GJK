@@ -48,6 +48,7 @@
       ];
       if (preview.limited) details.push('Only the first 500 chats can be imported');
       if (preview.folderLimitSkipped) details.push(preview.folderLimitSkipped + ' folder(s) skipped by the 100-folder limit');
+      if (preview.chatsWithUnrestoredFolder) details.push(preview.chatsWithUnrestoredFolder + ' chat(s) will be restored without their original folder');
       if (preview.profileIncluded) details.push('Profile preferences will also be restored');
       if (!preview.importableChats && !preview.newFolders && !preview.profileIncluded) { notify('No new chats, folders or valid profile preferences found in this backup'); return; }
       if (!window.confirm('Import preview\\n\\n' + details.join('\\n') + '\\n\\nContinue?')) return;
