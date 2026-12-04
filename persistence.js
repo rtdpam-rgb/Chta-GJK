@@ -405,6 +405,20 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     } else if (action === 'exportTxt') {
       const content=window.ChtaGJKHistory.exportChatText(chat.id).replace(new Date(chat.updated||Date.now()).toISOString(),new Date(chat.updated||Date.now()).toLocaleString());
       const blob=new Blob([content],{type:'text/plain;charset=utf-8'}); const url=URL.createObjectURL(blob); const link=document.createElement('a'); link.href=url; link.download=(chat.title||'chta-gjk-chat').replace(/[^a-z0-9-_]+/gi,'-').slice(0,60)+'.txt'; document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); status.textContent='● Chat exported as TXT';
+    } else if (action === 'exportMarkdown') {
+      const heading = (chat.title || 'Untitled conversation').replace(/[\\r\\n]+/g, ' ').trim();
+      const lines = ['# ' + heading, '', '_Exported from Chta GJK · ' + new Date(chat.updated || Date.now()).toLocaleString() + '_', ''];
+      chat.messages.forEach(message => {
+        lines.push('## ' + (message.role === 'user' ? 'You' : 'Chta GJK'), '', String(message.text || '').replace(/\\r\\n?/g, '\\n'), '');
+      });
+      const blob = new Blob([lines.join('\\n')], {type:'text/markdown;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = (heading || 'chta-gjk-chat').replace(/[^a-z0-9-_]+/gi,'-').slice(0,60) + '.md';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = '● Chat exported as Markdown';
     } else if (action === 'printPdf') {
       const printWindow = window.open('', '_blank');
       if (!printWindow) { status.textContent='! Allow pop-ups to print this conversation'; return; }
