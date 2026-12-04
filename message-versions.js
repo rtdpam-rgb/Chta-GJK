@@ -48,6 +48,8 @@ import { keepDialogFocus } from './dialog-utils.mjs';
     const items=read(),index=items.findIndex(item=>item.id===id);if(index<0)return;
     const item=items[index];
     if(button.dataset.versionCopy){try{await navigator.clipboard.writeText(item.text);notify('Version copied');}catch{notify('Could not copy this version');}return;}
+    items.splice(index,1);
+    if(!write(items))return;
     if(button.dataset.versionRestore){
       const row=document.createElement('div');row.className='message user';
       const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=item.text;row.append(bubble);
@@ -56,7 +58,7 @@ import { keepDialogFocus } from './dialog-utils.mjs';
       row.append(actions);messages.insertBefore(row,messages.children[Math.min(item.position,messages.children.length)]||null);
       notify('Previous version restored as a message');
     } else notify('Saved version removed');
-    items.splice(index,1);write(items);render();
+    render();
   });
   document.addEventListener('keydown',event=>keepDialogFocus(event,dialog,close));
   window.ChtaGJKVersions={save(row){const text=row.querySelector('.bubble')?.textContent||'';if(!text.trim())return;const items=read();items.push({id:globalThis.crypto?.randomUUID?.()||'version-'+Date.now()+'-'+Math.random().toString(36).slice(2),text,position:Array.prototype.indexOf.call(messages.children,row),savedAt:new Date().toISOString()});if(write(items)){count();notify('Previous message version saved');}},refresh(){count();if(!dialog.hidden)render();}};
