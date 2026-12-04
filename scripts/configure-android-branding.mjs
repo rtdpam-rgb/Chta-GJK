@@ -53,7 +53,7 @@ export async function configureAndroidBranding(androidRoot) {
   }
   await writeFile(stringsPath, strings, 'utf8');
 
-  await writeFile(path.join(valuesDir, 'colors.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="chta_icon_background">#0B0B19</color>\n</resources>\n`, 'utf8');
+  const colorsPath = path.join(valuesDir, 'colors.xml');\n  let colors;\n  try { colors = await readFile(colorsPath, 'utf8'); } catch { colors = '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n'; }\n  if (/<color name="chta_icon_background">[\\s\\S]*?<\\/color>/.test(colors)) {\n    colors = colors.replace(/<color name="chta_icon_background">[\\s\\S]*?<\\/color>/, '<color name="chta_icon_background">#0B0B19</color>');\n  } else {\n    colors = colors.replace('</resources>', '    <color name="chta_icon_background">#0B0B19</color>\\n</resources>');\n  }\n  await writeFile(colorsPath, colors, 'utf8');
   await writeFile(path.join(drawableDir, 'ic_launcher_foreground.xml'), foreground, 'utf8');
   await writeFile(path.join(drawableDir, 'chta_splash_icon.xml'), splashIcon, 'utf8');
   await writeFile(path.join(mipmapDir, 'ic_launcher.xml'), adaptiveIcon, 'utf8');
