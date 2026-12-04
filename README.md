@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.15.0
+## Current build: v3.16.0
 
 The repository currently includes:
 - ChatGPT-inspired responsive chat layout with a refined navigation rail, polished welcome screen, suggestion cards, and focused composer.
@@ -37,6 +37,15 @@ The repository currently includes:
 - Edit user messages, refresh preview responses, copy/share responses and provide local feedback.
 - Search supports multi-word queries, ranks title matches, shows matching-message counts and snippets, and opens matching or archived chats.
 - Add or remove conversation tags; pin chats as favorites.
+
+
+## App identity and release preparation
+
+- Confirmed Android application ID: `com.chtagjk.app` (from `capacitor.config.json`).
+- Product name and existing icon assets are documented in `docs/app-identity.md`.
+- Draft Google Play listing copy is in `docs/store-listing.md`.
+- Android signing, privacy, and store launch gates are tracked in `docs/release-readiness.md`.
+- Public publisher identity, support contact, copyright holder, and privacy-policy URL still require owner confirmation; no personal/legal details are guessed.
 
 ## Run locally
 
