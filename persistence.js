@@ -105,7 +105,7 @@ import { searchChats } from './search-utils.mjs';
     status.textContent = '● Chat loaded locally';
   }
   function createChat() {
-    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()};
+    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId:localStorage.getItem('chta-gjk-active-project-v1') || '',updated:Date.now()};
     chats.unshift(chat);
     renderChat(chat);
     persist();
@@ -212,6 +212,17 @@ import { searchChats } from './search-utils.mjs';
     search(query) {
       return searchChats(chats, query);
     },
+    listProjectChats(projectId) {
+      return chats.filter(chat => !chat.archived && chat.projectId === projectId).map(chat => ({id:chat.id,title:chat.title,updated:chat.updated})).sort((a,b) => b.updated-a.updated);
+    },
+    assignCurrentProject(projectId) {
+      const chat = current();
+      if (!chat) return false;
+      chat.projectId = typeof projectId === 'string' ? projectId.slice(0,100) : '';
+      chat.updated = Date.now();
+      persist(); renderLists();
+      return true;
+    },
     selectChat(id) {
       const chat = chats.find(item => item.id === id);
       if (!chat) return false;
@@ -223,7 +234,7 @@ import { searchChats } from './search-utils.mjs';
       return true;
     },
     clearAll() {
-      chats = [{id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()}];
+      chats = [{id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId:'',updated:Date.now()}];
       activeId = chats[0].id;
       messages.innerHTML = '';
       welcome?.classList.remove('hidden');
@@ -249,6 +260,7 @@ import { searchChats } from './search-utils.mjs';
           pinned:raw.pinned === true,
           archived:raw.archived === true,
           tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
+          projectId:typeof raw.projectId === 'string' ? raw.projectId.slice(0,100) : '',
           updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
         });
         known.add(raw.id);

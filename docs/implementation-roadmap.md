@@ -1,9 +1,34 @@
+## Version 2.5.3 progress
+- Extracted attachment validation and bounded prompt-context assembly into `attachment-utils.mjs`.
+- Added automated tests for supported formats, file-size/file-count limits, context truncation and filename line-break handling.
+
+## Version 2.5.2 progress
+- Prevented duplicate submissions during asynchronous attachment reads.
+- Kept the composer send/busy state consistent across attachment reading, API requests and errors.
+
+## Version 2.5.1 progress
+- Added drag-and-drop of supported text files directly onto the message composer.
+- Added a visible drop-target state and clear feedback when unsupported file types are skipped.
+- Kept the local-only file reading model and existing attachment limits.
+
+## Version 2.5.0 progress
+- Added browser-local text attachment support for TXT, Markdown, CSV, JSON, XML and LOG files.
+- Added removable attachment chips, a 2 MB per-file limit, a 10-file limit and an 80,000-character combined context cap.
+- Included selected file text in the next chat request while explicitly keeping binary upload and PDF/DOC parsing out of scope.
+
 ## Version 2.3 progress
 - Added an animated, accessible assistant response activity indicator instead of a plain static waiting message.
 - Improved the send button's disabled/active state and exposed response generation with `aria-busy`.
 - Respects reduced-motion preferences for the typing animation.
 
 # Chta GJK — Delivery Roadmap
+
+## Version 2.4 workspace progress
+- Added browser-local Projects with create, open, delete and active-project state.
+- Added a Library for reusable text notes, prompts and references with copy/delete actions.
+- New conversations inherit the active project; existing chats can be assigned from the Projects panel.
+- Project cards show their associated non-archived chat counts.
+- Project and Library data remain local to this browser; cloud sync and uploaded-file storage are not implemented.
 
 ## Implemented product foundation (v2.2)
 
@@ -95,3 +120,21 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Validated and allowlisted preference values on the server before adding them to the system prompt.
 - Added a mocked provider integration test to verify the request payload and returned assistant reply.
 - Clarified that there is no cross-chat memory or server-side chat database yet, and that chat content is forwarded to the configured provider.
+
+
+## v2.5.4 — attachment context cap correction
+- Corrected the attachment-context test to validate multiple file sections rather than assuming their contents are concatenated without headers.
+- Enforced the 80,000-character cap against the complete prompt context, including labels and separators.
+- Added coverage for the `.markdown` extension and total-context truncation.
+
+
+## v2.5.5 — clean new-chat attachment state
+- Starting a new conversation now clears any pending local attachments so files selected for one draft cannot accidentally carry into the next chat.
+- Added the main app entry script to the automated JavaScript syntax checks.
+
+
+
+## v2.5.6 — safer text decoding
+- Strip a leading UTF-8 BOM and normalize CRLF/CR line endings before adding attachment text to prompts.
+- Detect null-byte content and stop with a filename-specific message instead of sending binary-looking data as text.
+- Add automated tests for text normalization and binary-content rejection.

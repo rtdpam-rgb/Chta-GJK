@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v2.3
+## Current build: v2.5.6
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -17,6 +17,10 @@ The repository currently includes:
 - Multi-word local conversation search across titles, tags and message text, with ranked results, snippets and matching-message counts.
 - Refined dark/light visual themes, accessible focus states, improved message readability and mobile composer spacing.
 - Added a clear animated assistant typing state, accessible generation status, and composer feedback while an AI response is being prepared.
+- Added functional local Projects workspaces with create, open, active-state and delete controls.
+- Added a local Library for saving, copying and deleting reusable notes, prompts, links and reference text.
+- Projects and Library data persist in browser local storage; cloud sync and uploaded-file storage remain future work.
+- Local text attachments (TXT, MD, CSV, JSON, XML and LOG) can be included in chat context without uploading their binaries.
 - JSON backup export and restore/merge for local conversations.
 - Editable local profile preferences (display name, language and response style), also configurable in Settings.
 - Settings language and response-style controls stay synchronized with the local profile and affect AI requests.
@@ -34,18 +38,28 @@ Requirements: Node.js 20 or newer.
 2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
 3. Optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible provider.
 4. Run `npm start` and open `http://localhost:3000`.
-5. Run the automated checks with `npm test` (17 tests).
+5. Run the automated checks with `npm test` (25 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
 
-## Important limitations
+## Version 2.5.6 — tested attachment safeguards
+
+- Extracted attachment validation and prompt-context assembly into a small reusable module.\n- Normalize UTF-8 BOM and Windows line endings; reject binary-looking text files with null bytes.
+- Added automated tests for supported formats, file size/count limits, combined context truncation and safe file-name handling.
+
+## Version 2.5.2 — reliable attachment sending
+
+- Prevented duplicate sends while selected local files are being read.
+- Kept the send button and busy state consistent through file reading and network requests.
+
+## Version 2.5.1 — attachment workflow\n\n- Added drag-and-drop of supported text files into the composer with a visible drop target.\n- Added clearer feedback for unsupported file types.\n\n## Version 2.5.0 — local text attachments\n\n- Added local text-file context for TXT, MD, CSV, JSON, XML and LOG attachments, with drag-and-drop into the composer.\n- Added attachment chips with remove controls, per-file size limits and a total prompt-context cap.\n- Selected text is included with the next message; no file binary is uploaded or persisted.\n\n## Important limitations
 
 - AI replies require a valid provider key and network access; provider usage may incur charges.
 - The starter server has basic request validation, a request-size limit, same-origin checks, a simple per-IP rate limit and a provider timeout. Add production-grade rate limiting, authentication, abuse monitoring and privacy controls before public deployment.
 - Conversation history is stored in browser local storage on the current device. Only the active chat's most recent 20 messages are included as context for a request; there is no cross-chat memory or server-side conversation database yet.
 - Messages sent to `/api/chat` are forwarded to the configured AI provider. Review that provider's data-use and retention terms before sending sensitive information.
 - JSON backup files are user-managed; keep them private because they may contain conversation text.
-- Attachments, voice, connected apps and login are currently interface previews, not production integrations. Profile preferences are saved locally on this browser only.
+- Text attachments support TXT, MD, CSV, JSON, XML and LOG files up to 2 MB each (10 files maximum). Their text is read in the browser and included in the next chat prompt; files are not uploaded or stored by the app. PDF/DOC parsing, binary uploads, voice, connected apps and login are not connected. Profile preferences are saved locally on this browser only.
 - No installable Android APK is available yet.
 
 ## Security direction
