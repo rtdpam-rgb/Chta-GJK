@@ -461,6 +461,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       return {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
     },
     search(query) {
+      updateCurrent();
       return searchChats(chats, query);
     },
     listArchived() { return chats.filter(chat=>chat.archived).sort((a,b)=>b.updated-a.updated).map(chat=>({...chat})); },
