@@ -14,15 +14,19 @@
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-labelledby', 'messageTrashTitle');
-  dialog.innerHTML = '<div class="message-trash-card"><header><div><h2 id="messageTrashTitle">Deleted messages</h2><p>Messages stay here on this device until restored or permanently removed.</p></div><button type="button" data-trash-close aria-label="Close recycle bin">×</button></header><div class="message-trash-list" aria-live="polite"></div><footer><button type="button" data-trash-empty class="trash-empty">Empty Recycle Bin</button><button type="button" data-trash-close>Close</button></footer></div>';
+  dialog.innerHTML = '<div class="message-trash-card"><header><div><h2 id="messageTrashTitle">Deleted messages</h2><p>Messages stay here on this device until restored or permanently removed.</p><label class="message-archive-search-label" for="messageTrashSearch">Search deleted messages</label><input id="messageTrashSearch" class="message-archive-search" type="search" placeholder="Search message text…" autocomplete="off"></div><button type="button" data-trash-close aria-label="Close recycle bin">×</button></header><div class="message-trash-list" aria-live="polite"></div><footer><button type="button" data-trash-empty class="trash-empty">Empty Recycle Bin</button><button type="button" data-trash-close>Close</button></footer></div>';
   document.body.append(dialog);
   const list = dialog.querySelector('.message-trash-list');
+  const search = dialog.querySelector('#messageTrashSearch');
   const count = () => { const n = read().length; trigger.setAttribute('aria-label', 'Recycle Bin, ' + n + ' deleted messages'); trigger.title = 'Recycle Bin (' + n + ')'; trigger.dataset.trashCount = String(n); };
   function render() {
     const items = read();
+    const query = search.value.trim().toLocaleLowerCase();
+    const filtered = items.filter(item => !query || (String(item.text || '') + ' ' + (item.role === 'assistant' ? 'Chta GJK assistant' : 'You user') + ' ' + String(item.deletedAt || '')).toLocaleLowerCase().includes(query));
     list.replaceChildren();
     if (!items.length) { const empty = document.createElement('p'); empty.className = 'message-trash-empty'; empty.textContent = 'Your Recycle Bin is empty.'; list.append(empty); }
-    items.slice().reverse().forEach(item => {
+    else if (!filtered.length) { const empty = document.createElement('p'); empty.className = 'message-trash-empty'; empty.textContent = 'No deleted messages match your search.'; list.append(empty); }
+    filtered.slice().reverse().forEach(item => {
       const card = document.createElement('article'); card.className = 'message-trash-item';
       const copy = document.createElement('div'); copy.className = 'message-trash-copy';
       const role = document.createElement('strong'); role.textContent = item.role === 'assistant' ? 'Chta GJK' : 'You';
@@ -39,6 +43,7 @@
   function open() { render(); dialog.hidden = false; dialog.querySelector('[data-trash-close]').focus(); }
   function close() { dialog.hidden = true; trigger.focus(); }
   trigger.addEventListener('click', open);
+  search.addEventListener('input', render);
   dialog.addEventListener('click', event => {
     if (event.target === dialog || event.target.closest('[data-trash-close]')) { close(); return; }
     if (event.target.closest('[data-trash-empty]')) {
