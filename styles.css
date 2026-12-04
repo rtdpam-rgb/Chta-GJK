@@ -382,3 +382,5 @@ body.light #historySort{background:#fff;color:#555;border-color:#ddd}
 .library-bulk-actions button:disabled{opacity:.45;cursor:not-allowed}
 .library-item{gap:10px}
 .library-select-control{flex:0 0 auto}
+
+.message.search-match-highlight .bubble{outline:2px solid var(--cyan);outline-offset:4px;box-shadow:0 0 0 7px color-mix(in srgb,var(--cyan) 13%,transparent);animation:search-match-pulse 1.2s ease-in-out 2}@keyframes search-match-pulse{50%{outline-color:var(--accent);box-shadow:0 0 0 10px color-mix(in srgb,var(--accent) 10%,transparent)}}
