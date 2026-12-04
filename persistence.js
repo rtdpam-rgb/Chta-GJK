@@ -185,6 +185,19 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     persist();
     renderLists();
   }
+
+  // Flush pending conversation and draft changes when the tab is backgrounded
+  // or closed; the debounce timer may not get a chance to fire during unload.
+  function flushCurrentState() {
+    if (restoring) return;
+    updateCurrent();
+    flushPersist();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushCurrentState();
+  });
+  window.addEventListener('pagehide', flushCurrentState);
+
   function renderFolders() {
     const target = document.querySelector('#folderList');
     if (!target) return;
