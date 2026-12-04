@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -289,6 +289,16 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, filterChatFolders, cre
       const ids=[...selectedChatIds]; const action=bulkAction.dataset.bulkAction;
       const undoSnapshot=createChatUndoSnapshot(chats, activeId);
       if(!ids.length){status.textContent='! Select at least one chat';return;}
+      if(action==='export'){
+        const bundle=createChatExportBundle(chats,ids);
+        if(!bundle){status.textContent='! No selected chats could be exported';return;}
+        const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json;charset=utf-8'});
+        const url=URL.createObjectURL(blob); const link=document.createElement('a');
+        link.href=url; link.download='chta-gjk-selected-chats-'+new Date().toISOString().slice(0,10)+'.json';
+        document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+        selectedChatIds.clear(); selectionMode=false; renderLists();
+        status.textContent=\x60● \x24{bundle.conversations.length} chat(s) exported as JSON backup\x60; return;
+      }
       if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
       if(action==='move'){
         const folderId=document.querySelector('#bulkFolderSelect')?.value||'';
