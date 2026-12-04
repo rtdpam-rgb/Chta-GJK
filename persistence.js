@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot } from './storage-recovery.mjs';
+import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, getRecoveryStorageHealth } from './storage-recovery.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
@@ -493,6 +493,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
     previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },
     inspectImportData(payload) { return inspectChatBackup(payload); },
     async listRecoverySnapshots() { return await listRecoverySnapshots(); },
+    async getStorageHealth() { return await getRecoveryStorageHealth(); },
     async restoreFromIndexedDB() {
       const backup = await readLatestRecoverySnapshot();
       if (!backup || !inspectChatBackup(backup) || !Array.isArray(backup.chats)) return 0;

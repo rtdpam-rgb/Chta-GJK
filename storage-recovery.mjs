@@ -118,3 +118,38 @@ export async function readLatestRecoverySnapshot(options = {}) {
     db?.close();
   }
 }
+
+export function analyzeRecoveryRecords(records) {
+  const items = Array.isArray(records) ? records : [];
+  const verified = items.filter(item => inspectRecoveryEnvelope(item));
+  const groups = new Map();
+  verified.forEach(item => groups.set(item.checksum, (groups.get(item.checksum) || 0) + 1));
+  const duplicateGroups = [...groups.values()].filter(count => count > 1).length;
+  const duplicateSnapshots = [...groups.values()].reduce((sum, count) => sum + Math.max(0, count - 1), 0);
+  return {
+    totalSnapshots: items.length,
+    verifiedSnapshots: verified.length,
+    corruptedSnapshots: items.length - verified.length,
+    duplicateGroups,
+    duplicateSnapshots,
+    latestSnapshotAt: verified.reduce((latest, item) => Math.max(latest, item.createdAt), 0) || null
+  };
+}
+
+export async function getRecoveryStorageHealth(options = {}) {
+  let db;
+  try {
+    db = await openRecoveryDatabase(options.indexedDB);
+    const records = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const request = tx.objectStore(STORE_NAME).getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not inspect recovery storage'));
+    });
+    return { available: true, ...analyzeRecoveryRecords(records) };
+  } catch (_) {
+    return { available: false, totalSnapshots: 0, verifiedSnapshots: 0, corruptedSnapshots: 0, duplicateGroups: 0, duplicateSnapshots: 0, latestSnapshotAt: null };
+  } finally {
+    db?.close();
+  }
+}
