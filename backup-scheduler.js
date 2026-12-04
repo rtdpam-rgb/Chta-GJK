@@ -156,4 +156,13 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
   });
   updateForm();
   startTimer();
+
+  // A notification can be tapped when no app window exists. The service worker
+  // launches this URL and we open the encrypted-backup flow after the UI loads.
+  const launchUrl = new URL(window.location.href);
+  if (launchUrl.searchParams.get('backupReminder') === '1') {
+    launchUrl.searchParams.delete('backupReminder');
+    window.history.replaceState({}, '', launchUrl.pathname + launchUrl.search + launchUrl.hash);
+    window.setTimeout(openEncryptedBackup, 500);
+  }
 })();
