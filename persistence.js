@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, assessRecoveryRestoreProtection, assessRecoveryMonitorStatus, getRecoveryStorageHealth, repairRecoveryStorage, decideRecoverySnapshotSchedule, assessRecoverySnapshotQuality } from './storage-recovery.mjs';
+import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, assessRecoveryRestoreProtection, assessRecoveryMonitorStatus, getRecoveryStorageHealth, repairRecoveryStorage, decideRecoverySnapshotSchedule, assessRecoverySnapshotQuality, recommendRecoverySnapshot } from './storage-recovery.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
@@ -475,9 +475,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
     } else if (action === 'moveFolder') {
       const choices = ['No folder', ...folders.map(folder => folder.name)];
-      const answer = prompt('Move chat to folder:
-' + choices.map((name,index)=>`${index}: ${name}`).join('
-'), '0');
+      const answer = prompt('Move chat to folder:\n' + choices.map((name,index)=>`${index}: ${name}`).join('\n'), '0');
       if (answer !== null) { const index=Number(answer); if(Number.isInteger(index)&&index>=0&&index<choices.length){ chat.folderId=index===0?'':folders[index-1].id; chat.updated=Date.now(); persist(); renderLists(); status.textContent=index===0?'● Chat removed from folder':'● Chat moved to folder'; } }
     } else if (action === 'tag') {
       const value = prompt('Add a short tag (leave empty to remove)', chat.tag || '');
@@ -524,6 +522,18 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
     previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },
     inspectImportData(payload) { return inspectChatBackup(payload); },
     async listRecoverySnapshots() { return await listRecoverySnapshots(); },
+    async recommendRecoverySnapshot() {
+      const snapshots = await listRecoverySnapshots();
+      updateCurrent();
+      const currentBackup = {format:'chta-gjk-local-backup',version:2,folders,chats};
+      const candidates = await Promise.all(snapshots.map(async metadata => {
+        const backup = await readRecoverySnapshotById(metadata.id);
+        if (!backup) return null;
+        const quality = assessRecoverySnapshotQuality({backup,createdAt:metadata.createdAt,integrityVerified:true});
+        return {...metadata,backup,quality,integrityVerified:true};
+      }));
+      return recommendRecoverySnapshot(candidates.filter(Boolean),currentBackup);
+    },
     async assessRecoverySnapshotQuality(snapshotId) {
       const snapshots = await listRecoverySnapshots();
       const metadata = snapshots.find(item => item.id === snapshotId);
