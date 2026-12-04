@@ -4,12 +4,13 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v1.9
+## Current build: v2.0
 
 The repository currently includes:
 - Responsive chat interface with desktop sidebar and mobile drawer.
 - Dark/light theme and keyboard shortcuts.
 - Message composer connected to the server-side AI chat route, Markdown formatting and code-copy controls.
+- Regenerate assistant responses through the configured AI provider; failed requests are excluded from future AI context and saved conversation history.
 - Local image preview gallery (preview only; files are not uploaded to a server).
 - Slash commands for common interface actions.
 - Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
@@ -31,7 +32,7 @@ Requirements: Node.js 20 or newer.
 2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
 3. Optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible provider.
 4. Run `npm start` and open `http://localhost:3000`.
-5. Run the server checks with `npm test`.
+5. Run the server checks with `npm test` (12 automated tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
 
