@@ -51,3 +51,31 @@ test('queries whose words are spread across title and messages still find the ch
   assert.equal(results[0].id, 'a');
   assert.equal(results[0].matchCount, 0);
 });
+
+test('search ignores punctuation differences between the query and saved text', () => {
+  const results = searchChats(chats, 'weekend, trip!');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'a');
+});
+
+test('search applies Unicode compatibility normalization', () => {
+  const fullWidthChat = [{
+    id: 'unicode',
+    title: 'Study notes',
+    messages: [{ role: 'user', text: 'Ｃｏｍｐｕｔｉｎｇ basics' }]
+  }];
+  const results = searchChats(fullWidthChat, 'computing');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'unicode');
+});
+
+test('search keeps Hindi text searchable after Unicode normalization', () => {
+  const hindiChats = [{
+    id: 'hindi',
+    title: 'हिंदी नोट्स',
+    messages: [{ role: 'user', text: 'भारत की राजधानी दिल्ली है।' }]
+  }];
+  const results = searchChats(hindiChats, 'राजधानी दिल्ली');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'hindi');
+});
