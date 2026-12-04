@@ -125,7 +125,7 @@ test('previews per-chat message-count and global character safety limits', () =>
     ]
   });
   assert.equal(summary.chatsWithTrimmedMessages, 2);
-  assert.equal(summary.messageCharsWillBeTrimmed, 11);
+  assert.equal(summary.messageCharsWillBeTrimmed, 1_980_011);
 });
 
 test('does not count duplicate chats when estimating message trimming', () => {
