@@ -548,7 +548,8 @@ messages.addEventListener('click', event => {
    }
    if (button.dataset.messageBulk === 'delete') {
      if (!confirm('Delete ' + rows.length + ' selected message(s) from this conversation?')) return;
-     rows.forEach(row => { window.ChtaGJKTrash?.save(row); row.remove(); });
+     rows.forEach(row => window.ChtaGJKTrash?.save(row));
+     rows.forEach(row => row.remove());
      selected.clear();
      update();
      toast(rows.length + ' messages deleted');
