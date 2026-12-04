@@ -39,7 +39,7 @@ export async function configureAndroidBranding(androidRoot) {
   let styles = await readFile(stylesPath, 'utf8');
   const launchStyle = /(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)[\s\S]*?(<\/style>)/;
   if (!launchStyle.test(styles)) throw new Error('Could not find AppTheme.NoActionBarLaunch in generated styles.xml; refusing to apply a partial splash theme.');
-  styles = styles.replace(launchStyle, '$1\n        <item name="android:windowSplashScreenBackground">#0B0B19</item>\n        <item name="android:windowSplashScreenAnimatedIcon">@drawable/c hta_splash_icon</item>\n        <item name="android:windowSplashScreenAnimationDuration">400</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n    $2'.replace('@drawable/c hta_splash_icon','@drawable/chta_splash_icon'));
+  styles = styles.replace(launchStyle, '$1\n        <item name="android:windowSplashScreenBackground">#0B0B19</item>\n        <item name="android:windowSplashScreenAnimatedIcon">@drawable/chta_splash_icon</item>\n        <item name="android:windowSplashScreenAnimationDuration">400</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n    $2');
   await writeFile(stylesPath, styles, 'utf8');
 
   const stringsPath = path.join(valuesDir, 'strings.xml');
@@ -58,13 +58,13 @@ export async function configureAndroidBranding(androidRoot) {
   try {
     colors = await readFile(colorsPath, 'utf8');
   } catch {
-    colors = '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n';
+    colors = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n';
   }
-  const iconBackground = /<color name="chta_icon_background">[\\s\\S]*?<\\/color>/;
+  const iconBackground = /<color name="chta_icon_background">[\s\S]*?<\/color>/;
   if (iconBackground.test(colors)) {
     colors = colors.replace(iconBackground, '<color name="chta_icon_background">#0B0B19</color>');
   } else {
-    colors = colors.replace('</resources>', '    <color name="chta_icon_background">#0B0B19</color>\\n</resources>');
+    colors = colors.replace('</resources>', '    <color name="chta_icon_background">#0B0B19</color>\n</resources>');
   }
   await writeFile(colorsPath, colors, 'utf8');
   await writeFile(path.join(drawableDir, 'ic_launcher_foreground.xml'), foreground, 'utf8');
