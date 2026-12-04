@@ -76,8 +76,7 @@ jobs:
             adb install artifacts/app-debug.apk
             adb shell am start -n com.chtagjk.app/.MainActivity
             sleep 15
-            adb shell pidof com.chtagjk.app
-            if [ "$?" -ne 0 ]; then
+            if ! adb shell pidof com.chtagjk.app; then
               echo "Chta GJK process did not remain running after launch."
               adb logcat -d -t 500
               exit 1
