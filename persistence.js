@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, assessRecoveryRestoreProtection, assessRecoveryMonitorStatus, getRecoveryStorageHealth, repairRecoveryStorage } from './storage-recovery.mjs';
+import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, assessRecoveryRestoreProtection, assessRecoveryMonitorStatus, getRecoveryStorageHealth, repairRecoveryStorage, decideRecoverySnapshotSchedule } from './storage-recovery.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
@@ -77,7 +77,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
   }
   let activeId = localStorage.getItem(ACTIVE_KEY);
   if (!chats.some(c => c.id === activeId && !c.archived)) activeId = chats.find(c => !c.archived)?.id || null;
-  let restoring = false, creatingNew = false, saveTimer;
+  let restoring = false, creatingNew = false, saveTimer, recoverySnapshotTimer;\n  const RECOVERY_SNAPSHOT_DEBOUNCE_MS = 1500;\n  const RECOVERY_SNAPSHOT_MIN_INTERVAL_MS = 60_000;\n  const RECOVERY_SNAPSHOT_CHECK_INTERVAL_MS = 5 * 60_000;
 
   const current = () => chats.find(c => c.id === activeId);
   function saveAutoBackupSnapshot(force = false) {
