@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
+        webView.setBackgroundColor(android.graphics.Color.BLACK);
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
