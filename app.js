@@ -12,7 +12,7 @@ $('#closeSidebar').addEventListener('click',closeSidebar);overlay.addEventListen
 function openModal(id){closeModals();$('#'+id).classList.remove('hidden');overlay.classList.remove('hidden')}
 function closeModals(){document.querySelectorAll('.modal,.search-modal').forEach(x=>x.classList.add('hidden'));if(!sidebar.classList.contains('open'))overlay.classList.add('hidden')}
 document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',closeModals));
-$('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',closeModals);
+$('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>window.ChtaGJKVoice?.toggle());$('#endVoice').addEventListener('click',()=>window.ChtaGJKVoice?.stop());
 $('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()});
 const searchInput=$('#searchInput'),searchResults=$('#searchResults'),searchModal=$('#searchModal');
 searchModal?.setAttribute('role','dialog');searchModal?.setAttribute('aria-modal','true');searchModal?.setAttribute('aria-label','Search conversations');
