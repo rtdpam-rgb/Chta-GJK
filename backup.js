@@ -36,9 +36,15 @@
       const payload = JSON.parse(await file.text());
       if (!window.ChtaGJKHistory) throw new Error('History manager unavailable');
       const api = window.ChtaGJKHistory;
+      const metadata = api.inspectImportData(payload);
+      if (!metadata) throw new Error('This file is not a valid Chta GJK backup or its version is unsupported.');
       const preview = api.previewImportData(payload);
       if (!preview) throw new Error('This file is not a valid Chta GJK backup.');
       const details = [
+        metadata.kind + (metadata.version ? ' (v' + metadata.version + ')' : ''),
+        metadata.exportedAt ? 'Created: ' + new Date(metadata.exportedAt).toLocaleString() : 'Created date: unavailable',
+        metadata.chatCount + ' chat(s) in file',
+        metadata.folderCount + ' folder(s) in file',
         preview.importableChats + ' new chat(s)',
         preview.duplicateChats + ' duplicate(s) skipped',
         preview.newFolders + ' new folder(s)',
@@ -46,7 +52,7 @@
       ];
       if (preview.limited) details.push('Only the first 500 chats can be imported');
       if (!preview.importableChats && !preview.newFolders) { notify('No new chats or folders found in this backup'); return; }
-      if (!window.confirm('Import preview\\n\\n' + details.join('\\n') + '\\n\\nContinue?')) return;
+      if (!window.confirm('Import preview\n\n' + details.join('\n') + '\n\nContinue?')) return;
       const added = api.importData(payload);
       notify(added ? added + ' chat' + (added === 1 ? '' : 's') + ' restored' : 'No new chats found in this backup');
     } catch (error) {
