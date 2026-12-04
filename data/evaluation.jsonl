@@ -6,7 +6,7 @@
 {"text":"User: What does book mean in Hindi?\nAssistant: Book का हिंदी अर्थ किताब है।","topic":"vocabulary"}
 {"text":"User: What does happy mean in Hindi?\nAssistant: Happy का हिंदी अर्थ खुश है।","topic":"vocabulary"}
 {"text":"User: सप्ताह में कितने दिन होते हैं?\nAssistant: सप्ताह में सात दिन होते हैं।","topic":"knowledge"}
-{"text":"User: पानी का सूत्र बताओ।\nAssistant: पानी का रासायनिक सूत्र H₂O है।","topic":"knowledge"}
+{"text":"User: पानी का सूत्र बताओ।\nAssistant: पानी का रासायनिक सूत्र H2O है।","topic":"knowledge"}
 {"text":"User: पौधे भोजन कैसे बनाते हैं?\nAssistant: पौधे प्रकाश संश्लेषण से भोजन बनाते हैं।","topic":"knowledge"}
 {"text":"User: नमस्ते\nAssistant: नमस्ते! मैं आपकी मदद कैसे कर सकता हूँ?","topic":"dialogue"}
 {"text":"User: धन्यवाद\nAssistant: आपका स्वागत है!","topic":"dialogue"}
