@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats } from './workspace-utils.mjs';
+import { createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -14,9 +14,16 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
   const ACTIVE_KEY = 'chta-gjk-active-conversation-v2';
   const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
   const SORT_KEY = 'chta-gjk-history-sort-v1';
+  const FOLDER_SORT_KEY = 'chta-gjk-folder-sort-v1';
   const historySort = document.querySelector('#historySort');
+  let folderSortPreferences = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(FOLDER_SORT_KEY) || '{}');
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) folderSortPreferences = saved;
+  } catch (_) {}
   const savedSort = localStorage.getItem(SORT_KEY);
-  if (historySort) historySort.value = ['newest','oldest','title'].includes(savedSort) ? savedSort : 'newest';
+  const defaultSort = ['newest','oldest','title'].includes(savedSort) ? savedSort : 'newest';
+  if (historySort) historySort.value = getFolderSortMode(folderSortPreferences, '', defaultSort);
   let folders = [];
   try { const saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
   let selectedFolderId = '';
@@ -90,7 +97,7 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
     historyList.innerHTML = '';
     pinnedList.innerHTML = '';
     renderFolders();
-    const activeChats = sortConversationChats(chats.filter(c => !c.archived && !c.pinned && (!selectedFolderId || c.folderId === selectedFolderId)), historySort?.value || 'newest');
+    const activeChats = sortConversationChats(chats.filter(c => !c.archived && !c.pinned && (!selectedFolderId || c.folderId === selectedFolderId)), historySort?.value || defaultSort);
     const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => b.updated-a.updated);
     const archivedChats = chats.filter(c => c.archived).sort((a,b) => b.updated-a.updated);
     const searchQuery = (document.querySelector('#searchInput')?.value || '').trim().toLowerCase();
@@ -174,7 +181,12 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
     persist();
   }
 
-  historySort?.addEventListener('change', () => { localStorage.setItem(SORT_KEY, historySort.value); renderLists(); });
+  historySort?.addEventListener('change', () => {
+    folderSortPreferences = updateFolderSortPreference(folderSortPreferences, selectedFolderId, historySort.value) || folderSortPreferences;
+    localStorage.setItem(FOLDER_SORT_KEY, JSON.stringify(folderSortPreferences));
+    if (!selectedFolderId) localStorage.setItem(SORT_KEY, historySort.value);
+    renderLists();
+  });
 
   renderLists();
   renderChat(current());
@@ -275,7 +287,12 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
       return;
     }
     const folder = event.target.closest('.folder-item[data-folder-id]');
-    if (folder) { selectedFolderId = folder.dataset.folderId; renderLists(); return; }
+    if (folder) {
+      selectedFolderId = folder.dataset.folderId;
+      if (historySort) historySort.value = getFolderSortMode(folderSortPreferences, selectedFolderId, defaultSort);
+      renderLists();
+      return;
+    }
     if (event.target.closest('#createChatFolder')) { const name=prompt('Create a chat folder'); if(name?.trim()){ const clean=name.trim().slice(0,40); if(folders.some(f=>f.name.toLowerCase()===clean.toLowerCase())) { status.textContent='! Folder already exists'; return; } folders.push({id:makeId(),name:clean,created:Date.now()}); persist(); renderLists(); status.textContent='● Folder created'; } return; }
     const item = event.target.closest('.history-item[data-chat-id]');
     if (!item) return;
