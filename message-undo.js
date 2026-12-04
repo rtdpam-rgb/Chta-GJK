@@ -20,7 +20,7 @@
       composer.value = previousDraft;
       composer.dispatchEvent(new Event('input', { bubbles: true }));
       composer.focus();
-      toast.textContent = 'Message edit undone';
+      toast.textContent = 'Message action undone';
       pendingUndo = null;
     };
 
@@ -40,11 +40,11 @@
   }
 
   document.addEventListener('click', event => {
-    const action = event.target.closest('[data-message-action="edit"]');
+    const action = event.target.closest('[data-message-action="edit"], [data-message-action="delete"]');
     if (!action || !messages.contains(action)) return;
     const snapshot = Array.from(messages.children, node => node.cloneNode(true));
     const previousDraft = composer.value;
-    // app.js performs the edit after this capture-phase listener.
+    // app.js performs the edit or deletion after this capture-phase listener.
     setTimeout(() => {
       if (messages.children.length !== snapshot.length) offerUndo(snapshot, previousDraft);
     }, 0);
