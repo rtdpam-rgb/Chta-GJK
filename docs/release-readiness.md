@@ -9,9 +9,11 @@
 - [ ] Confirm copyright holder
 
 ## Android build and signing
-- [x] Capacitor Android build workflow exists for a debug APK.\n- [x] CI stamps generated Android Gradle metadata with versionName 3.16.0 and versionCode 31600.\n- [x] Automated tests cover the Android version-stamping helper.
+- [x] Capacitor Android build workflow exists for a debug APK.
+- [x] CI stamps generated Android Gradle metadata with versionName 3.16.0 and versionCode 31600.
+- [x] Automated tests cover the Android version-stamping helper.
 - [x] CI workflow installs and launches the debug APK in an Android emulator.
-- [ ] Confirm final Android versionName and incrementing versionCode.
+- [x] Set Android versionName to 3.16.0 and initial CI versionCode to 31600; increment versionCode for every subsequent Play release.
 - [ ] Generate and securely back up the release keystore.
 - [ ] Add release signing values as protected GitHub Actions secrets.
 - [ ] Build a release-signed APK for direct distribution, if required.
