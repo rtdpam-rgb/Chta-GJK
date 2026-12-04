@@ -5,3 +5,7 @@ export function removeItemAfterSuccessfulWrite(items, index, write) {
   if (typeof write !== 'function' || write(next) !== true) return null;
   return { item, items: next };
 }
+
+export function isRelevantStorageEvent(event, key) {
+  return Boolean(event && (event.key === key || event.key === null));
+}

@@ -1,6 +1,6 @@
 /* Chta GJK — recover deleted messages from a local recycle bin. */
 import { keepDialogFocus } from './dialog-utils.mjs';
-import { removeItemAfterSuccessfulWrite } from './storage-utils.mjs';
+import { isRelevantStorageEvent, removeItemAfterSuccessfulWrite } from './storage-utils.mjs';
 
 (() => {
   'use strict';
@@ -85,5 +85,10 @@ import { removeItemAfterSuccessfulWrite } from './storage-utils.mjs';
     items.push({ id: globalThis.crypto?.randomUUID?.() || 'trash-' + Date.now() + '-' + Math.random().toString(36).slice(2), role: row.classList.contains('assistant') ? 'assistant' : 'user', text, position: Array.prototype.indexOf.call(messages.children, row), deletedAt: new Date().toISOString() });
     write(items); count();
   } };
+  window.addEventListener('storage', event => {
+    if (!isRelevantStorageEvent(event, KEY)) return;
+    count();
+    if (!dialog.hidden) render();
+  });
   count();
 })();
