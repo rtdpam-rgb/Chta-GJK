@@ -245,3 +245,22 @@ test('accepts only supported bulk chat actions', () => {
   for (const action of ['delete', 'archive', 'pin', 'unpin', 'move']) assert.equal(isBulkChatAction(action), true);
   for (const action of ['', 'restore', 'export', null, {}, 'DELETE']) assert.equal(isBulkChatAction(action), false);
 });
+
+test('duplicates selected chats with unique ids and independent messages', () => {
+  const chats = [
+    { id: 'a', title: 'Alpha', pinned: true, archived: true, messages: [{ role: 'user', text: 'Hello' }] },
+    { id: 'b', title: 'Beta', messages: [] }
+  ];
+  const copies = duplicateSelectedChats(chats, ['a', 'missing'], 123);
+  assert.equal(copies.length, 1);
+  assert.equal(copies[0].title, 'Copy of Alpha');
+  assert.equal(copies[0].pinned, false);
+  assert.equal(copies[0].archived, false);
+  assert.equal(copies[0].updated, 123);
+  assert.notEqual(copies[0].id, 'a');
+  copies[0].messages[0].text = 'Changed';
+  assert.equal(chats[0].messages[0].text, 'Hello');
+  const again = duplicateSelectedChats([...chats, ...copies], ['a'], 123);
+  assert.notEqual(again[0].id, copies[0].id);
+  assert.deepEqual(duplicateSelectedChats(null, ['a']), []);
+});
