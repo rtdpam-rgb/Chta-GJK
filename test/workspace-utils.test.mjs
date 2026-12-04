@@ -264,3 +264,14 @@ test('duplicates selected chats with unique ids and independent messages', () =>
   assert.notEqual(again[0].id, copies[0].id);
   assert.deepEqual(duplicateSelectedChats(null, ['a']), []);
 });
+
+
+test('Library search normalizes Unicode compatibility forms and repeated whitespace', () => {
+  const items = [
+    { id: 'full-width', title: 'Ｆｕｌｌｗｉｄｔｈ   Notes', body: 'ＡＢＣ   reference', category: 'Ｓｔｕｄｙ' },
+    { id: 'legacy', title: 'Old reference', body: 'plain text' }
+  ];
+  assert.deepEqual(filterLibraryItems(items, 'fullwidth notes', 'study').map(item => item.id), ['full-width']);
+  assert.deepEqual(filterLibraryItems(items, 'abc reference').map(item => item.id), ['full-width']);
+  assert.deepEqual(filterLibraryItems(items, '', 'GENERAL').map(item => item.id), ['legacy']);
+});
