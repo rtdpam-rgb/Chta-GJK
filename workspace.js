@@ -88,7 +88,7 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     else if (tab === 'library') renderLibrary('');
     else if (tab === 'saved') renderLibrary('Bookmarks');
     else if (tab === 'gpts' || tab === 'explore') {
-      panel().innerHTML = '<h3>Assistants</h3><p>Purpose-built assistants will appear here as they become available.</p><div class="workspace-empty"><b>Assistant directory coming next.</b>Your Projects and Library are now usable local workspaces.</div>';
+      if (window.ChtaGJKAssistants?.render) window.ChtaGJKAssistants.render(panel()); else panel().innerHTML = '<div class="workspace-empty">Loading assistants…</div>';
     }
   }
 
