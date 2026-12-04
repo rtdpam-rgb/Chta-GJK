@@ -234,7 +234,7 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
 
 export function sanitizeImportedMessages(messages, remainingChars = 2_000_000) {
   if (!Array.isArray(messages)) return { messages: [], consumedChars: 0 };
-  let remaining = Number.isFinite(remainingChars) ? Math.max(0, Math.floor(remainingChars)) : 0;
+  let remaining = remainingChars === Number.POSITIVE_INFINITY ? 2_000_000 : (Number.isFinite(remainingChars) ? Math.max(0, Math.floor(remainingChars)) : 0);
   const clean = [];
   let newerFingerprint = null;
   for (const message of messages.slice(-150).reverse()) {
