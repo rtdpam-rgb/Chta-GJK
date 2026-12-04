@@ -275,3 +275,14 @@ test('Library search normalizes Unicode compatibility forms and repeated whitesp
   assert.deepEqual(filterLibraryItems(items, 'abc reference').map(item => item.id), ['full-width']);
   assert.deepEqual(filterLibraryItems(items, '', 'GENERAL').map(item => item.id), ['legacy']);
 });
+
+
+test('Library search ignores accents and combining marks', () => {
+  const items = [
+    { id: 'accented', title: 'Café résumé', body: 'naïve coöperate' },
+    { id: 'plain', title: 'Cafe resume', body: 'naive cooperate' }
+  ];
+  assert.deepEqual(filterLibraryItems(items, 'cafe resume').map(item => item.id), ['accented', 'plain']);
+  assert.deepEqual(filterLibraryItems(items, 'naive cooperate').map(item => item.id), ['accented', 'plain']);
+  assert.deepEqual(filterLibraryItems([{ id: 'decomposed', title: 'Cafe\\u0301 notes', body: 'text' }], 'cafe notes').map(item => item.id), ['decomposed']);
+});
