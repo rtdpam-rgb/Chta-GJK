@@ -156,9 +156,10 @@ test('exports only selected conversations with detached message data and a versi
     { id: 'a', title: 'Alpha', messages: [{ role: 'user', text: 'Hello' }], folderId: 'work' },
     { id: 'b', title: 'Beta', messages: [{ role: 'assistant', text: 'World' }] }
   ];
-  const bundle = createChatExportBundle(chats, ['b', 'missing', 'a']);
+  const bundle = createChatExportBundle(chats, ['b', 'missing', 'a'], [{ id: 'work', name: 'Work' }, { id: 'other', name: 'Other' }]);
   assert.equal(bundle.format, 'chta-gjk-chat-export');
   assert.equal(bundle.version, 1);
+  assert.deepEqual(bundle.folders, [{ id: 'work', name: 'Work' }]);
   assert.deepEqual(bundle.conversations.map(chat => chat.id), ['a', 'b']);
   bundle.conversations[0].messages[0].text = 'Changed';
   assert.equal(chats[0].messages[0].text, 'Hello');
