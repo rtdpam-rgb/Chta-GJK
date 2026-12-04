@@ -25,8 +25,16 @@ async function loadEnvFile() {
   } catch {}
 }
 
+function applySecurityHeaders(res) {
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
+  res.setHeader('x-permitted-cross-domain-policies', 'none');
+}
+
 function sendJson(res, status, data) {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  applySecurityHeaders(res);
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(data));
 }
 
@@ -197,6 +205,7 @@ async function handleChatStream(req, res) {
       });
     }
     if (!response.body) return sendJson(res, 502, { error: 'The AI provider did not return a readable stream.' });
+    applySecurityHeaders(res);
     res.writeHead(200, {
       'content-type': 'text/event-stream; charset=utf-8',
       'cache-control': 'no-cache, no-transform',
@@ -255,7 +264,8 @@ async function serveStatic(req, res, pathname) {
     const info = await stat(filePath);
     if (!info.isFile()) return sendJson(res, 404, { error: 'Not found.' });
     const body = await readFile(filePath);
-    res.writeHead(200, { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'content-length': body.length, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+    applySecurityHeaders(res);
+    res.writeHead(200, { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'content-length': body.length, 'cache-control': 'no-cache' });
     if (req.method === 'HEAD') return res.end();
     res.end(body);
   } catch { sendJson(res, 404, { error: 'Not found.' }); }
