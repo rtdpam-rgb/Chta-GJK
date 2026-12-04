@@ -88,7 +88,13 @@ import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext, norm
       let remaining = ATTACHMENT_LIMITS.maxTextChars;
       for (const file of files) {
         if (remaining <= 0) break;
-        let content;\n        try {\n          content = normalizeAttachmentText(await file.text());\n        } catch (error) {\n          throw new Error(file.name + ': ' + (error.message || 'Could not read this text file.'));\n        }\n        content = content.slice(0, remaining);
+        let content;
+        try {
+          content = normalizeAttachmentText(await file.text());
+        } catch (error) {
+          throw new Error(file.name + ': ' + (error.message || 'Could not read this text file.'));
+        }
+        content = content.slice(0, remaining);
         entries.push({ name: file.name, content });
         remaining -= content.length;
       }
