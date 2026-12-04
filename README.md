@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v2.6.0
+## Current build: v2.7.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -20,7 +20,7 @@ The repository currently includes:
 - Added functional local Projects workspaces with create, open, active-state and delete controls.
 - Deleting a Project now safely unassigns its chats instead of orphaning or deleting their history; chats remain available in the main history.
 - Added a local Library for saving, copying and deleting reusable notes, prompts, links and reference text.
-- Projects and Library data persist in browser local storage; cloud sync and uploaded-file storage remain future work.
+- Projects and Library data persist in browser local storage; project cards can expand to browse and open their active chats. Cloud sync and uploaded-file storage remain future work.
 - Local text attachments (TXT, MD, CSV, JSON, XML and LOG) can be included in chat context without uploading their binaries.
 - JSON backup export and restore/merge for local conversations.
 - Editable local profile preferences (display name, language and response style), also configurable in Settings.
@@ -39,9 +39,15 @@ Requirements: Node.js 20 or newer.
 2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
 3. Optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible provider.
 4. Run `npm start` and open `http://localhost:3000`.
-5. Run the automated checks with `npm test` (27 tests).
+5. Run the automated checks with `npm test` (29 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 2.7.0 — browse chats inside Projects
+
+- Project cards now expand to show active conversations assigned to that Project.
+- Open a listed conversation directly from its Project without losing the main history view.
+- Added tested filtering that excludes archived chats from the Project list.
 
 ## Version 2.6.0 — safer project lifecycle
 
