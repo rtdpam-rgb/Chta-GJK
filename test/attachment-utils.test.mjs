@@ -36,8 +36,14 @@ test('empty attachment content creates no extra prompt context', () => {
 test('normalizes UTF-8 BOM and Windows line endings', () => {
   assert.equal(normalizeAttachmentText('\uFEFFfirst\r\nsecond\rthird'), 'first\nsecond\nthird');
 });
-test('rejects binary-looking content with null bytes', () => {
-  assert.throws(() => normalizeAttachmentText('plain\u0000binary'), /binary data/);
+test('rejects binary-looking content with null bytes and control characters', () => {
+  for (const value of ['plain\u0000binary', 'text\u0007bell', 'text\u001Fcontrol', 'text\u007Fdelete']) {
+    assert.throws(() => normalizeAttachmentText(value), /binary data/);
+  }
+});
+
+test('preserves normal text whitespace while rejecting binary control bytes', () => {
+  assert.equal(normalizeAttachmentText('first\tcolumn\nsecond\rthird'), 'first\tcolumn\nsecond\nthird');
 });
 
 import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocumentText } from '../document-utils.mjs';
