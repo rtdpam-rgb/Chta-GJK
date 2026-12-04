@@ -107,22 +107,28 @@
     if (!api) { notify('Chat history is not ready yet'); return; }
     const snapshots = await api.listRecoverySnapshots();
     if (!snapshots.length) { notify('No verified recovery history is available'); return; }
-    const [qualityResults, recommendation] = await Promise.all([
+    const [qualityResults, recommendation, timeline] = await Promise.all([
       Promise.all(snapshots.map(snapshot => api.assessRecoverySnapshotQuality(snapshot.id))),
-      api.recommendRecoverySnapshot()
+      api.recommendRecoverySnapshot(),
+      api.getRecoverySnapshotTimeline()
     ]);
+    const timelineById = new Map(timeline.map(item => [item.id, item]));
     const recommendedIndex = recommendation?.recommended
       ? snapshots.findIndex(snapshot => snapshot.id === recommendation.recommended.id) : -1;
     const options = snapshots.map((snapshot, index) => {
       const quality = qualityResults[index];
       const rating = quality ? quality.score + '/100 · ' + quality.label : 'Quality unavailable';
       const badge = index === recommendedIndex ? ' ★ RECOMMENDED' : '';
-      return (index + 1) + '. ' + new Date(snapshot.createdAt).toLocaleString() + ' — ' + snapshot.chatCount + ' chat(s) — ' + rating + badge;
+      const change = timelineById.get(snapshot.id)?.changes;
+      const delta = change
+        ? ' · Δ chats +' + change.addedChats + '/-' + change.removedChats + ', messages ' + (change.messageDelta >= 0 ? '+' : '') + change.messageDelta
+        : ' · baseline';
+      return (index + 1) + '. ' + new Date(snapshot.createdAt).toLocaleString() + ' — ' + snapshot.chatCount + ' chat(s) — ' + rating + delta + badge;
     });
     const recommendationNote = recommendedIndex >= 0
-      ? 'Suggested recovery point: option ' + (recommendedIndex + 1) + ' (ranked by quality, freshness and overlap with current chats). This is guidance only; nothing is restored automatically.\\n\\n'
-      : 'No safe recommendation could be calculated; review the verified snapshots manually.\\n\\n';
-    const choice = window.prompt('Verified Recovery History\\n\\n' + recommendationNote + options.join('\\n') + '\\n\\nEnter the number to restore (Cancel to keep current chats):', String(recommendedIndex >= 0 ? recommendedIndex + 1 : 1));
+      ? 'Suggested recovery point: option ' + (recommendedIndex + 1) + ' (ranked by quality, freshness and overlap with current chats). This is guidance only; nothing is restored automatically.\n\n'
+      : 'No safe recommendation could be calculated; review the verified snapshots manually.\n\n';
+    const choice = window.prompt('Verified Recovery History\n\n' + recommendationNote + options.join('\n') + '\n\nEnter the number to restore (Cancel to keep current chats):', String(recommendedIndex >= 0 ? recommendedIndex + 1 : 1));
     if (choice === null) return;
     const selectedIndex = Number.parseInt(choice, 10) - 1;
     if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= snapshots.length) {
