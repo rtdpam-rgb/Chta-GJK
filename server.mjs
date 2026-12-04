@@ -51,7 +51,12 @@ function validateMessages(payload) {
     }
   }
   if (!messages.some(message => message.role === 'user')) return { error: 'A user message is required.' };
-  return { messages };
+  const raw = payload.preferences && typeof payload.preferences === 'object' ? payload.preferences : {};
+  const preferences = {
+    language: ['Auto', 'English', 'हिन्दी'].includes(raw.language) ? raw.language : 'Auto',
+    style: ['Balanced', 'Concise', 'Detailed'].includes(raw.style) ? raw.style : 'Balanced'
+  };
+  return { messages, preferences };
 }
 
 function sameOrigin(req) {
@@ -90,6 +95,15 @@ async function handleChat(req, res) {
     providerUrl = baseUrl + '/chat/completions';
   } catch { return sendJson(res, 500, { error: 'The AI provider URL must be a valid HTTPS URL.' }); }
 
+  const { language, style } = validated.preferences;
+  const preferenceNotes = [
+    language === 'English' ? 'Prefer English unless the user explicitly uses another language.' : '',
+    language === 'हिन्दी' ? 'Prefer Hindi unless the user explicitly uses another language.' : '',
+    style === 'Concise' ? 'Keep answers concise and direct.' : '',
+    style === 'Detailed' ? 'Give thorough explanations with useful structure when appropriate.' : ''
+  ].filter(Boolean).join(' ');
+  const systemPrompt = 'You are Chta GJK, a helpful, clear, and thoughtful AI assistant. Reply in the language used by the user when practical.' + (preferenceNotes ? ' User response preferences: ' + preferenceNotes : '');
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
@@ -98,7 +112,7 @@ async function handleChat(req, res) {
       headers: { authorization: 'Bearer ' + apiKey, 'content-type': 'application/json' },
       body: JSON.stringify({
         model: process.env.AI_MODEL || 'gpt-4o-mini',
-        messages: [{ role: 'system', content: 'You are Chta GJK, a helpful, clear, and thoughtful AI assistant. Reply in the language used by the user when practical.' }, ...validated.messages],
+        messages: [{ role: 'system', content: systemPrompt }, ...validated.messages],
         temperature: 0.7
       }),
       signal: controller.signal
