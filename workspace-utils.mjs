@@ -158,3 +158,32 @@ export function claimImportedChatId(rawId, knownIds) {
   knownIds.add(id);
   return id;
 }
+
+export function summarizeChatImport(payload, existingChats = [], existingFolders = []) {
+  const isFullBackup = payload?.format === 'chta-gjk-local-backup' && Array.isArray(payload.chats);
+  const isSelectedExport = payload?.format === 'chta-gjk-chat-export' && Array.isArray(payload.conversations);
+  if (!isFullBackup && !isSelectedExport) return null;
+  const known = new Set(Array.isArray(existingChats) ? existingChats.map(chat => chat?.id).filter(id => typeof id === 'string') : []);
+  let importableChats = 0;
+  let duplicateChats = 0;
+  let invalidChats = 0;
+  for (const chat of (isFullBackup ? payload.chats : payload.conversations).slice(0, 500)) {
+    if (!chat || typeof chat !== 'object' || !Array.isArray(chat.messages) || typeof chat.id !== 'string' || !chat.id.trim()) {
+      invalidChats++;
+      continue;
+    }
+    const id = chat.id.trim().slice(0, 100);
+    if (known.has(id)) duplicateChats++;
+    else { known.add(id); importableChats++; }
+  }
+  const folderNames = new Set(Array.isArray(existingFolders) ? existingFolders.map(folder => folder?.name?.trim().toLocaleLowerCase()).filter(Boolean) : []);
+  let newFolders = 0;
+  for (const folder of (Array.isArray(payload.folders) ? payload.folders : []).slice(0, 100)) {
+    const name = typeof folder?.name === 'string' ? folder.name.trim().slice(0, 40) : '';
+    if (name && !folderNames.has(name.toLocaleLowerCase())) {
+      folderNames.add(name.toLocaleLowerCase());
+      newFolders++;
+    }
+  }
+  return { importableChats, duplicateChats, invalidChats, newFolders, limited: (isFullBackup ? payload.chats : payload.conversations).length > 500 };
+}
