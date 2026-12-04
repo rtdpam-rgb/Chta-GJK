@@ -186,7 +186,7 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
     if (known.has(id)) duplicateChats++;
     else { known.add(id); importableChats++; }
   }
-  const folderNames = new Set(Array.isArray(existingFolders) ? existingFolders.map(folder => folder?.name?.trim().toLocaleLowerCase()).filter(Boolean) : []);
+  const folderNames = new Set(Array.isArray(existingFolders) ? existingFolders.map(folder => typeof folder?.name === 'string' ? folder.name.trim().toLocaleLowerCase() : '').filter(Boolean) : []);
   let newFolders = 0;
   for (const folder of (Array.isArray(payload.folders) ? payload.folders : []).slice(0, 100)) {
     const name = typeof folder?.name === 'string' ? folder.name.trim().slice(0, 40) : '';
