@@ -83,6 +83,14 @@ class TinyGPT(nn.Module):
 
     @torch.no_grad()
     def generate(self, idx, max_new_tokens=200, temperature=0.8, top_k=40):
+        if max_new_tokens < 0:
+            raise ValueError("max_new_tokens must be non-negative")
+        if temperature <= 0:
+            raise ValueError("temperature must be greater than zero")
+        if top_k < 0:
+            raise ValueError("top_k must be non-negative; use 0 to disable filtering")
+        if idx.ndim != 2 or idx.size(1) == 0:
+            raise ValueError("idx must be a non-empty 2D token tensor")
         self.eval()
         for _ in range(max_new_tokens):
             context = idx[:, -self.block_size:]
