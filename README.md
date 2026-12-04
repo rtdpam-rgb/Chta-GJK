@@ -60,7 +60,7 @@ The Android debug build workflow now stamps the generated Gradle project with ve
 
 ## Run locally
 
-Requirements: Node.js 20 or newer.
+Requirements: Node.js 22 or newer.
 
 1. Copy `.env.example` to `.env`.
 2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
