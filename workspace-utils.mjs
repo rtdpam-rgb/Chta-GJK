@@ -219,3 +219,8 @@ export function setChatTag(chats, selectedIds, tag) {
   }
   return updated;
 }
+
+
+export function isBulkChatAction(action) {
+  return ['delete', 'archive', 'pin', 'unpin', 'move'].includes(action);
+}
