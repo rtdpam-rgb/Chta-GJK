@@ -129,17 +129,27 @@ test('ignores invalid stored folder sort preferences and safely handles malforme
 });
 
 
-test('bulk undo snapshots restore chats and nested messages without sharing mutable objects', () => {
-  const chats = [{ id: 'a', title: 'Alpha', archived: false, messages: [{ role: 'user', text: 'Keep me' }] }];
+test('bulk undo snapshots deeply isolate nested chat metadata and message payloads', () => {
+  const chats = [{
+    id: 'a', title: 'Alpha', archived: false,
+    settings: { labels: ['important'], view: { compact: true } },
+    messages: [{ role: 'user', text: 'Keep me', attachment: { name: 'notes.txt', tags: ['work'] } }]
+  }];
   const snapshot = createChatUndoSnapshot(chats, 'a');
   chats[0].archived = true;
+  chats[0].settings.view.compact = false;
+  chats[0].settings.labels.push('changed');
   chats[0].messages[0].text = 'Changed';
+  chats[0].messages[0].attachment.tags.push('changed');
   const restored = restoreChatUndoSnapshot(snapshot);
   assert.equal(restored.activeId, 'a');
   assert.equal(restored.chats[0].archived, false);
+  assert.equal(restored.chats[0].settings.view.compact, true);
+  assert.deepEqual(restored.chats[0].settings.labels, ['important']);
   assert.equal(restored.chats[0].messages[0].text, 'Keep me');
-  restored.chats[0].messages[0].text = 'Restored edit';
-  assert.equal(snapshot.chats[0].messages[0].text, 'Keep me');
+  assert.deepEqual(restored.chats[0].messages[0].attachment.tags, ['work']);
+  restored.chats[0].messages[0].attachment.name = 'edited.txt';
+  assert.equal(snapshot.chats[0].messages[0].attachment.name, 'notes.txt');
   assert.equal(restoreChatUndoSnapshot(null), null);
 });
 
