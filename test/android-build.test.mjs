@@ -26,3 +26,21 @@ test('web build creates a frontend-only bundle with all runtime assets', async (
 test('web build refuses to replace the project root', async () => {
   await assert.rejects(buildWeb(path.resolve('.')), /Build output must be the www directory/);
 });
+
+
+test('Capacitor native UX config enables safe status bar and keyboard resizing', async () => {
+  const config = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
+  assert.equal(config.plugins.StatusBar.style, 'LIGHT');
+  assert.equal(config.plugins.StatusBar.overlaysWebView, true);
+  assert.equal(config.plugins.Keyboard.resize, 'body');
+  assert.equal(config.plugins.Keyboard.resizeOnFullScreen, true);
+});
+
+test('mobile web shell opts into display cutout safe-area insets', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(css, /safe-area-inset-top/);
+  assert.match(css, /safe-area-inset-bottom/);
+  assert.match(css, /100dvh/);
+});
