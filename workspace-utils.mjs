@@ -119,3 +119,16 @@ export function filterChatFolders(folders, query = '') {
   const normalized = String(query ?? '').trim().toLocaleLowerCase();
   return folders.filter(folder => folder && typeof folder.id === 'string' && typeof folder.name === 'string' && (!normalized || folder.name.toLocaleLowerCase().includes(normalized))).slice(0, 100);
 }
+
+
+export function createChatExportBundle(chats, selectedIds) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds)) return null;
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  if (!ids.size) return null;
+  const conversations = chats.filter(chat => chat && ids.has(chat.id)).map(chat => ({
+    ...chat,
+    messages: Array.isArray(chat.messages) ? chat.messages.filter(Boolean).map(message => ({ ...message })) : []
+  }));
+  if (!conversations.length) return null;
+  return { format: 'chta-gjk-chat-export', version: 1, exportedAt: new Date().toISOString(), conversations };
+}
