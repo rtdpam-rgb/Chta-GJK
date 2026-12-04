@@ -6,7 +6,7 @@ function findNormalizedMatchOffset(value, term) {
     const codePoint = String.fromCodePoint(value.codePointAt(index));
     const chunk = codePoint.normalize('NFKC').toLocaleLowerCase();
     for (const character of chunk) {
-      const normalizedCharacter = /[\\p{P}\\p{S}\\s]/u.test(character) ? ' ' : character;
+      const normalizedCharacter = /[\p{P}\p{S}\s]/u.test(character) ? ' ' : character;
       if (normalizedCharacter === ' ' && (!normalized || normalized.endsWith(' '))) continue;
       normalized += normalizedCharacter;
       originalOffsets.push(index);
@@ -22,7 +22,7 @@ function findNormalizedMatchOffset(value, term) {
 
 function normalizeSearchText(value) {
   return String(value || '').normalize('NFKC').toLocaleLowerCase()
-    .replace(/[\\p{P}\\p{S}]+/gu, ' ').replace(/\\s+/g, ' ').trim();
+    .replace(/[\p{P}\p{S}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function dateBoundary(value, end = false) {
