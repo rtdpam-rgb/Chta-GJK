@@ -1,3 +1,9 @@
+## Version 2.9.0 progress
+- Added categories to Library notes, with built-in suggestions and support for custom category names.
+- Added category filtering that combines with instant text search.
+- Kept older saved notes compatible by treating missing categories as General.
+- Added regression coverage for category updates, legacy-note fallback and combined filters.
+
 ## Version 2.8.0 progress
 - Added in-place editing for saved Library notes while preserving stable IDs and original creation timestamps.
 - Added instant local search across Library titles and note bodies.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterProjectChats, unassignProjectChats, updateLibraryItem } from '../workspace-utils.mjs';
+import { filterLibraryItems, filterProjectChats, unassignProjectChats, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -52,4 +52,24 @@ test('rejects missing Library notes and empty replacement content', () => {
   assert.equal(updateLibraryItem(items, 'missing', { title: 'New', body: 'Text' }), false);
   assert.equal(updateLibraryItem(items, 'note-1', { title: '', body: 'Text' }), false);
   assert.equal(items[0].title, 'Keep');
+});
+
+test('updates a Library note category and defaults blank categories to General', () => {
+  const items = [{ id: 'note-1', title: 'Title', body: 'Body', createdAt: '2026-01-01T00:00:00.000Z' }];
+  assert.equal(updateLibraryItem(items, 'note-1', { category: ' Study ' }), true);
+  assert.equal(items[0].category, 'Study');
+  assert.equal(updateLibraryItem(items, 'note-1', { category: '  ' }), true);
+  assert.equal(items[0].category, 'General');
+});
+
+test('filters Library notes by text and category together, with legacy notes in General', () => {
+  const items = [
+    { id: 'a', title: 'Math notes', body: 'Algebra basics', category: 'Study' },
+    { id: 'b', title: 'Math project', body: 'Budget plan', category: 'Work' },
+    { id: 'c', title: 'Old reference', body: 'Math formulas' }
+  ];
+  assert.deepEqual(filterLibraryItems(items, 'math', 'Study').map(item => item.id), ['a']);
+  assert.deepEqual(filterLibraryItems(items, 'math', 'General').map(item => item.id), ['c']);
+  assert.deepEqual(filterLibraryItems(items, '', 'Work').map(item => item.id), ['b']);
+  assert.deepEqual(filterLibraryItems(null, 'math'), []);
 });
