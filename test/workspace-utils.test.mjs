@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -164,4 +164,19 @@ test('exports only selected conversations with detached message data and a versi
   assert.equal(chats[0].messages[0].text, 'Hello');
   assert.equal(createChatExportBundle(chats, []), null);
   assert.equal(createChatExportBundle(null, ['a']), null);
+});
+
+
+test('restores only selected archived chats and leaves active chats unchanged', () => {
+  const chats = [
+    { id: 'a', archived: true, updated: 1 },
+    { id: 'b', archived: false, updated: 2 },
+    { id: 'c', archived: true, updated: 3 }
+  ];
+  assert.equal(restoreArchivedChats(chats, ['a', 'missing', 'c']), 2);
+  assert.equal(chats[0].archived, false);
+  assert.equal(chats[2].archived, false);
+  assert.equal(chats[1].updated, 2);
+  assert.equal(restoreArchivedChats(chats, ['a', 'b']), 0);
+  assert.equal(restoreArchivedChats(null, ['a']), 0);
 });
