@@ -164,7 +164,23 @@ document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats'
 
 $('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));$('#chatMore').addEventListener('click',()=>toast('Conversation menu preview'));selectTab('general');
 
-$('#collapseSidebar').addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
+const collapseSidebarButton=$('#collapseSidebar');
+function setSidebarCollapsed(collapsed){
+ sidebar.classList.toggle('collapsed',collapsed);
+ collapseSidebarButton.setAttribute('aria-expanded',String(!collapsed));
+ collapseSidebarButton.setAttribute('aria-label',collapsed?'Expand sidebar':'Collapse sidebar');
+ collapseSidebarButton.title=collapsed?'Expand sidebar':'Collapse sidebar';
+ try{localStorage.setItem('cgjk-sidebar-collapsed',collapsed?'1':'0')}catch{}
+}
+try{setSidebarCollapsed(localStorage.getItem('cgjk-sidebar-collapsed')==='1')}catch{setSidebarCollapsed(false)}
+collapseSidebarButton.addEventListener('click',()=>setSidebarCollapsed(!sidebar.classList.contains('collapsed')));
+document.addEventListener('keydown',event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='b'&&!event.altKey){
+  const target=event.target;
+  if(target instanceof HTMLElement&&(/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)||target.isContentEditable))return;
+  event.preventDefault();setSidebarCollapsed(!sidebar.classList.contains('collapsed'));
+ }
+});
 $('#shareTop').addEventListener('click',()=>toast('Share links will be available when chat sync is connected'));
 $('#exportChat').addEventListener('click',()=>{const rows=[...messages.querySelectorAll('.message')];if(!rows.length){toast('There are no messages to export yet');return;}const lines=rows.map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||''));const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chta-gjk-conversation.txt';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);toast('Conversation exported as a text file')});
 $('#chatMore').addEventListener('click',e=>{e.stopPropagation();$('#contextMenu').classList.toggle('hidden')});
