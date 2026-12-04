@@ -78,6 +78,22 @@ test('extracts and normalizes PDF and DOCX text through injected parsers', async
   assert.equal(await extractDocumentText(file('sample.docx'), parsers), 'DOCX content');
 });
 
+test('rejects extracted document text containing binary control characters', async () => {
+  const file = { name: 'report.docx', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
+  await assert.rejects(
+    extractDocumentText(file, { async docx() { return 'report\\u0000binary'; } }),
+    /binary or unsupported control characters/
+  );
+});
+
+test('normalizes extracted document line endings and preserves tabs', async () => {
+  const file = { name: 'report.docx', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
+  assert.equal(
+    await extractDocumentText(file, { async docx() { return '\\uFEFFfirst\\r\\nsecond\\tcolumn'; } }),
+    'first\\nsecond\\tcolumn'
+  );
+});
+
 test('reports scanned or empty documents without sending blank context', async () => {
   const file = { name: 'scan.pdf', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
   await assert.rejects(extractDocumentText(file, { async pdf() { return '  '; } }), /No selectable text/);
