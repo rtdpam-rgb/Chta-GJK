@@ -350,3 +350,14 @@ test('static server serves profile modules with cross-tab synchronization hooks'
     assert.match(accountScript, /chta-profile-updated/);
   });
 });
+
+test('Settings Center uses a compact touch-friendly mobile navigation layout', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/styles.css');
+    assert.equal(response.status, 200);
+    const stylesheet = await response.text();
+    assert.match(stylesheet, /@media\s*\(max-width:\s*600px\)/);
+    assert.match(stylesheet, /#settingsModal \.settings-nav\{[^}]*overflow-x:auto/s);
+    assert.match(stylesheet, /#settingsModal \.settings-layout\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
+  });
+});
