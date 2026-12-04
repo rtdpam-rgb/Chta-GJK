@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.6.0
+## Current build: v3.7.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -21,6 +21,7 @@ The repository currently includes:
 - Deleting a Project now safely unassigns its chats instead of orphaning or deleting their history; chats remain available in the main history.
 - Added a local Library for saving, searching, editing, categorizing, copying and deleting reusable notes, prompts, links and reference text.
 - Projects and Library data persist in browser local storage; project cards can expand to browse and open their active chats, start a fresh chat directly inside a project, or assign the current chat. Cloud sync and uploaded-file storage remain future work.
+- Assistant responses can be saved directly to the local Library from the message action bar, with duplicate detection and safe storage handling.
 - Local text attachments (TXT, MD, CSV, JSON, XML and LOG) plus PDF/DOCX text extraction can be included in chat context without uploading the original files.
 - JSON backup export and restore/merge for local conversations.
 - Editable local profile preferences (display name, language and response style), also configurable in Settings.
@@ -42,6 +43,12 @@ Requirements: Node.js 20 or newer.
 5. Run the automated checks with `npm test` (45 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.7.0 — save assistant responses to Library
+
+- Added a Save action to assistant messages so useful answers can be stored in the local Library without copy/paste.
+- Added duplicate-response detection, a 6,000-character storage limit, and user feedback for successful or failed saves.
+- Saved responses use the same local Library store and appear alongside manually created notes.
 
 ## Version 3.6.0 — create conversations directly inside Projects
 
