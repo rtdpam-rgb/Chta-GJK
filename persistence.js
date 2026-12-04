@@ -76,10 +76,10 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
     const target = document.querySelector('#folderList');
     if (!target) return;
     target.innerHTML = '';
-    const all = document.createElement('button'); all.type='button'; all.className='folder-item' + (!selectedFolderId ? ' selected' : ''); all.textContent='All chats'; all.dataset.folderId=''; target.append(all);
+    const all = document.createElement('button'); all.type='button'; all.className='folder-item' + (!selectedFolderId ? ' selected' : ''); all.textContent='All chats'; all.dataset.folderId=''; all.title='Drop a chat here to move it out of folders'; target.append(all);
     folders.forEach(folder => {
       const row=document.createElement('div'); row.className='folder-row';
-      const button=document.createElement('button'); button.type='button'; button.className='folder-item' + (selectedFolderId===folder.id?' selected':''); button.dataset.folderId=folder.id;
+      const button=document.createElement('button'); button.type='button'; button.className='folder-item' + (selectedFolderId===folder.id?' selected':''); button.dataset.folderId=folder.id; button.title='Drop a chat here to move it into '+folder.name;
       const count=chats.filter(c=>!c.archived&&c.folderId===folder.id).length; button.textContent='▰ '+folder.name+' · '+count;
       const rename=document.createElement('button'); rename.type='button'; rename.className='folder-action'; rename.dataset.folderAction='rename'; rename.dataset.folderId=folder.id; rename.textContent='✎'; rename.setAttribute('aria-label','Rename '+folder.name); rename.title='Rename folder';
       const remove=document.createElement('button'); remove.type='button'; remove.className='folder-action folder-delete'; remove.dataset.folderAction='delete'; remove.dataset.folderId=folder.id; remove.textContent='×'; remove.setAttribute('aria-label','Delete '+folder.name); remove.title='Delete folder';
