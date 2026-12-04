@@ -615,3 +615,7 @@ body.light .message.user .message-bubble{background:#eee;border-color:#ddd}
   .disclaimer{font-size:9px}
 }
 @media(max-width:380px){.suggestions{grid-template-columns:1fr}.suggestion{min-height:86px}}
+
+/* Message interaction states */
+.message.message-selected .bubble{outline:2px solid var(--accent);outline-offset:3px}.message-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.message-actions button[aria-pressed="true"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+body.light .message.message-selected .bubble{outline-color:var(--accent)}
