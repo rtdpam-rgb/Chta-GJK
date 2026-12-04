@@ -494,7 +494,7 @@ messages.addEventListener('click', event => {
  const toolbar = document.createElement('div');
  toolbar.className = 'message-bulk-toolbar';
  toolbar.hidden = true;
- toolbar.innerHTML = '<strong data-message-selection-count>0 selected</strong><button type="button" data-message-bulk="copy">Copy</button><button type="button" data-message-bulk="save">Save to Library</button><button type="button" data-message-bulk="delete" class="danger">Delete</button><button type="button" data-message-bulk="clear">Cancel</button>';
+ toolbar.innerHTML = '<strong data-message-selection-count>0 selected</strong><button type="button" data-message-bulk="all">Select all</button><button type="button" data-message-bulk="copy">Copy</button><button type="button" data-message-bulk="save">Save to Library</button><button type="button" data-message-bulk="delete" class="danger">Delete</button><button type="button" data-message-bulk="clear">Cancel</button>';
  document.querySelector('#chatArea')?.append(toolbar);
  const update = () => {
    for (const row of [...selected]) if (!row.isConnected) selected.delete(row);
@@ -520,6 +520,11 @@ messages.addEventListener('click', event => {
  toolbar.addEventListener('click', async event => {
    const button = event.target.closest('[data-message-bulk]');
    if (!button || !selected.size) return;
+   if (button.dataset.messageBulk === 'all') {
+     messages.querySelectorAll('.message').forEach(row => { selected.add(row); row.classList.add('message-bulk-selected'); });
+     update();
+     return;
+   }
    const rows = [...selected].filter(row => row.isConnected);
    const entries = rows.map(row => ({role:row.classList.contains('user')?'You':'Chta GJK',text:row.querySelector('.bubble')?.textContent || ''})).filter(item => item.text.trim());
    if (button.dataset.messageBulk === 'copy') {
@@ -553,6 +558,12 @@ messages.addEventListener('click', event => {
      selected.clear();
      update();
    }
+ });
+ document.addEventListener('keydown', event => {
+   if (event.key !== 'Escape' || !selected.size) return;
+   selected.forEach(row => row.classList.remove('message-bulk-selected'));
+   selected.clear();
+   update();
  });
  const observer = new MutationObserver(update);
  observer.observe(messages, {childList:true,subtree:true});
