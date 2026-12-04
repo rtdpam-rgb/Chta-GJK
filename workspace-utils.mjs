@@ -113,14 +113,37 @@ export function updateFolderSortPreference(preferences, folderId, mode) {
 }
 
 
+function cloneSnapshotValue(value, seen = new WeakMap()) {
+  if (value === null || typeof value !== 'object') return value;
+  if (seen.has(value)) return seen.get(value);
+  if (Array.isArray(value)) {
+    const copy = [];
+    seen.set(value, copy);
+    value.forEach(item => copy.push(cloneSnapshotValue(item, seen)));
+    return copy;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  const copy = Object.create(prototype);
+  seen.set(value, copy);
+  Object.keys(value).forEach(key => { copy[key] = cloneSnapshotValue(value[key], seen); });
+  return copy;
+}
+
 export function createChatUndoSnapshot(chats, activeId = null) {
   if (!Array.isArray(chats)) return null;
-  return { chats: chats.filter(Boolean).map(chat => ({ ...chat, messages: Array.isArray(chat.messages) ? chat.messages.map(message => ({ ...message })) : [] })), activeId: typeof activeId === 'string' ? activeId : null };
+  return {
+    chats: chats.filter(Boolean).map(chat => cloneSnapshotValue(chat)),
+    activeId: typeof activeId === 'string' ? activeId : null
+  };
 }
 
 export function restoreChatUndoSnapshot(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.chats)) return null;
-  return { chats: snapshot.chats.filter(Boolean).map(chat => ({ ...chat, messages: Array.isArray(chat.messages) ? chat.messages.map(message => ({ ...message })) : [] })), activeId: typeof snapshot.activeId === 'string' ? snapshot.activeId : null };
+  return {
+    chats: snapshot.chats.filter(Boolean).map(chat => cloneSnapshotValue(chat)),
+    activeId: typeof snapshot.activeId === 'string' ? snapshot.activeId : null
+  };
 }
 
 
