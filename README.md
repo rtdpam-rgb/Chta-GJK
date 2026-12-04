@@ -50,7 +50,8 @@ A separate Python training track now lives alongside the existing frontend:
 - `src/model.py` — tiny decoder-only Transformer (character-level baseline).
 - `src/train.py` — trains from JSONL records using next-character prediction.
 - `src/chat.py` — local command-line generation from a saved checkpoint.
-- `data/seed.jsonl` — a small hand-written Hindi/English starter corpus.\n- `data/curriculum.jsonl` — generated foundational examples for counting (1–1000), tables (1–100), Hindi number names (0–100), alphabets and arithmetic.\n- `data/generate_curriculum.py` — deterministic corpus generator.
+- `data/seed.jsonl` — a small hand-written Hindi/English starter corpus.\n- `data/curriculum.jsonl` — generated foundational examples for counting (1–1000), tables (1–100), Hindi number names (0–100), alphabets and arithmetic.
+- `data/language_and_dialogue.jsonl` — starter vocabulary, grammar, general-knowledge and conversation examples.\n- `data/generate_curriculum.py` — deterministic corpus generator.
 
 ### Train the experimental model
 
@@ -64,4 +65,4 @@ python data/generate_curriculum.py  # optional: regenerate the curriculum corpus
 python -m src.chat --checkpoint checkpoints/model.pt
 ```
 
-The training script reads both JSONL datasets by default. Run `python -m unittest discover -s tests` to check the basic curriculum arithmetic tests. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Next work is to build a verified, substantially larger dataset, add validation/evaluation, and improve tokenization and training before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
+The training script reads all three JSONL datasets by default. Run `python -m unittest discover -s tests` to check the basic curriculum arithmetic tests. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Next work is to build a verified, substantially larger dataset, add validation/evaluation, and improve tokenization and training before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
