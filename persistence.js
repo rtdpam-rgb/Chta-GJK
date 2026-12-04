@@ -300,7 +300,12 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         status.textContent='● '+bundle.conversations.length+' chat(s) exported as JSON backup'; return;
       }
       if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
-      if(action==='restore'){
+      if(action==='tag'){
+        const requestedTag=prompt('Set a tag for selected chats (leave blank to clear)');
+        if(requestedTag===null)return;
+        const taggedCount=setChatTag(chats,ids,requestedTag);
+        if(!taggedCount){status.textContent='! No selected chats could be tagged';return;}
+      } else if(action==='restore'){
         const restoredCount=restoreArchivedChats(chats,ids);
         if(!restoredCount){status.textContent='! No archived chats selected';return;}
       } else if(action==='move'){
@@ -314,7 +319,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       selectedChatIds.clear(); selectionMode=false; persist(); renderLists();
       if(removedActive){const next=chats.find(chat=>!chat.archived);if(next)renderChat(next);else createChat();}
       offerBulkUndo(undoSnapshot);
-      status.textContent=`● ${ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':'updated'} · Undo available`; return;
+      status.textContent=`● ${ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':action==='tag'?'tagged':'updated'} · Undo available`; return;
     }
     const folderAction = event.target.closest('[data-folder-action][data-folder-id]');
     if (folderAction) {
