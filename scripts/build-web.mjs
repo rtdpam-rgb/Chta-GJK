@@ -14,6 +14,8 @@ const REQUIRED_FILES = [
   'message-undo.js',
   'message-trash.js',
   'message-versions.js',
+  'dialog-utils.mjs',
+  'storage-utils.mjs',
   'chat-search.js',
   'quick-prompts.js',
   'assistants.js',
