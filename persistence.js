@@ -1,3 +1,4 @@
+import { normalizeImportedProfile } from './profile-utils.mjs';
 import { searchChats } from './search-utils.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
@@ -15,6 +16,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
   const SORT_KEY = 'chta-gjk-history-sort-v1';
   const FOLDER_SORT_KEY = 'chta-gjk-folder-sort-v1';
+  const PROFILE_KEY = 'chta-gjk-local-profile-v1';
   const historySort = document.querySelector('#historySort');
   let folderSortPreferences = {};
   try {
@@ -459,7 +461,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   });
   // Public, narrowly-scoped API for local backup/restore controls.
   window.ChtaGJKHistory = {
-    previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },
+    previewImportData(payload) { return { ...summarizeChatImport(payload, chats, folders), profileIncluded: Boolean(normalizeImportedProfile(payload?.profile)) }; },
     bulkAction(ids, action, folderId='') {
       const chosen=new Set(Array.isArray(ids)?ids:[]); if(!chosen.size || !isBulkChatAction(action))return 0;
       if(action==='move' && folderId && !folders.some(folder=>folder.id===folderId))return 0;
@@ -468,7 +470,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     },
     exportData() {
       updateCurrent();
-      return {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
+      let profile = null;
+      try { profile = normalizeImportedProfile(JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null')); } catch (_) {}
+      return {format:'chta-gjk-local-backup',version:3,exportedAt:new Date().toISOString(),profile,folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
     },
     search(query) {
       updateCurrent();
@@ -603,6 +607,15 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         });
         added++;
       });
+      if (isFullBackup) {
+        const profile = normalizeImportedProfile(payload.profile);
+        if (profile) {
+          try {
+            localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+            window.dispatchEvent(new CustomEvent('chta-profile-updated', { detail: profile }));
+          } catch (_) { status.textContent = '! Chats restored; profile could not be saved in this browser'; }
+        }
+      }
       renderLists();
       persist();
       return added;
