@@ -100,9 +100,20 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   document.querySelector('.composer-hint')?.prepend(status);
 
   const makeId = () => 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const readBubbleText = bubble => {
+    if (!bubble) return '';
+    // Rendered assistant responses can contain copy buttons and language
+    // headers inside code blocks. Never persist those UI labels as chat text.
+    const content = bubble.cloneNode(true);
+    content.querySelectorAll('button,.code-block-head,.code-head').forEach(node => node.remove());
+    return (content.innerText || content.textContent || '')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  };
   const readMessages = () => [...messages.querySelectorAll('.message')].filter(row => row.dataset.contextExclude !== 'true').map(row => ({
     role: row.classList.contains('user') ? 'user' : 'assistant',
-    text: row.querySelector('.bubble')?.textContent || ''
+    text: readBubbleText(row.querySelector('.bubble'))
   })).filter(m => m.text.trim()).slice(-150);
 
   let chats = [];
