@@ -86,8 +86,19 @@
       notify('Invalid recovery history selection'); return;
     }
     const selected = snapshots[selectedIndex];
-    if (!window.confirm('Restore this verified snapshot?\n\nCreated: ' + new Date(selected.createdAt).toLocaleString() +
-      '\nChats: ' + selected.chatCount + '\n\nYour current chats will be replaced. A safety snapshot will be kept first.')) return;
+    const preview = await api.previewRecoverySnapshot(selected.id);
+    if (!preview) { notify('Could not prepare a safe restore preview'); return; }
+    const summary = [
+      'Current chats: ' + preview.currentChats,
+      'Snapshot chats: ' + preview.recoveryChats,
+      'Shared chat IDs: ' + preview.sharedChats,
+      'Only in current: ' + preview.onlyInCurrent,
+      'Only in snapshot: ' + preview.onlyInRecovery,
+      'Folders: ' + preview.currentFolders + ' current / ' + preview.recoveryFolders + ' in snapshot',
+      'Messages: ' + preview.currentMessages + ' current / ' + preview.recoveryMessages + ' in snapshot'
+    ].join('\n');
+    if (!window.confirm('Recovery Preview\n\nSnapshot date: ' + new Date(selected.createdAt).toLocaleString() +
+      '\n\n' + summary + '\n\nRestoring replaces your current chats and folders. A safety snapshot will be kept first. Continue?')) return;
     const restored = await api.restoreRecoverySnapshot(selected.id);
     notify(restored ? restored + ' chat(s) restored from Recovery History' : 'Selected snapshot could not be restored');
   });

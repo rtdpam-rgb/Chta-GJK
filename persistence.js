@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, getRecoveryStorageHealth, repairRecoveryStorage } from './storage-recovery.mjs';
+import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, getRecoveryStorageHealth, repairRecoveryStorage } from './storage-recovery.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
@@ -495,6 +495,12 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
     async listRecoverySnapshots() { return await listRecoverySnapshots(); },
     async getStorageHealth() { return await getRecoveryStorageHealth(); },
     async repairRecoveryStorage() { return await repairRecoveryStorage(); },
+    async previewRecoverySnapshot(snapshotId) {
+      const backup = await readRecoverySnapshotById(snapshotId);
+      if (!backup || !inspectChatBackup(backup) || !Array.isArray(backup.chats)) return null;
+      updateCurrent();
+      return compareRecoveryBackups({chats, folders}, backup);
+    },
     async restoreRecoverySnapshot(snapshotId) {
       const backup = await readRecoverySnapshotById(snapshotId);
       if (!backup || !inspectChatBackup(backup) || !Array.isArray(backup.chats)) return 0;

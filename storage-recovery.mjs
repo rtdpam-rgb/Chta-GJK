@@ -134,6 +134,26 @@ export async function readRecoverySnapshotById(snapshotId, options = {}) {
   } catch (_) { return null; }
   finally { db?.close(); }
 }
+export function compareRecoveryBackups(currentBackup, recoveryBackup) {
+  const currentChats = Array.isArray(currentBackup?.chats) ? currentBackup.chats : [];
+  const recoveryChats = Array.isArray(recoveryBackup?.chats) ? recoveryBackup.chats : [];
+  const currentIds = new Set(currentChats.map(chat => chat?.id).filter(id => typeof id === 'string' && id));
+  const recoveryIds = new Set(recoveryChats.map(chat => chat?.id).filter(id => typeof id === 'string' && id));
+  let sharedChats = 0;
+  for (const id of currentIds) if (recoveryIds.has(id)) sharedChats++;
+  const countMessages = chats => chats.reduce((total, chat) => total + (Array.isArray(chat?.messages) ? chat.messages.length : 0), 0);
+  return {
+    currentChats: currentChats.length,
+    recoveryChats: recoveryChats.length,
+    sharedChats,
+    onlyInCurrent: Math.max(0, currentIds.size - sharedChats),
+    onlyInRecovery: Math.max(0, recoveryIds.size - sharedChats),
+    currentFolders: Array.isArray(currentBackup?.folders) ? currentBackup.folders.length : 0,
+    recoveryFolders: Array.isArray(recoveryBackup?.folders) ? recoveryBackup.folders.length : 0,
+    currentMessages: countMessages(currentChats),
+    recoveryMessages: countMessages(recoveryChats)
+  };
+}
 export function analyzeRecoveryRecords(records) {
   const items = Array.isArray(records) ? records : [];
   const verified = items.filter(item => inspectRecoveryEnvelope(item));
