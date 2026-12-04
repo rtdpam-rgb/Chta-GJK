@@ -284,5 +284,5 @@ test('Library search ignores accents and combining marks', () => {
   ];
   assert.deepEqual(filterLibraryItems(items, 'cafe resume').map(item => item.id), ['accented', 'plain']);
   assert.deepEqual(filterLibraryItems(items, 'naive cooperate').map(item => item.id), ['accented', 'plain']);
-  assert.deepEqual(filterLibraryItems([{ id: 'decomposed', title: 'Cafe\\u0301 notes', body: 'text' }], 'cafe notes').map(item => item.id), ['decomposed']);
+  assert.deepEqual(filterLibraryItems([{ id: 'decomposed', title: 'Cafe\u0301 notes', body: 'text' }], 'cafe notes').map(item => item.id), ['decomposed']);
 });
