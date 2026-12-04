@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from src.retrieval import TfidfRetriever, load_qa, tokenize
+from src.retrieval import TfidfRetriever, character_ngrams, load_qa, tokenize
 
 
 class RetrievalTests(unittest.TestCase):
@@ -38,6 +38,17 @@ class RetrievalTests(unittest.TestCase):
     def test_no_overlap_returns_no_result(self):
         retriever = TfidfRetriever([("भारत की राजधानी?", "नई दिल्ली।")])
         self.assertEqual(retriever.search("quantum mechanics"), [])
+
+    def test_character_ngrams_help_with_word_form_variants(self):
+        retriever = TfidfRetriever([("किताब का अर्थ बताओ", "Book")])
+        results = retriever.search("किताबें")
+        self.assertTrue(results)
+        self.assertEqual(results[0]["answer"], "Book")
+        self.assertTrue(character_ngrams("hello"))
+
+    def test_word_weight_must_be_in_range(self):
+        with self.assertRaisesRegex(ValueError, "between 0 and 1"):
+            TfidfRetriever([], word_weight=1.5)
 
     def test_limit_must_be_positive(self):
         retriever = TfidfRetriever([("hello", "hi")])
