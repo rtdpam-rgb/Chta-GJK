@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -339,4 +339,29 @@ test('chat import preview ignores an invalid folder before a valid repeated id',
     ]
   };
   assert.equal(summarizeChatImport(payload).newFolders, 1);
+});
+
+
+test('normalizes imported folders consistently and rejects blank or malformed entries', () => {
+  assert.deepEqual(normalizeImportedFolder({ id: '  folder-1  ', name: '  Work  ', created: 123 }), {
+    id: 'folder-1', name: 'Work', created: 123
+  });
+  assert.equal(normalizeImportedFolder({ id: '   ', name: 'Work' }), null);
+  assert.equal(normalizeImportedFolder({ id: 'folder-1', name: '   ' }), null);
+  assert.equal(normalizeImportedFolder({ id: 42, name: 'Work' }), null);
+  assert.equal(normalizeImportedFolder(['folder-1', 'Work']), null);
+});
+
+test('chat import preview ignores blank folder ids and deduplicates normalized ids', () => {
+  const payload = {
+    format: 'chta-gjk-local-backup',
+    chats: [],
+    folders: [
+      { id: '   ', name: 'Invalid' },
+      { id: ' folder-1 ', name: 'First' },
+      { id: 'folder-1', name: 'Second' },
+      { id: 'folder-2', name: 'Valid' }
+    ]
+  };
+  assert.equal(summarizeChatImport(payload).newFolders, 2);
 });
