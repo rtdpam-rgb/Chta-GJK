@@ -190,8 +190,11 @@ window.addEventListener('chta:attachment-added',updateSendButtonState);
 updateSendButtonState();
 messages.addEventListener('click',async event=>{
  const button=event.target.closest('[data-message-action]');
- if(!button||sendingMessage)return;
+ if(!button)return;
+ if(sendingMessage){event.stopImmediatePropagation();return;}
  const action=button.dataset.messageAction;
+ // These actions are fully handled here; prevent the legacy listener below from running them twice.
+ if(['copy','save','delete','edit','regenerate'].includes(action))event.stopImmediatePropagation();
  const row=button.closest('.message');
  if(!row)return;
  const bubble=row.querySelector('.bubble');
@@ -523,12 +526,17 @@ messages.addEventListener('click', event => {
    input.focus();
    document.querySelector('#sendBtn')?.click();
    toast('Generating a fresh AI response…');
- } else if (action === 'helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Thanks for the feedback' : 'Feedback cleared');
- } else if (action === 'not-helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Feedback noted' : 'Feedback cleared');
+ } else if (action === 'helpful' || action === 'not-helpful') {
+   const otherAction = action === 'helpful' ? 'not-helpful' : 'helpful';
+   const otherButton = row.querySelector('[data-message-action="' + otherAction + '"]');
+   const selected = !button.classList.contains('feedback-selected');
+   button.classList.toggle('feedback-selected', selected);
+   button.setAttribute('aria-pressed', String(selected));
+   if (otherButton) {
+     otherButton.classList.remove('feedback-selected');
+     otherButton.setAttribute('aria-pressed', 'false');
+   }
+   toast(selected ? (action === 'helpful' ? 'Thanks for the feedback' : 'Feedback noted') : 'Feedback cleared');
  } else if (action === 'share') {
    const text = bubble?.textContent || '';
    if (navigator.share) navigator.share({title:'Chta GJK response',text}).catch(()=>{});
