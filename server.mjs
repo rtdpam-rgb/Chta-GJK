@@ -272,7 +272,8 @@ export function createServer() {
     if (url.pathname === '/api/chat/stream') {
       if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }
       return handleChatStream(req, res);
-    }\n    if (url.pathname === '/api/chat') {
+    }
+    if (url.pathname === '/api/chat') {
       if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }
       return handleChat(req, res);
     }
