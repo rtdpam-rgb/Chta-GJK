@@ -123,7 +123,15 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   let chats = [];
   try {
     const stored = JSON.parse(storageGet(KEY, '[]'));
-    if (Array.isArray(stored)) chats = stored.filter(c => c && typeof c.id === 'string' && typeof c.title === 'string' && Array.isArray(c.messages));
+    if (Array.isArray(stored)) {
+      const knownIds = new Set();
+      chats = stored.slice(0, 500).map(chat => normalizeStoredChat(chat))
+        .filter(chat => {
+          if (!chat || knownIds.has(chat.id)) return false;
+          knownIds.add(chat.id);
+          return true;
+        });
+    }
   } catch (_) {}
   if (!chats.length) {
     chats = [{id:makeId(),title:'A fresh start with Chta GJK',messages:[],pinned:false,archived:false,updated:Date.now()}];
