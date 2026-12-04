@@ -1,5 +1,5 @@
 export function searchChats(chats, query) {
-  const terms = String(query || '').trim().toLocaleLowerCase().split(/\\s+/).filter(Boolean);
+  const terms = String(query || '').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length || !Array.isArray(chats)) return [];
 
   return chats.map(chat => {
