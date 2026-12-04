@@ -236,12 +236,18 @@ export function sanitizeImportedMessages(messages, remainingChars = 2_000_000) {
   if (!Array.isArray(messages)) return { messages: [], consumedChars: 0 };
   let remaining = Number.isFinite(remainingChars) ? Math.max(0, Math.floor(remainingChars)) : 0;
   const clean = [];
+  let newerFingerprint = null;
   for (const message of messages.slice(-150).reverse()) {
     if (!remaining) break;
-    if (!message || (message.role !== 'user' && message.role !== 'assistant') || typeof message.text !== 'string') continue;
+    if (!message || typeof message !== 'object' || Array.isArray(message) ||
+        (message.role !== 'user' && message.role !== 'assistant') || typeof message.text !== 'string') continue;
     const text = message.text.slice(0, Math.min(20_000, remaining));
     if (!text) continue;
+    const fingerprint = message.role + '\u0000' + text;
+    // Drop only adjacent exact repeats; repeated wording elsewhere may be intentional.
+    if (fingerprint === newerFingerprint) continue;
     clean.push({ role: message.role, text });
+    newerFingerprint = fingerprint;
     remaining -= text.length;
   }
   clean.reverse();
