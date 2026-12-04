@@ -12,7 +12,8 @@
   dialog.className = 'message-versions-dialog'; dialog.hidden = true; dialog.setAttribute('role','dialog'); dialog.setAttribute('aria-modal','true'); dialog.setAttribute('aria-labelledby','messageVersionsTitle');
   dialog.innerHTML = '<div class="message-versions-card"><header><div><h2 id="messageVersionsTitle">Message version history</h2><p>Previous versions of your edited messages are saved on this device.</p><label class="message-archive-search-label" for="messageVersionsSearch">Search saved versions</label><input id="messageVersionsSearch" class="message-archive-search" type="search" placeholder="Search message text…" autocomplete="off"></div><button type="button" data-version-close aria-label="Close version history">×</button></header><div class="message-versions-list" aria-live="polite"></div><footer><button type="button" data-version-clear class="version-clear">Clear history</button><button type="button" data-version-close>Close</button></footer></div>';
   document.body.append(dialog);
-  const list = dialog.querySelector('.message-versions-list');\n  const search = dialog.querySelector('#messageVersionsSearch');
+  const list = dialog.querySelector('.message-versions-list');
+  const search = dialog.querySelector('#messageVersionsSearch');
   function count() { const n=read().length; trigger.dataset.versionCount=String(n); trigger.title='Message versions ('+n+')'; trigger.setAttribute('aria-label','Message version history, '+n+' saved versions'); }
   function render() {
     const items=read();
@@ -35,7 +36,8 @@
   }
   function open(){render();dialog.hidden=false;dialog.querySelector('[data-version-close]').focus();}
   function close(){dialog.hidden=true;trigger.focus();}
-  trigger.addEventListener('click',open);\n  search.addEventListener('input',render);
+  trigger.addEventListener('click',open);
+  search.addEventListener('input',render);
   dialog.addEventListener('click',async event=>{
     if(event.target===dialog||event.target.closest('[data-version-close]')){close();return;}
     if(event.target.closest('[data-version-clear]')){if(read().length&&window.confirm('Clear all saved message versions?')){write([]);render();notify('Version history cleared');}return;}
