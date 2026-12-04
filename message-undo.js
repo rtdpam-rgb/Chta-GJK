@@ -29,7 +29,7 @@
     button.dataset.messageUndo = 'true';
     button.textContent = 'Undo';
     button.setAttribute('aria-label', 'Undo message edit');
-    button.style.cssText = 'margin-left:12px;border:0;border-radius:7px;padding:5px 10px;background:#8872ff;color:#fff;font:600 12px inherit;';
+    button.className = 'message-undo-button';
     button.addEventListener('click', () => {
       const undo = pendingUndo;
       clearUndo();
