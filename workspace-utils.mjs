@@ -13,15 +13,19 @@ export function updateLibraryItem(items, id, updates) {
   return true;
 }
 
+function normalizeLibrarySearchText(value) {
+  return String(value ?? '').normalize('NFKC').toLocaleLowerCase().replace(/\\s+/g, ' ').trim();
+}
+
 export function filterLibraryItems(items, query = '', category = '') {
   if (!Array.isArray(items)) return [];
-  const term = typeof query === 'string' ? query.trim().toLowerCase() : '';
-  const selectedCategory = typeof category === 'string' ? category.trim() : '';
+  const term = typeof query === 'string' ? normalizeLibrarySearchText(query) : '';
+  const selectedCategory = typeof category === 'string' ? normalizeLibrarySearchText(category) : '';
   return items.filter(item => {
     if (!item || typeof item !== 'object') return false;
-    const itemCategory = item.category || 'General';
+    const itemCategory = normalizeLibrarySearchText(item.category || 'General');
     const matchesCategory = !selectedCategory || itemCategory === selectedCategory;
-    const haystack = `${item.title || ''} ${item.body || ''}`.toLowerCase();
+    const haystack = normalizeLibrarySearchText(`${item.title || ''} ${item.body || ''}`);
     return matchesCategory && (!term || haystack.includes(term));
   });
 }
