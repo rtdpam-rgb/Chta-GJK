@@ -149,3 +149,12 @@ export function restoreArchivedChats(chats, selectedIds) {
   }
   return restored;
 }
+
+
+export function claimImportedChatId(rawId, knownIds) {
+  if (typeof rawId !== 'string' || !(knownIds instanceof Set)) return '';
+  const id = rawId.trim().slice(0, 100);
+  if (!id || knownIds.has(id)) return '';
+  knownIds.add(id);
+  return id;
+}
