@@ -242,3 +242,14 @@ test('Android Capacitor HTTPS WebView origin is allowed for health checks', asyn
     assert.equal(response.headers.get('access-control-allow-origin'), 'https://localhost');
   });
 });
+
+
+test('static server HEAD requests return headers without a response body', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/', { method: 'HEAD' });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /text\/html/);
+    assert.ok(Number(response.headers.get('content-length')) > 0);
+    assert.equal(await response.text(), '');
+  });
+});
