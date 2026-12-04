@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -140,4 +140,12 @@ test('bulk undo snapshots restore chats and nested messages without sharing muta
   restored.chats[0].messages[0].text = 'Restored edit';
   assert.equal(snapshot.chats[0].messages[0].text, 'Keep me');
   assert.equal(restoreChatUndoSnapshot(null), null);
+});
+
+
+test('folder picker filters names case-insensitively and handles invalid input', () => {
+  const folders = [{ id: '1', name: 'Work' }, { id: '2', name: 'Personal' }, { id: '3', name: 'Workshop' }, null];
+  assert.deepEqual(filterChatFolders(folders, 'work').map(folder => folder.id), ['1', '3']);
+  assert.deepEqual(filterChatFolders(folders, '   ').map(folder => folder.id), ['1', '2', '3']);
+  assert.deepEqual(filterChatFolders(null, 'work'), []);
 });
