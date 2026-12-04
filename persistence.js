@@ -91,6 +91,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     const chat = current();
     if (!chat || restoring) return;
     chat.messages = readMessages();
+    chat.draft = input.value.slice(0,20000);
     const firstUser = chat.messages.find(m => m.role === 'user')?.text;
     if (firstUser && (!chat.title || chat.title === 'New chat' || chat.title === 'A fresh start with Chta GJK')) {
       chat.title = firstUser.length > 38 ? firstUser.slice(0, 38) + '…' : firstUser;
@@ -183,8 +184,11 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     const selectButton=document.querySelector('#toggleChatSelection'); if(selectButton){selectButton.textContent=selectionMode?'Cancel selection':'Select chats'; selectButton.setAttribute('aria-pressed',String(selectionMode));}
   }
   function renderChat(chat) {
+    if (!restoring && current()) updateCurrent();
     restoring = true;
     messages.innerHTML = '';
+    input.value = typeof chat?.draft === 'string' ? chat.draft : '';
+    input.dispatchEvent(new Event('input', {bubbles:true}));
     if (!chat || !chat.messages.length) welcome?.classList.remove('hidden');
     else {
       welcome?.classList.add('hidden');
@@ -212,6 +216,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
 
   renderLists();
   renderChat(current());
+  input.addEventListener('input', () => { if (!restoring) updateCurrent(); });
   const observer = new MutationObserver(() => { if (!restoring && !creatingNew) updateCurrent(); });
   observer.observe(messages, {childList:true,subtree:true,characterData:true});
 
