@@ -4,13 +4,44 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><button type="button" id="storageHealth" title="Check recovery snapshot integrity">Storage Health</button><button type="button" id="storageRepair" title="Remove damaged or repeated recovery snapshots">Storage Repair</button><button type="button" id="recoveryHistory" title="Browse and restore an older verified snapshot">Recovery History</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><button type="button" id="storageHealth" title="Check recovery snapshot integrity">Storage Health</button><button type="button" id="storageRepair" title="Remove damaged or repeated recovery snapshots">Storage Repair</button><button type="button" id="recoveryHistory" title="Browse and restore an older verified snapshot">Recovery History</button><button type="button" id="recoveryMonitor" title="Check recovery storage automatically">Recovery Monitor</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const notify = message => {
     const toast = document.querySelector('#toast');
     if (toast) { toast.textContent = message; toast.classList.remove('hidden'); setTimeout(() => toast.classList.add('hidden'), 2600); }
   };
+  const monitorButton = controls.querySelector('#recoveryMonitor');
+  let lastMonitorState = '';
+  let monitorRunning = false;
+  async function runRecoveryMonitor(showHealthy = false) {
+    const api = window.ChtaGJKHistory;
+    if (!api || monitorRunning) return;
+    monitorRunning = true;
+    try {
+      const result = await api.runRecoveryMonitor();
+      if (!result) return;
+      const state = result.level + ':' + result.title;
+      monitorButton.dataset.state = result.level;
+      monitorButton.title = result.title + ' — ' + result.message + ' ' + result.recommendation;
+      monitorButton.setAttribute('aria-label', monitorButton.title);
+      if (result.level === 'critical' && state !== lastMonitorState) notify('Recovery Monitor: ' + result.message);
+      else if (showHealthy && result.level === 'healthy') notify('Recovery Monitor: ' + result.message);
+      lastMonitorState = state;
+    } catch (_) {
+      monitorButton.dataset.state = 'critical';
+      monitorButton.title = 'Recovery Monitor could not complete its check.';
+    } finally { monitorRunning = false; }
+  }
+  monitorButton.addEventListener('click', () => runRecoveryMonitor(true));
+  runRecoveryMonitor(false);
+  const recoveryMonitorTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') runRecoveryMonitor(false);
+  }, 60_000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') runRecoveryMonitor(false);
+  });
+  window.addEventListener('pagehide', () => clearInterval(recoveryMonitorTimer), {once:true});
   controls.querySelector('#exportChats').addEventListener('click', () => {
     const api = window.ChtaGJKHistory;
     if (!api) { notify('Chat history is not ready yet'); return; }
