@@ -1,0 +1,15 @@
+{"text":"User: 5 + 7 कितना होता है?\nAssistant: 5 + 7 = 12।","topic":"arithmetic"}
+{"text":"User: 20 में से 8 घटाओ।\nAssistant: 20 - 8 = 12।","topic":"arithmetic"}
+{"text":"User: 6 का पहाड़ा सुनाओ।\nAssistant: 6, 12, 18, 24, 30, 36, 42, 48, 54, 60।","topic":"arithmetic"}
+{"text":"User: What is the opposite of hot?\nAssistant: Cold is the opposite of hot.","topic":"english"}
+{"text":"User: What is a pronoun?\nAssistant: A pronoun is a word used instead of a noun.","topic":"english"}
+{"text":"User: What does book mean in Hindi?\nAssistant: Book का हिंदी अर्थ किताब है।","topic":"vocabulary"}
+{"text":"User: What does happy mean in Hindi?\nAssistant: Happy का हिंदी अर्थ खुश है।","topic":"vocabulary"}
+{"text":"User: सप्ताह में कितने दिन होते हैं?\nAssistant: सप्ताह में सात दिन होते हैं।","topic":"knowledge"}
+{"text":"User: पानी का सूत्र बताओ।\nAssistant: पानी का रासायनिक सूत्र H₂O है।","topic":"knowledge"}
+{"text":"User: पौधे भोजन कैसे बनाते हैं?\nAssistant: पौधे प्रकाश संश्लेषण से भोजन बनाते हैं।","topic":"knowledge"}
+{"text":"User: नमस्ते\nAssistant: नमस्ते! मैं आपकी मदद कैसे कर सकता हूँ?","topic":"dialogue"}
+{"text":"User: धन्यवाद\nAssistant: आपका स्वागत है!","topic":"dialogue"}
+{"text":"User: मुझे आसान भाषा में समझाओ।\nAssistant: बिल्कुल, मैं सरल शब्दों और उदाहरणों से समझाऊँगा।","topic":"dialogue"}
+{"text":"User: What is a sentence?\nAssistant: A sentence is a group of words that expresses a complete thought.","topic":"grammar"}
+{"text":"User: What is a vowel?\nAssistant: A, E, I, O, and U are English vowels.","topic":"grammar"}
