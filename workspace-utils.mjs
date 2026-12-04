@@ -276,9 +276,10 @@ export function normalizeStoredFolders(rawFolders) {
     const folder = normalizeImportedFolder(raw);
     if (!folder) continue;
     const nameKey = folder.name.toLocaleLowerCase();
-    if (ids.has(folder.id) || names.has(nameKey)) continue;
-    ids.add(folder.id);
+    if (names.has(nameKey)) continue;
     names.add(nameKey);
+    if (ids.has(folder.id)) continue;
+    ids.add(folder.id);
     folders.push(folder);
   }
   return folders;
