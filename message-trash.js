@@ -20,9 +20,12 @@
   const count = () => { const n = read().length; trigger.setAttribute('aria-label', 'Recycle Bin, ' + n + ' deleted messages'); trigger.title = 'Recycle Bin (' + n + ')'; trigger.dataset.trashCount = String(n); };
   function render() {
     const items = read();
+    const query = search.value.trim().toLocaleLowerCase();
+    const filtered = items.filter(item => !query || (String(item.text || '') + ' ' + (item.role === 'assistant' ? 'Chta GJK assistant' : 'You user') + ' ' + String(item.deletedAt || '')).toLocaleLowerCase().includes(query));
     list.replaceChildren();
     if (!items.length) { const empty = document.createElement('p'); empty.className = 'message-trash-empty'; empty.textContent = 'Your Recycle Bin is empty.'; list.append(empty); }
-    items.slice().reverse().forEach(item => {
+    else if (!filtered.length) { const empty = document.createElement('p'); empty.className = 'message-trash-empty'; empty.textContent = 'No deleted messages match your search.'; list.append(empty); }
+    filtered.slice().reverse().forEach(item => {
       const card = document.createElement('article'); card.className = 'message-trash-item';
       const copy = document.createElement('div'); copy.className = 'message-trash-copy';
       const role = document.createElement('strong'); role.textContent = item.role === 'assistant' ? 'Chta GJK' : 'You';
