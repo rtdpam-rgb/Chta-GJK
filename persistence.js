@@ -51,6 +51,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
 
   const status = document.createElement('span');
   status.className = 'autosave-status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.setAttribute('aria-atomic', 'true');
   status.textContent = '● Local history on';
   status.title = 'Chats are saved only in this browser.';
   document.querySelector('.composer-hint')?.prepend(status);
@@ -83,8 +86,10 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         localStorage.setItem(KEY, JSON.stringify(chats));
         localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
         if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
-        status.textContent = '● All chats saved locally';
-      } catch (_) { status.textContent = '! Browser storage full'; }
+        const savedAt = new Date();
+        status.textContent = '● Saved just now';
+        status.title = 'All chats saved locally at ' + savedAt.toLocaleTimeString();
+      } catch (_) { status.textContent = '! Browser storage full'; status.title = 'Free up browser storage or export a backup before continuing.'; }
     }, 180);
   }
   function updateCurrent() {
