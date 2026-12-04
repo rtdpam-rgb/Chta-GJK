@@ -38,6 +38,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
       }).catch(error => { docxParserPromise = null; throw error; });
   };
   const isDocument = file => /\.(pdf|docx)$/i.test(file?.name || '');
+  const isImage = file => /^image\/(jpeg|png|webp|gif)$/i.test(file?.type || '');
   const notify = message => {
     const toast = document.querySelector('#toast');
     if (!toast) return;
