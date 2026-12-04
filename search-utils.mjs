@@ -22,12 +22,20 @@ export function searchChats(chats, query) {
     const allText = [titleText, tagText, ...normalizedMessages].join(' ');
     if (!terms.every(term => allText.includes(term))) return null;
 
-    const matchingMessages = messages.map((item, index) => ({
+    const messageEntries = messages.map((item, index) => ({
       item,
       text: messageTexts[index],
       normalized: normalizedMessages[index]
-    })).filter(entry => terms.every(term => entry.normalized.includes(term)));
-    const bestMessage = matchingMessages[0];
+    }));
+    const matchingMessages = messageEntries.filter(entry =>
+      terms.every(term => entry.normalized.includes(term))
+    );
+    // A chat can match across its title, tag, and separate messages. Show the
+    // most relevant matching message even when no single message has every term.
+    const relevantMessages = messageEntries.filter(entry =>
+      terms.some(term => entry.normalized.includes(term))
+    );
+    const bestMessage = relevantMessages[0];
     const tagMatches = terms.every(term => tagText.includes(term));
     const titleMatches = terms.every(term => titleText.includes(term));
     const sourceText = bestMessage?.text || (tagMatches ? 'Tag: ' + tag : title);
