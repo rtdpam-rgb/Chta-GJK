@@ -16,6 +16,8 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
   let folders = [];
   try { const saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
   let selectedFolderId = '';
+  let selectionMode = false;
+  const selectedChatIds = new Set();
   const status = document.createElement('span');
   status.className = 'autosave-status';
   status.textContent = '● Local history on';
@@ -80,6 +82,8 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     const activeChats = chats.filter(c => !c.archived && !c.pinned && (!selectedFolderId || c.folderId === selectedFolderId)).sort((a,b) => b.updated-a.updated);
     const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => b.updated-a.updated);
     function addItem(chat, target) {
+      const row = document.createElement('div'); row.className='history-row';
+      if (selectionMode) { const check=document.createElement('input'); check.type='checkbox'; check.className='history-select'; check.dataset.selectChat=chat.id; check.checked=selectedChatIds.has(chat.id); check.setAttribute('aria-label','Select '+(chat.title||'chat')); row.append(check); }
       const button = document.createElement('button');
       button.className = 'history-item' + (chat.id === activeId ? ' selected' : '');
       button.dataset.chatId = chat.id;
@@ -97,12 +101,15 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
       more.textContent = '···';
       more.setAttribute('aria-hidden','true');
       button.append(label, more);
-      target.append(button);
+      row.append(button); target.append(row);
     }
     activeChats.forEach(c => addItem(c, historyList));
     pinnedChats.forEach(c => addItem(c, pinnedList));
     if (!pinnedChats.length) pinnedList.innerHTML = '<span class="empty-pinned">Your pinned chats appear here</span>';
     if (!activeChats.length) historyList.innerHTML = '<span class="empty-pinned">No recent chats</span>';
+    const bulk=document.querySelector('#bulkChatToolbar');
+    if(bulk){ bulk.classList.toggle('hidden',!selectionMode); const count=bulk.querySelector('[data-selected-count]'); if(count) count.textContent=selectedChatIds.size+' selected'; const selectAll=bulk.querySelector('#selectVisibleChats'); if(selectAll) selectAll.checked=activeChats.every(chat=>selectedChatIds.has(chat.id)) && activeChats.length>0; }
+    const selectButton=document.querySelector('#toggleChatSelection'); if(selectButton){selectButton.textContent=selectionMode?'Cancel selection':'Select chats'; selectButton.setAttribute('aria-pressed',String(selectionMode));}
   }
   function renderChat(chat) {
     restoring = true;
@@ -136,14 +143,38 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     creatingNew = true;
     setTimeout(() => { creatingNew = false; createChat(); }, 0);
   }, true);
+  document.addEventListener('change', event => {
+    const check=event.target.closest('[data-select-chat]');
+    if(check){ if(check.checked) selectedChatIds.add(check.dataset.selectChat); else selectedChatIds.delete(check.dataset.selectChat); renderLists(); return; }
+    if(event.target.id==='selectVisibleChats'){ const visible=[...historyList.querySelectorAll('.history-item[data-chat-id]')].map(item=>item.dataset.chatId); visible.forEach(id=>event.target.checked?selectedChatIds.add(id):selectedChatIds.delete(id)); renderLists(); }
+  });
   document.addEventListener('click', event => {
+    if(event.target.closest('#toggleChatSelection')){ selectionMode=!selectionMode; selectedChatIds.clear(); renderLists(); return; }
+    const bulkAction=event.target.closest('[data-bulk-action]');
+    if(bulkAction){
+      const ids=[...selectedChatIds]; const action=bulkAction.dataset.bulkAction;
+      if(!ids.length){status.textContent='! Select at least one chat';return;}
+      if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
+      if(action==='move'){
+        const choices=['No folder',...folders.map(folder=>folder.name)]; const answer=prompt('Move selected chats to folder:\n'+choices.map((name,index)=>`${index}: ${name}`).join('\n'),'0');
+        if(answer===null)return; const index=Number(answer); if(!Number.isInteger(index)||index<0||index>=choices.length)return;
+        chats.forEach(chat=>{if(selectedChatIds.has(chat.id)){chat.folderId=index===0?'':folders[index-1].id;chat.updated=Date.now();}});
+      } else {
+        chats=chats.filter(chat=>{if(!selectedChatIds.has(chat.id))return true;if(action==='delete')return false;if(action==='archive'){chat.archived=true;chat.pinned=false;}if(action==='pin')chat.pinned=true;if(action==='unpin')chat.pinned=false;chat.updated=Date.now();return true;});
+      }
+      const removedActive=ids.includes(activeId) && (action==='delete'||action==='archive');
+      selectedChatIds.clear(); selectionMode=false; persist(); renderLists();
+      if(removedActive){const next=chats.find(chat=>!chat.archived);if(next)renderChat(next);else createChat();}
+      status.textContent=`● ${ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':'updated'}`; return;
+    }
     const folder = event.target.closest('.folder-item[data-folder-id]');
     if (folder) { selectedFolderId = folder.dataset.folderId; renderLists(); return; }
     if (event.target.closest('#createChatFolder')) { const name=prompt('Create a chat folder'); if(name?.trim()){ const clean=name.trim().slice(0,40); if(folders.some(f=>f.name.toLowerCase()===clean.toLowerCase())) { status.textContent='! Folder already exists'; return; } folders.push({id:makeId(),name:clean,created:Date.now()}); persist(); renderLists(); status.textContent='● Folder created'; } return; }
     const item = event.target.closest('.history-item[data-chat-id]');
     if (!item) return;
     const chat = chats.find(c => c.id === item.dataset.chatId && !c.archived);
-    if (chat) renderChat(chat);
+    if (chat && selectionMode) { selectedChatIds.has(chat.id)?selectedChatIds.delete(chat.id):selectedChatIds.add(chat.id); renderLists(); }
+    else if (chat) renderChat(chat);
   }, true);
 
   document.addEventListener('click', event => {
@@ -226,6 +257,12 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
   });
   // Public, narrowly-scoped API for local backup/restore controls.
   window.ChtaGJKHistory = {
+    bulkAction(ids, action, folderId='') {
+      const chosen=new Set(Array.isArray(ids)?ids:[]); if(!chosen.size)return 0;
+      if(action==='move' && folderId && !folders.some(folder=>folder.id===folderId))return 0;
+      let changed=0; chats=chats.filter(chat=>{if(!chosen.has(chat.id))return true;changed++;if(action==='delete')return false;if(action==='archive'){chat.archived=true;chat.pinned=false;}else if(action==='pin')chat.pinned=true;else if(action==='unpin')chat.pinned=false;else if(action==='move')chat.folderId=folderId;else return true;chat.updated=Date.now();return true;});
+      if(changed){persist();renderLists();} return changed;
+    },
     exportData() {
       updateCurrent();
       return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};
