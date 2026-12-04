@@ -268,8 +268,8 @@ test('streaming chat endpoint returns server-sent events from provider deltas', 
       const encoder = new TextEncoder();
       const chunks = [
         'data: {"choices":[{"delta":{"content":"Hello "}}]}\\n\\n',
-        'data: {"choices":[{"delta":{"content":"world!"}}]}\\n\\n',
-        'data: [DONE]\\n\\n'
+        'data: {"choices":[{"delta":{"content":"world"}}]}\\n\\n',
+        'data: {"choices":[{"delta":{"content":"!"}}]}'
       ];
       return new Response(new ReadableStream({
         start(controller) {
