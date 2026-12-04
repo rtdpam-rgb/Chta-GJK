@@ -1,3 +1,10 @@
+## Version 3.0.0 progress
+- Added in-browser selectable-text extraction for PDF files and raw-text extraction for DOCX files.
+- Kept original files local; only bounded extracted text is included in the next chat request.
+- Added 5 MB per-document, 3-document, 10-total-file and shared 80,000-character context limits.
+- Added clear feedback for scanned PDFs without selectable text and parser-load failures.
+- Added unit tests for document validation and extraction behavior.
+
 ## Version 2.9.0 progress
 - Added categories to Library notes, with built-in suggestions and support for custom category names.
 - Added category filtering that combines with instant text search.
