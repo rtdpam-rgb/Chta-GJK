@@ -126,8 +126,20 @@ export function restoreChatUndoSnapshot(snapshot) {
 
 export function filterChatFolders(folders, query = '') {
   if (!Array.isArray(folders)) return [];
-  const normalized = String(query ?? '').trim().toLocaleLowerCase();
-  return folders.filter(folder => folder && typeof folder.id === 'string' && typeof folder.name === 'string' && (!normalized || folder.name.toLocaleLowerCase().includes(normalized))).slice(0, 100);
+  const normalize = value => String(value ?? '')
+    .normalize('NFKC')
+    .normalize('NFKD')
+    .replace(/\\p{M}/gu, '')
+    .toLocaleLowerCase()
+    .replace(/\\s+/g, ' ')
+    .trim();
+  const normalized = normalize(query);
+  return folders.filter(folder =>
+    folder &&
+    typeof folder.id === 'string' &&
+    typeof folder.name === 'string' &&
+    (!normalized || normalize(folder.name).includes(normalized))
+  ).slice(0, 100);
 }
 
 
