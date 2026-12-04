@@ -166,3 +166,6 @@ body.light .workspace-form select{background:#fff;color:#20263b}
 
 /* Chat folders */
 .folder-head{margin-top:20px}.folder-list{max-height:180px;overflow:auto}.folder-item{border:0;background:transparent;color:#8993b0;text-align:left;padding:8px 11px;border-radius:8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.folder-item:hover,.folder-item.selected{background:#ffffff0a;color:#e9ebfa}
+
+/* Bulk conversation management */
+.history-row{display:flex;align-items:center;gap:4px;min-width:0}.history-row .history-item{flex:1;min-width:0}.history-select{accent-color:var(--accent);margin:0 2px 0 7px;width:15px;height:15px;flex:0 0 auto}.bulk-chat-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0;padding:9px;background:#8872ff12;border:1px solid #8872ff35;border-radius:10px;font-size:10px;color:var(--muted)}.bulk-chat-toolbar label{display:flex;align-items:center;gap:4px}.bulk-chat-toolbar input{accent-color:var(--accent)}.bulk-chat-toolbar span{width:100%;color:#c7c0ff}.bulk-chat-toolbar button{border:1px solid var(--line);background:#ffffff08;border-radius:6px;padding:5px 7px;font-size:10px}.bulk-chat-toolbar button:hover{background:#8872ff30;color:var(--text)}#toggleChatSelection{font-size:10px;padding:5px 7px}
