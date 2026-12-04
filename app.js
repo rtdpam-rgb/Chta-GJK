@@ -105,11 +105,24 @@ async function send(){
    if(['Balanced','Concise','Detailed'].includes(saved.style))preferences.style=saved.style;
   }catch{}
   const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\/+$/,'');
-  const response=await fetch(apiBase+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences}),signal:activeChatRequest.signal});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(result.error||'The AI request could not be completed.');
-  if(typeof result.reply!=='string'||!result.reply.trim())throw new Error('The AI provider returned an empty response.');
-  if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent=result.reply.trim();}
+  const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences}),signal:activeChatRequest.signal});
+  if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'The AI request could not be completed.');}
+  if(!response.body)throw new Error('This browser cannot display a streamed AI response.');
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',reply='';
+  if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='';}
+  while(true){
+   const {value,done}=await reader.read();if(done)break;
+   buffer+=decoder.decode(value,{stream:true});
+   const events=buffer.split(/\\r?\\n\\r?\\n/);buffer=events.pop()||'';
+   for(const eventText of events){
+    const dataLine=eventText.split(/\\r?\\n/).find(line=>line.startsWith('data:'));
+    if(!dataLine)continue;
+    let event;try{event=JSON.parse(dataLine.slice(5).trim())}catch{continue;}
+    if(event.error)throw new Error(event.error);
+    if(typeof event.delta==='string'){reply+=event.delta;if(loadingBubble){loadingBubble.textContent=reply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
+   }
+  }
+  if(!reply.trim())throw new Error('The AI provider returned an empty response.');
  }catch(error){
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
