@@ -5,7 +5,6 @@ import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext } fro
   const tray = document.querySelector('#attachmentTray');
   if (!input || !tray) return;
   let files = [];
-  const extension = name => (name.split('.').pop() || '').toLowerCase();
   const notify = message => {
     const toast = document.querySelector('#toast');
     if (!toast) return;
@@ -40,17 +39,16 @@ import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext } fro
     let added = 0;
     let rejected = 0;
     for (const file of selected) {
+      if (files.some(item => item.name === file.name && item.size === file.size)) continue;
       const validation = validateTextAttachment(file, files.length);
       if (validation === 'unsupported') { rejected++; continue; }
       if (validation === 'too-large') { notify(file.name + ' is over the 2 MB limit'); continue; }
       if (validation === 'too-many') { notify('You can attach up to ' + ATTACHMENT_LIMITS.maxFiles + ' text files'); break; }
       if (validation !== 'ok') continue;
-      if (files.some(item => item.name === file.name && item.size === file.size)) continue;
-      if (files.length >= MAX_FILES) { notify('You can attach up to 10 text files'); break; }
       files.push(file); added++;
     }
     if (added) render();
-    if (rejected) notify('Some files were skipped. Supported: TXT, MD, CSV, JSON, XML and LOG');
+    if (rejected) notify('Some files were skipped. Supported: TXT, MD, MARKDOWN, CSV, JSON, XML and LOG');
   };
   input.addEventListener('change', () => {
     addFiles(Array.from(input.files || []));
