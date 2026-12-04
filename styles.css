@@ -632,3 +632,7 @@ body.light .code-block{background:#f3f4fa}body.light .code-block pre code{color:
 @media(max-width:760px){.message-actions{gap:2px;margin-top:5px}.message-actions button{min-height:32px;padding:6px 7px;font-size:11px}.message-timestamp{font-size:10px}.code-card>code{font-size:11px}}
 body.light .message-actions button.feedback-selected{background:#eeeaff;border-color:#c9c0ff;color:#5543b9}
 body.light .code-card{background:#f7f7f8;border-color:#ddd}body.light .code-card .code-head{border-color:#ddd;color:#666}body.light .code-card .code-head button{background:#fff;color:#222;border-color:#ddd}body.light .code-card>code{color:#222}
+
+
+/* Status label for intentionally stopped streamed responses. */
+.generation-status-note{margin:12px 0 0;padding-top:8px;border-top:1px solid var(--border-color,rgba(255,255,255,.12));font-size:.78rem;line-height:1.4;color:var(--muted-text,#9297a3)}
