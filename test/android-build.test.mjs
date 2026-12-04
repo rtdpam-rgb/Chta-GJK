@@ -16,7 +16,7 @@ test('web build creates a frontend-only bundle with all runtime assets', async (
     assert.ok(html.includes('workspace.js'));
     for (const asset of [
       'backup-scheduler.js', 'backup-schedule-utils.mjs', 'transfer-utils.mjs',
-      'encrypted-backup-utils.mjs', 'speech-utils.mjs', 'assistant-utils.mjs'
+      'encrypted-backup-utils.mjs', 'backup-verifier.mjs', 'speech-utils.mjs', 'assistant-utils.mjs'
     ]) {
       await assert.doesNotReject(readFile(path.join(output, asset)), asset + ' must be bundled');
     }
@@ -57,6 +57,16 @@ test('backup reminder requests notification permission only from its explicit co
   assert.ok(scheduler.includes('CHTA_GJK_OPEN_ENCRYPTED_BACKUP'));
   assert.ok(scheduler.includes('backupScheduleTestNotification'));
   assert.ok(scheduler.includes('Chta GJK notification test'));
+});
+
+test('backup verifier is available offline and never imports during verification', async () => {
+  const verifier = await readFile(new URL('../backup-verifier.mjs', import.meta.url), 'utf8');
+  const backup = await readFile(new URL('../backup.js', import.meta.url), 'utf8');
+  const worker = await readFile(new URL('../service-worker.js', import.meta.url), 'utf8');
+  assert.ok(verifier.includes('verifyBackupPayload'));
+  assert.ok(backup.includes('id="verifyBackup"'));
+  assert.ok(backup.includes('verifyBackupPayload(payload'));
+  assert.ok(worker.includes("'./backup-verifier.mjs'"));
 });
 
 test('service worker routes reminder notification clicks back into the app', async () => {
