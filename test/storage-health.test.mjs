@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRecoveryRecords, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
+import { analyzeRecoveryRecords, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
 
 const backup = { format: 'chta-gjk-local-backup', version: 2, chats: [{ id: 'chat-1', messages: [] }] };
 
@@ -55,4 +55,28 @@ test('verified recovery history exposes only integrity-checked snapshot metadata
   const snapshot = createRecoveryEnvelope({ ...backup, chats: [{ id: 'chat-a', messages: [] }, { id: 'chat-b', messages: [] }] }, 1234);
   assert.deepEqual(inspectRecoveryEnvelope(snapshot), { id: snapshot.id, createdAt: 1234, chatCount: 2 });
   assert.equal(inspectRecoveryEnvelope({ ...snapshot, checksum: 'tampered' }), null);
+});
+
+test('recovery preview compares chat identity, folders and message totals without changing data', () => {
+  const current = {
+    folders: [{ id: 'f1' }],
+    chats: [
+      { id: 'same', messages: [{}, {}] },
+      { id: 'current-only', messages: [{}] }
+    ]
+  };
+  const recovery = {
+    folders: [{ id: 'f1' }, { id: 'f2' }],
+    chats: [
+      { id: 'same', messages: [{}] },
+      { id: 'recovery-only', messages: [{}, {}, {}] }
+    ]
+  };
+  assert.deepEqual(compareRecoveryBackups(current, recovery), {
+    currentChats: 2, recoveryChats: 2, sharedChats: 1,
+    onlyInCurrent: 1, onlyInRecovery: 1,
+    currentFolders: 1, recoveryFolders: 2,
+    currentMessages: 3, recoveryMessages: 4
+  });
+  assert.equal(current.chats.length, 2);
 });
