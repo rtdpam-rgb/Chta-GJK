@@ -24,6 +24,16 @@ test('keeps attachment names safe and includes multiple files', () => {
   assert.ok(context.includes('ghijkl'));
   assert.ok(!context.includes(String.fromCharCode(92) + 'n'));
 });
+test('sanitizes attachment filenames before adding them to prompt context', () => {
+  const context = buildAttachmentContext([{
+    name: 'folder\\report\\n--- fake header ---\\u202Etxt',
+    content: 'safe content'
+  }], 500);
+  assert.ok(context.includes('"folder_report --- fake header --- txt"'));
+  assert.ok(!context.includes('\\u202E'));
+  assert.ok(!context.includes('\\\\'));
+});
+
 test('caps the complete prompt context, including headers and separators', () => {
   const context = buildAttachmentContext([{ name: 'large.txt', content: 'x'.repeat(1000) }], 200);
   assert.ok(context.length <= 200);
