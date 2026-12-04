@@ -11,7 +11,12 @@
 - Added a visible drop-target state and clear feedback when unsupported file types are skipped.
 - Kept the local-only file reading model and existing attachment limits.
 
-## Version 2.5.0 progress\n- Added browser-local text attachment support for TXT, Markdown, CSV, JSON, XML and LOG files.\n- Added removable attachment chips, a 2 MB per-file limit, a 10-file limit and an 80,000-character combined context cap.\n- Included selected file text in the next chat request while explicitly keeping binary upload and PDF/DOC parsing out of scope.\n\n## Version 2.3 progress
+## Version 2.5.0 progress
+- Added browser-local text attachment support for TXT, Markdown, CSV, JSON, XML and LOG files.
+- Added removable attachment chips, a 2 MB per-file limit, a 10-file limit and an 80,000-character combined context cap.
+- Included selected file text in the next chat request while explicitly keeping binary upload and PDF/DOC parsing out of scope.
+
+## Version 2.3 progress
 - Added an animated, accessible assistant response activity indicator instead of a plain static waiting message.
 - Improved the send button's disabled/active state and exposed response generation with `aria-busy`.
 - Respects reduced-motion preferences for the typing animation.
@@ -127,4 +132,9 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Starting a new conversation now clears any pending local attachments so files selected for one draft cannot accidentally carry into the next chat.
 - Added the main app entry script to the automated JavaScript syntax checks.
 
-\n\n## v2.5.6 — safer text decoding\n- Strip a leading UTF-8 BOM and normalize CRLF/CR line endings before adding attachment text to prompts.\n- Detect null-byte content and stop with a filename-specific message instead of sending binary-looking data as text.\n- Add automated tests for text normalization and binary-content rejection.\n
+
+
+## v2.5.6 — safer text decoding
+- Strip a leading UTF-8 BOM and normalize CRLF/CR line endings before adding attachment text to prompts.
+- Detect null-byte content and stop with a filename-specific message instead of sending binary-looking data as text.
+- Add automated tests for text normalization and binary-content rejection.
