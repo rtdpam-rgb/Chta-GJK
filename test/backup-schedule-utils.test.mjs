@@ -48,6 +48,23 @@ test('recognizes missed reminders after app resume, without repeating a delivere
   assert.equal(shouldShowBackupReminder({...schedule,lastReminderAt:due.getTime()}, now), false);
 });
 
+test('recognizes a weekly reminder due earlier this week after the app resumes', () => {
+  const tuesday = new Date(2026, 11, 8, 10, 0);
+  const schedule = {enabled:true,frequency:'weekly',day:1,time:'09:00',lastReminderAt:0};
+  const due = getDueBackupReminderAt(schedule, tuesday);
+  assert.equal(due.getDay(), 1);
+  assert.equal(due.getDate(), 7);
+  assert.equal(due.getHours(), 9);
+  assert.equal(shouldShowBackupReminder(schedule, tuesday), true);
+  assert.equal(shouldShowBackupReminder({...schedule,lastReminderAt:due.getTime()}, tuesday), false);
+});
+
+test('does not treat a weekly reminder as due before its scheduled time', () => {
+  const mondayMorning = new Date(2026, 11, 7, 8, 59);
+  const schedule = {enabled:true,frequency:'weekly',day:1,time:'09:00',lastReminderAt:0};
+  assert.equal(shouldShowBackupReminder(schedule, mondayMorning), false);
+});
+
 test('does not show disabled or not-yet-due reminders', () => {
   const now = new Date(2026, 11, 4, 8, 0);
   assert.equal(shouldShowBackupReminder({enabled:false,frequency:'daily',time:'09:00'}, now), false);
