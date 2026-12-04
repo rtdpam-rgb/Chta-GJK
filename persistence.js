@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -301,7 +301,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       const ids=[...selectedChatIds]; const action=bulkAction.dataset.bulkAction;
       // Keep the five state-changing bulk actions allowlisted, while preserving
       // the separately implemented export/duplicate/tag/restore toolbar actions.
-      if(!isBulkChatAction(action) && !['export','duplicate','tag','restore'].includes(action)){status.textContent='! Unsupported bulk action';return;}
+      if(!isBulkChatAction(action) && !['export','exportMarkdown','duplicate','tag','restore'].includes(action)){status.textContent='! Unsupported bulk action';return;}
       const undoSnapshot=createChatUndoSnapshot(chats, activeId);
       if(!ids.length){status.textContent='! Select at least one chat';return;}
       if(action==='export'){
@@ -313,6 +313,16 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
         selectedChatIds.clear(); selectionMode=false; renderLists();
         status.textContent='● '+bundle.conversations.length+' chat(s) exported as JSON backup'; return;
+      }
+      if(action==='exportMarkdown'){
+        const content=createChatMarkdownExport(chats,ids,folders);
+        if(!content){status.textContent='! No selected chats could be exported';return;}
+        const blob=new Blob([content],{type:'text/markdown;charset=utf-8'});
+        const url=URL.createObjectURL(blob); const link=document.createElement('a');
+        link.href=url; link.download='chta-gjk-selected-chats-'+new Date().toISOString().slice(0,10)+'.md';
+        document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+        selectedChatIds.clear(); selectionMode=false; renderLists();
+        status.textContent='● '+ids.length+' chat(s) exported as Markdown'; return;
       }
       if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
       if(action==='duplicate'){

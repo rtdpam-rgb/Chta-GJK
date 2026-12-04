@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -433,4 +433,34 @@ test('bulk updates Library categories only for selected notes and defaults blank
  assert.equal(count,2);assert.equal(items[0].category,'Reference');assert.equal(items[1].category,'Study');assert.equal(items[2].category,'Reference');
  assert.ok(items[0].updatedAt);assert.equal(setLibraryCategory(items,['b'],'   '),1);assert.equal(items[1].category,'General');
  assert.equal(setLibraryCategory(null,['a'],'Work'),0);assert.equal(setLibraryCategory(items,[],'Work'),0);
+});
+
+
+test('exports selected conversations as readable Markdown with metadata and reactions', () => {
+  const chats = [
+    { id: 'a', title: 'Project notes', updated: 0, tag: 'work', folderId: 'f1', messages: [
+      { role: 'user', text: 'Plan the release', reaction: '❤️' },
+      { role: 'assistant', text: 'Start with tests' },
+      { role: 'system', text: 'Do not export' },
+      { role: 'user', text: 42 }
+    ] },
+    { id: 'b', title: 'Empty', messages: [] }
+  ];
+  const markdown = createChatMarkdownExport(chats, ['a'], [{ id: 'f1', name: 'Work' }]);
+  assert.match(markdown, /^# Chta GJK — Chat Export/m);
+  assert.match(markdown, /# Project notes/);
+  assert.match(markdown, /Tag: work · Folder: Work/);
+  assert.match(markdown, /### You ❤️/);
+  assert.match(markdown, /Plan the release/);
+  assert.match(markdown, /### Assistant/);
+  assert.doesNotMatch(markdown, /Do not export/);
+  assert.doesNotMatch(markdown, /42/);
+});
+
+test('Markdown export handles empty conversations and invalid selections safely', () => {
+  const markdown = createChatMarkdownExport([{ id: 'empty', title: 'Empty', messages: [] }], ['empty']);
+  assert.match(markdown, /_No messages in this conversation\._/);
+  assert.equal(createChatMarkdownExport([], ['missing']), null);
+  assert.equal(createChatMarkdownExport([{ id: 'a' }], []), null);
+  assert.equal(createChatMarkdownExport(null, ['a']), null);
 });
