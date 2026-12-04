@@ -233,3 +233,12 @@ test('API preflight rejects an unconfigured external app origin', async () => {
     assert.equal(response.status, 403);
   });
 });
+
+
+test('Android Capacitor HTTPS WebView origin is allowed for health checks', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/health', { headers: { origin: 'https://localhost' } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), 'https://localhost');
+  });
+});
