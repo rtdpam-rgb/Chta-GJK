@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteChatFolder, filterLibraryItems, filterProjectChats, renameChatFolder, unassignProjectChats, updateLibraryItem } from '../workspace-utils.mjs';
+import { deleteChatFolder, filterLibraryItems, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateLibraryItem } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -91,4 +91,18 @@ test('deletes a chat folder and safely returns its chats to All chats', () => {
   assert.deepEqual(folders.map(folder => folder.id), ['f2']);
   assert.deepEqual(chats.map(chat => chat.folderId), ['', 'f2', '']);
   assert.equal(deleteChatFolder(folders, chats, 'missing'), false);
+});
+
+
+test('sorts conversation history newest, oldest, and title-first without mutating input', () => {
+  const chats = [
+    { id: 'b', title: 'beta', updated: 20 },
+    { id: 'c', title: 'Alpha', updated: 10 },
+    { id: 'a', title: 'Gamma', updated: 30 }
+  ];
+  assert.deepEqual(sortConversationChats(chats, 'newest').map(chat => chat.id), ['a', 'b', 'c']);
+  assert.deepEqual(sortConversationChats(chats, 'oldest').map(chat => chat.id), ['c', 'b', 'a']);
+  assert.deepEqual(sortConversationChats(chats, 'title').map(chat => chat.id), ['c', 'b', 'a']);
+  assert.deepEqual(chats.map(chat => chat.id), ['b', 'c', 'a']);
+  assert.deepEqual(sortConversationChats(null), []);
 });
