@@ -313,3 +313,29 @@ export function setLibraryCategory(items, selectedIds, category) {
   }
   return updated;
 }
+
+export function createChatMarkdownExport(chats, selectedIds, folders = []) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds)) return null;
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  const selected = chats.filter(chat => chat && ids.has(chat.id));
+  if (!selected.length) return null;
+  const folderNames = new Map((Array.isArray(folders) ? folders : [])
+    .filter(folder => folder && typeof folder.id === 'string' && typeof folder.name === 'string')
+    .map(folder => [folder.id, folder.name]));
+  const sections = selected.map(chat => {
+    const title = String(chat.title || 'Untitled conversation').replace(/[\r\n]+/g, ' ').trim();
+    const updated = Number.isFinite(chat.updated) ? new Date(chat.updated).toISOString() : 'Unknown';
+    const metadata = ['Updated: ' + updated];
+    if (chat.tag) metadata.push('Tag: ' + String(chat.tag).replace(/[\r\n]+/g, ' '));
+    if (chat.folderId && folderNames.has(chat.folderId)) metadata.push('Folder: ' + folderNames.get(chat.folderId));
+    const messages = (Array.isArray(chat.messages) ? chat.messages : []).filter(message =>
+      message && (message.role === 'user' || message.role === 'assistant') && typeof message.text === 'string'
+    ).map(message => {
+      const role = message.role === 'user' ? 'You' : 'Assistant';
+      const reaction = ['👍', '❤️', '😂', '😮', '🎉'].includes(message.reaction) ? ' ' + message.reaction : '';
+      return '### ' + role + reaction + '\n\n' + message.text;
+    });
+    return '# ' + title + '\n\n' + metadata.join(' · ') + '\n\n' + (messages.join('\n\n---\n\n') || '_No messages in this conversation._');
+  });
+  return '# Chta GJK — Chat Export\n\nExported: ' + new Date().toISOString() + '\n\n' + sections.join('\n\n---\n\n') + '\n';
+}
