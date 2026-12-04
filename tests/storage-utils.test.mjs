@@ -26,3 +26,15 @@ test('rejects invalid item indexes without writing', () => {
   assert.equal(removeItemAfterSuccessfulWrite([], 0, () => { called = true; return true; }), null);
   assert.equal(called, false);
 });
+
+import { isRelevantStorageEvent } from '../storage-utils.mjs';
+
+test('matches changes to the requested storage key', () => {
+  assert.equal(isRelevantStorageEvent({ key: 'trash-key' }, 'trash-key'), true);
+  assert.equal(isRelevantStorageEvent({ key: 'other-key' }, 'trash-key'), false);
+});
+
+test('matches a storage clear event and ignores missing events', () => {
+  assert.equal(isRelevantStorageEvent({ key: null }, 'trash-key'), true);
+  assert.equal(isRelevantStorageEvent(null, 'trash-key'), false);
+});
