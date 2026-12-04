@@ -616,3 +616,21 @@ messages.addEventListener('click', event => {
  const observer = new MutationObserver(update);
  observer.observe(messages, {childList:true,subtree:true});
 })();
+
+
+/* Quick-filter chat history without changing or deleting stored conversations. */
+(()=>{
+ const trigger=document.querySelector('#historyFilter');
+ const list=document.querySelector('#historyList');
+ if(!trigger||!list)return;
+ const wrap=document.createElement('div');wrap.className='history-filter-wrap';wrap.hidden=true;
+ const field=document.createElement('input');field.type='search';field.placeholder='Filter conversations…';field.setAttribute('aria-label','Filter chat history');field.autocomplete='off';
+ const count=document.createElement('small');count.className='history-filter-count';count.setAttribute('aria-live','polite');
+ wrap.append(field,count);list.before(wrap);
+ const apply=()=>{const query=field.value.trim().toLocaleLowerCase();let visible=0;list.querySelectorAll('.history-item').forEach(item=>{const match=!query||item.textContent.toLocaleLowerCase().includes(query);item.hidden=!match;if(match)visible++});count.textContent=query?visible+' found':'';};
+ trigger.setAttribute('aria-expanded','false');
+ trigger.addEventListener('click',()=>{const opening=wrap.hidden;wrap.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));if(opening){field.focus();apply()}else{field.value='';apply();trigger.focus()}});
+ field.addEventListener('input',apply);
+ field.addEventListener('keydown',event=>{if(event.key==='Escape'){field.value='';apply();wrap.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()}});
+ const observer=new MutationObserver(apply);observer.observe(list,{childList:true,subtree:true,characterData:true});
+})();
