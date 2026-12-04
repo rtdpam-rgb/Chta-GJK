@@ -269,6 +269,12 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     const selectButton=document.querySelector('#toggleChatSelection'); if(selectButton){selectButton.textContent=selectionMode?'Cancel selection':'Select chats'; selectButton.setAttribute('aria-pressed',String(selectionMode));}
   }
   function renderChat(chat) {
+    // Stop an in-flight response before replacing the shared message surface.
+    if (!restoring && activeId && chat?.id !== activeId) {
+      window.dispatchEvent(new CustomEvent('chta:before-chat-switch', {
+        detail: { from: activeId, to: chat?.id || null }
+      }));
+    }
     // Persist the outgoing conversation synchronously before changing activeId.
     // This closes the debounce window when users switch chats immediately
     // after typing or while a draft save is still pending.
