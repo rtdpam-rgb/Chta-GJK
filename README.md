@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v2.2
+## Current build: v2.3
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -16,6 +16,7 @@ The repository currently includes:
 - Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
 - Multi-word local conversation search across titles, tags and message text, with ranked results, snippets and matching-message counts.
 - Refined dark/light visual themes, accessible focus states, improved message readability and mobile composer spacing.
+- Added a clear animated assistant typing state, accessible generation status, and composer feedback while an AI response is being prepared.
 - JSON backup export and restore/merge for local conversations.
 - Editable local profile preferences (display name, language and response style), also configurable in Settings.
 - Settings language and response-style controls stay synchronized with the local profile and affect AI requests.
