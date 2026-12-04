@@ -1,29 +1,141 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1024"><meta name="description" content="Chta GJK — a thoughtful AI chat experience."><title>Chta GJK — AI Chat</title><link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"></head>
-<body><div class="app-shell">
-<aside class="sidebar" id="sidebar"><div class="brand-row"><img src="assets/brand-mark.svg" class="brand-icon" alt=""><span class="brand-name">Chta <b>GJK</b></span><button class="icon-btn mobile-close" id="closeSidebar">×</button></div>
-<button class="new-chat" id="newChat"><span>＋</span> New chat <kbd>Ctrl K</kbd></button><button class="side-link" id="searchOpen"><span>⌕</span> Search chats</button>
-<div class="side-section"><div class="section-label">WORKSPACE</div><button class="side-link active"><span>◫</span> Chats</button><button class="side-link" data-panel="explore"><span>◇</span> Explore assistants</button><button class="side-link" data-panel="library"><span>▣</span> Library</button><button class="side-link" data-panel="projects"><span>▱</span> Projects <span class="side-badge">NEW</span></button></div>
-<div class="side-section quick-section"><div class="section-label">YOUR SPACE</div><button class="side-link" data-panel="gpts"><span>✧</span> My assistants</button><button class="side-link" data-panel="saved"><span>☆</span> Saved items</button></div>
-<div class="history-head"><span class="section-label">TODAY</span><button class="tiny-btn" id="historyFilter" aria-label="Filter history">⌕</button></div><div class="history-list" id="historyList"><button class="history-item selected">A fresh start with Chta GJK</button><button class="history-item">Ideas for a weekend project</button><button class="history-item">Explain quantum computing</button><button class="history-item">A simple study plan</button></div><div class="section-label pinned-label">PINNED</div><div class="history-list" id="pinnedList"><span class="empty-pinned">Your pinned chats appear here</span></div>
-<div class="history-head"><span class="section-label">PREVIOUS 7 DAYS</span></div><div class="history-list"><button class="history-item">Build a personal portfolio</button><button class="history-item">Healthy meal prep ideas</button></div>
-<div class="sidebar-bottom"><button class="side-link" id="settingsOpen"><span>⚙</span> Settings</button><button class="profile-row" id="profileOpen"><span class="avatar user-avatar">J</span><span class="profile-copy"><b>Jay Shree Ram</b><small>Personal account</small></span><span class="more">···</span></button></div></aside>
-<main class="main"><header class="topbar"><button class="icon-btn menu-toggle" id="openSidebar">☰</button><button class="icon-btn desktop-collapse" id="collapseSidebar" aria-label="Collapse sidebar">◧</button><div class="mobile-brand"><img src="assets/brand-mark.svg" alt="">Chta <b>GJK</b></div><div class="top-spacer"></div><button class="model-pill" id="modelOpen"><i></i> GJK Assistant <span>⌄</span></button><button class="icon-btn" id="themeToggle" aria-label="Toggle theme">☼</button><button class="icon-btn" id="exportChat" aria-label="Export conversation" title="Export conversation">⇩</button><button class="icon-btn" id="shareTop" aria-label="Share chat">↗</button><button class="icon-btn" id="chatMore" aria-label="Conversation options">···</button></header>
-<section class="chat-area" id="chatArea"><div class="welcome" id="welcome"><div class="hero-mark"><img src="assets/brand-mark.svg" alt="Chta GJK"></div><div class="eyebrow">YOUR IDEAS, IN GOOD COMPANY</div><h1>What can I help you<br><em>explore today?</em></h1><p>Ask anything, untangle a tricky idea, or make something wonderful.</p>
-<div class="suggestions"><button class="suggestion" data-prompt="Help me write something clear and compelling."><span class="s-icon violet">✎</span><b>Write anything</b><small>Turn a rough idea into words</small><span class="arrow">↗</span></button><button class="suggestion" data-prompt="Teach me a fascinating topic in a simple way."><span class="s-icon cyan">✧</span><b>Learn something</b><small>Make a complex idea feel simple</small><span class="arrow">↗</span></button><button class="suggestion" data-prompt="Give me some creative ideas for a new project."><span class="s-icon pink">⌘</span><b>Find inspiration</b><small>Explore fresh possibilities</small><span class="arrow">↗</span></button><button class="suggestion" data-prompt="Help me plan and organize my next project."><span class="s-icon amber">▤</span><b>Plan a project</b><small>Break big goals into steps</small><span class="arrow">↗</span></button></div></div><div class="messages" id="messages" aria-live="polite"></div><div class="bottom-note" id="bottomNote">Chta GJK · A space to think, create and discover</div></section>
-<footer class="composer-wrap"><div class="composer"><div class="composer-tools"><button class="icon-btn plus-btn" id="attachToggle" aria-label="Add attachment">＋</button><div class="attach-menu hidden" id="attachMenu"><button data-file="image/*">▧ <span>Upload photos</span></button><button data-file=".pdf,.doc,.docx,.txt,.csv">▤ <span>Upload files</span></button><button data-file="image/*" id="cameraPick">▣ <span>Take a photo</span></button><button data-panel="apps">⌘ <span>Connect apps</span></button><button data-panel="library">▱ <span>Add from library</span></button></div><input id="fileInput" type="file" hidden multiple></div><div class="composer-main"><div id="attachmentTray" class="attachment-tray hidden" aria-live="polite"></div><textarea id="promptInput" rows="1" placeholder="Message Chta GJK..." aria-label="Message Chta GJK"></textarea></div><div class="composer-actions"><button class="icon-btn voice-btn" id="voiceOpen" aria-label="Voice input">⌁</button><button class="send-btn" id="sendBtn" aria-label="Send message">↑</button></div></div><div class="composer-hint"><span id="responseTools">Markdown · Code · Lists</span><span class="composer-count" id="composerCount">0</span><span>↵ to send · Shift + ↵ for a new line</span></div><div class="disclaimer">Chta GJK can make mistakes. Check important information. <span>Made for curious minds ✦</span></div></footer></main></div>
-<div class="overlay hidden" id="overlay"></div><div class="search-modal hidden" id="searchModal"><div class="search-box"><span>⌕</span><input id="searchInput" placeholder="Search chats, messages or tags..." autocomplete="off"><kbd>ESC</kbd></div><p>Search across titles, messages, tags and archived chats</p><div id="searchResults" class="search-results"><div class="search-empty">Start typing to search your conversations.</div></div></div>
-<div class="modal hidden" id="settingsModal"><div class="modal-head"><div><small>PERSONALIZE</small><h2>Settings</h2></div><button class="icon-btn modal-close">×</button></div><div class="settings-layout"><nav class="settings-nav"><button class="selected" data-tab="general">General</button><button data-tab="appearance">Appearance</button><button data-tab="personalization">Personalization</button><button data-tab="data">Data controls</button><button data-tab="apps">Connected apps</button><button data-tab="projects">Projects</button><button data-tab="gpts">My assistants</button><button data-tab="saved">Saved items</button><button data-tab="about">About</button></nav><div class="settings-content" id="settingsContent"><h3>General</h3><p>Choose how Chta GJK feels when you use it.</p><label class="setting-row">Language <select><option>Auto-detect</option><option>English</option><option>हिन्दी</option></select></label><label class="setting-row">Open links in <select><option>Default browser</option><option>In app</option></select></label></div></div></div>
-<div class="modal hidden" id="profileModal">
-  <div class="modal-head"><div><small>YOUR ACCOUNT</small><h2>Profile & preferences</h2></div><button class="icon-btn modal-close" aria-label="Close profile">×</button></div>
-  <div class="profile-large"><span class="avatar user-avatar" id="profileInitial">J</span><div><b id="profileDisplayName">Jay Shree Ram</b><p>Local profile · This browser only</p></div></div>
-  <form id="profileForm" class="profile-form">
-    <label>Display name<input id="profileNameInput" maxlength="40" autocomplete="nickname" value="Jay Shree Ram"></label>
-    <label>Preferred language<select id="profileLanguage"><option value="Auto">Auto detect</option><option value="English">English</option><option value="हिन्दी">हिन्दी</option></select></label>
-    <label>Response style<select id="profileStyle"><option value="Balanced">Balanced</option><option value="Concise">Concise</option><option value="Detailed">Detailed</option></select></label>
-    <button class="profile-save" type="submit">Save profile</button>
-  </form>
-  <div class="profile-note">Your profile preferences are stored locally in this browser. Sign-in, cloud sync and account security are not connected yet.</div>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a10">
+<meta name="description" content="Chta GJK — your personal AI chat space.">
+<title>Chta GJK</title>
+<link rel="icon" href="assets/chtagjk-logo.jpg" type="image/jpeg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="side-top">
+      <a class="brand" href="#" aria-label="Chta GJK home"><img src="assets/chtagjk-logo.jpg" alt="Chta GJK logo"><span>Chta <b>GJK</b></span></a>
+      <button class="icon-btn close-side" id="closeSidebar" aria-label="Close sidebar">×</button>
+      <button class="icon-btn collapse-side" id="collapseSidebar" aria-label="Collapse sidebar" title="Collapse sidebar">◧</button>
+    </div>
+    <button class="new-chat" id="newChat"><span class="plus">＋</span><span>New chat</span><kbd>Ctrl K</kbd></button>
+    <button class="search-trigger" id="searchOpen"><span>⌕</span><span>Search chats</span><kbd>Ctrl K</kbd></button>
+    <div class="nav-group">
+      <div class="nav-label">Workspace</div>
+      <button class="nav-item active" data-nav="chats"><span class="nav-icon">▤</span>Chats</button>
+      <button class="nav-item" data-nav="explore"><span class="nav-icon">✧</span>Explore assistants</button>
+      <button class="nav-item" data-nav="library"><span class="nav-icon">▣</span>Library</button>
+      <button class="nav-item" data-nav="projects"><span class="nav-icon">▱</span>Projects</button>
+    </div>
+    <div class="history-head"><span class="nav-label">Recent chats</span><button class="icon-btn tiny" id="historySearch" aria-label="Search history">⌕</button></div>
+    <div class="chat-list" id="chatList"><div class="empty-list">Your conversations will appear here.</div></div>
+    <div class="nav-group lower-nav">
+      <div class="nav-label">Personal</div>
+      <button class="nav-item" data-nav="saved"><span class="nav-icon">☆</span>Saved items</button>
+      <button class="nav-item" id="settingsOpen"><span class="nav-icon">⚙</span>Settings</button>
+      <button class="nav-item" id="helpOpen"><span class="nav-icon">?</span>Help & feedback</button>
+    </div>
+    <div class="side-bottom">
+      <button class="profile-button" id="profileOpen">
+        <span class="avatar" id="sideAvatar">J</span>
+        <span class="profile-text"><b id="sideName">Jay Shree Ram</b><small>Personal account</small></span>
+        <span class="profile-more">···</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="openSidebar" aria-label="Open sidebar">☰</button>
+      <button class="icon-btn desktop-side-btn" id="showSidebar" aria-label="Show sidebar">☰</button>
+      <div class="mobile-brand"><img src="assets/chtagjk-logo.jpg" alt=""><span>Chta <b>GJK</b></span></div>
+      <button class="model-button" id="modelButton"><span class="model-spark">✦</span><span>GJK Assistant</span><span class="chevron">⌄</span></button>
+      <div class="top-spacer"></div>
+      <button class="icon-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle theme">☼</button>
+      <button class="icon-btn top-export" id="exportChat" aria-label="Export chat" title="Export chat">⇩</button>
+      <button class="icon-btn top-share" id="shareChat" aria-label="Share chat" title="Share chat">↗</button>
+      <button class="icon-btn" id="chatMenuButton" aria-label="More options" title="More options">···</button>
+    </header>
+
+    <section class="conversation" id="conversation">
+      <div class="welcome" id="welcome">
+        <div class="welcome-logo"><img src="assets/chtagjk-logo.jpg" alt="Chta GJK"></div>
+        <div class="eyebrow"><span></span> YOUR IDEAS, IN GOOD COMPANY</div>
+        <h1>What can I help you<br><em>explore today?</em></h1>
+        <p class="welcome-sub">Ask anything, untangle a tricky idea, or make something wonderful.</p>
+        <div class="prompt-grid">
+          <button class="prompt-card" data-prompt="Help me write something clear and compelling."><span class="prompt-icon purple">✎</span><span><b>Write anything</b><small>Draft, edit, or improve your ideas.</small></span><i>↗</i></button>
+          <button class="prompt-card" data-prompt="Teach me a fascinating topic in a simple way."><span class="prompt-icon blue">▤</span><span><b>Learn something</b><small>Get clear, simple explanations.</small></span><i>↗</i></button>
+          <button class="prompt-card" data-prompt="Give me creative ideas for a new project."><span class="prompt-icon violet">✧</span><span><b>Find inspiration</b><small>Explore fresh ideas and perspectives.</small></span><i>↗</i></button>
+          <button class="prompt-card" data-prompt="Help me plan and organize my next project."><span class="prompt-icon green">✓</span><span><b>Plan a project</b><small>Turn your goals into clear steps.</small></span><i>↗</i></button>
+        </div>
+      </div>
+      <div class="messages" id="messages" aria-live="polite"></div>
+    </section>
+
+    <footer class="composer-area">
+      <div class="composer-wrap">
+        <div class="attachment-preview hidden" id="attachmentPreview"></div>
+        <div class="composer" id="composer">
+          <div class="attach-wrap">
+            <button class="icon-btn attach-btn" id="attachButton" aria-label="Attach files" title="Attach files">＋</button>
+            <div class="attach-menu hidden" id="attachMenu">
+              <button data-file="image/*"><span>▧</span><b>Photos</b><small>Choose images</small></button>
+              <button data-file=".pdf,.doc,.docx,.txt,.csv"><span>▤</span><b>Files</b><small>PDF, documents, text</small></button>
+            </div>
+          </div>
+          <textarea id="promptInput" rows="1" placeholder="Message Chta GJK..." aria-label="Message Chta GJK"></textarea>
+          <div class="composer-actions">
+            <button class="icon-btn mic-btn" id="voiceButton" aria-label="Voice input" title="Voice input">♩</button>
+            <button class="send-button" id="sendButton" aria-label="Send message" title="Send message">↑</button>
+          </div>
+          <input type="file" id="fileInput" hidden multiple accept="image/*,.pdf,.doc,.docx,.txt,.csv">
+        </div>
+        <div class="composer-foot"><span>↵ to send · Shift + ↵ for a new line</span><span class="preview-label"><i></i> Preview mode</span></div>
+      </div>
+      <p class="disclaimer">Chta GJK can make mistakes. Check important information.</p>
+    </footer>
+  </main>
 </div>
-<div class="modal voice-modal hidden" id="voiceModal"><button class="icon-btn modal-close">×</button><div class="voice-orb">✦</div><h2>Voice conversation</h2><p>Voice interface preview</p><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="end-voice" id="endVoice">End conversation</button></div>
-<div class="context-menu hidden" id="contextMenu"><button data-action="rename">✎ Rename chat</button><button data-action="pin">⌖ Pin / unpin chat</button><button data-action="tag">◇ Add or edit tag</button><button data-action="archive">▣ Archive chat</button><button data-action="delete">⌫ Delete chat</button></div><div class="confirm-modal hidden" id="confirmModal"><div class="confirm-card"><h3 id="confirmTitle">Delete conversation?</h3><p id="confirmText">This action cannot be undone.</p><div><button id="confirmCancel">Cancel</button><button id="confirmOk">Delete</button></div></div></div><div class="toast hidden" id="toast"></div><script src="app.js"></script><script src="enhancements.js"></script><script src="shortcuts.js"></script><script src="persistence.js"></script><script src="backup.js"></script><script src="account.js"></script></body></html>
+
+<div class="mobile-scrim hidden" id="scrim"></div>
+<div class="popover hidden" id="chatPopover">
+  <button data-action="rename">✎ <span>Rename chat</span></button>
+  <button data-action="pin">⌖ <span>Pin / unpin</span></button>
+  <button data-action="export">⇩ <span>Export conversation</span></button>
+  <button data-action="delete" class="danger">⌫ <span>Delete chat</span></button>
+</div>
+<div class="modal-backdrop hidden" id="modalBackdrop">
+  <section class="dialog hidden" id="searchDialog" role="dialog" aria-modal="true" aria-label="Search chats">
+    <div class="dialog-title"><div><small>YOUR HISTORY</small><h2>Search chats</h2></div><button class="icon-btn close-dialog" aria-label="Close">×</button></div>
+    <div class="search-field"><span>⌕</span><input id="searchInput" placeholder="Search your conversations..." autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="search-results" id="searchResults"><p>Search your saved conversations by title or message.</p></div>
+  </section>
+  <section class="dialog hidden" id="settingsDialog" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="dialog-title"><div><small>PREFERENCES</small><h2>Settings</h2></div><button class="icon-btn close-dialog" aria-label="Close">×</button></div>
+    <div class="settings-body">
+      <div class="settings-tabs"><button class="selected" data-tab="general">General</button><button data-tab="appearance">Appearance</button><button data-tab="data">Data controls</button><button data-tab="about">About</button></div>
+      <div class="settings-panel" id="settingsPanel"></div>
+    </div>
+  </section>
+  <section class="dialog compact-dialog hidden" id="profileDialog" role="dialog" aria-modal="true" aria-label="Profile">
+    <div class="dialog-title"><div><small>YOUR ACCOUNT</small><h2>Profile</h2></div><button class="icon-btn close-dialog" aria-label="Close">×</button></div>
+    <form id="profileForm" class="profile-form">
+      <div class="profile-preview"><span class="avatar big-avatar" id="profileAvatar">J</span><div><b id="profilePreviewName">Jay Shree Ram</b><small>Local profile on this device</small></div></div>
+      <label>Display name<input id="profileName" maxlength="40" value="Jay Shree Ram"></label>
+      <label>Preferred language<select id="profileLanguage"><option value="Auto">Auto detect</option><option value="English">English</option><option value="हिन्दी">हिन्दी</option></select></label>
+      <button class="primary-button" type="submit">Save changes</button>
+    </form>
+  </section>
+  <section class="dialog compact-dialog hidden" id="voiceDialog" role="dialog" aria-modal="true" aria-label="Voice input">
+    <div class="dialog-title"><div><small>VOICE INPUT</small><h2>Speak to Chta GJK</h2></div><button class="icon-btn close-dialog" aria-label="Close">×</button></div>
+    <div class="voice-content"><div class="voice-orb">♩</div><p id="voiceStatus">Tap the microphone to start speaking.</p><button class="primary-button" id="startListening">Start listening</button></div>
+  </section>
+  <section class="dialog compact-dialog hidden" id="helpDialog" role="dialog" aria-modal="true" aria-label="Help">
+    <div class="dialog-title"><div><small>HELP & FEEDBACK</small><h2>About this preview</h2></div><button class="icon-btn close-dialog" aria-label="Close">×</button></div>
+    <p class="help-copy">This build is a local interface preview. Chats and preferences are stored on this device. A live AI service, account sign-in, cloud sync, and connected apps are not configured yet.</p>
+  </section>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
