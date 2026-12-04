@@ -39,11 +39,19 @@ An APK is a compiled Android application package. GitHub source files alone are 
 
 ## Build status
 
-- UI prototype: started
-- Backend: not started
-- AI integration: not started
+- UI prototype: implemented as a browser-local frontend
+- Backend foundation: implemented on the `feature/ai-chat-backend-v1-7` branch; requires local configuration and testing
+- AI chat route: wired to the composer; requires a valid server-side provider key to return real responses
+- Authentication and cloud sync: not started
 - Android packaging: not started
 - Release APK: not available yet
+
+## Version 1.7 progress
+- Added a Node.js server that serves the app and exposes `/api/health` and `/api/chat`.
+- Connected the chat composer to the same-origin AI endpoint.
+- Kept provider credentials server-side in `.env`; added `.env.example` and `.gitignore`.
+- Added request validation, payload limits, basic per-IP throttling, same-origin checks and provider timeouts.
+- Added automated server tests. Run `npm test` with Node.js 20+; browser/device and configured-provider tests are still required.
 
 
 ## Version 1.6 progress
