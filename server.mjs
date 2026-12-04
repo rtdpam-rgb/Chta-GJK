@@ -71,7 +71,7 @@ function validateImages(rawImages) {
   let totalBytes = 0;
   for (const item of rawImages) {
     if (!item || typeof item !== 'object' || typeof item.dataUrl !== 'string') return { error: 'An attached image is invalid.' };
-    const match = item.dataUrl.match(/^data:(image\\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]*={0,2})$/);
+    const match = item.dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]*={0,2})$/);
     if (!match || !ALLOWED_IMAGE_TYPES.has(match[1])) return { error: 'Use JPG, PNG, WEBP or GIF images.' };
     const data = match[2];
     const bytes = Buffer.from(data, 'base64');
