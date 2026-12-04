@@ -101,6 +101,7 @@ function addMessage(text,who){const row=document.createElement('div');row.classN
 let sendingMessage=false;
 let activeChatRequest=null;
 let activeChatLoadingRow=null;
+let activeChatStreamedReply='';
 function cancelActiveChatRequest(reason='chat-switch'){
  const request=activeChatRequest;
  if(!request)return;
@@ -108,7 +109,7 @@ function cancelActiveChatRequest(reason='chat-switch'){
  if(reason==='chat-switch'&&activeChatLoadingRow?.isConnected){
   const row=activeChatLoadingRow;
   const bubble=row.querySelector('.bubble');
-  const partial=bubble?.textContent?.trim()||'';
+  const partial=activeChatStreamedReply.trim();
   row.classList.remove('assistant-thinking');
   if(partial){
    bubble?.removeAttribute('aria-label');
@@ -121,6 +122,7 @@ function cancelActiveChatRequest(reason='chat-switch'){
   }
  }
  activeChatLoadingRow=null;
+ activeChatStreamedReply='';
  // Release the composer immediately; the old request's finally block is identity-guarded.
  sendingMessage=false;
  activeChatRequest=null;
@@ -178,6 +180,7 @@ async function send(){
 
   loadingRow=addMessage('','assistant');
   activeChatLoadingRow=loadingRow;
+  activeChatStreamedReply='';
   const loadingBubble=loadingRow?.querySelector('.bubble');
   loadingRow?.classList.add('assistant-thinking');
   if(loadingBubble){
@@ -203,7 +206,7 @@ async function send(){
    if(!dataLine)return;
    let event;try{event=JSON.parse(dataLine.slice(5).trim())}catch{return;}
    if(event.error)throw new Error(event.error);
-   if(typeof event.delta==='string'){streamedReply+=event.delta;if(loadingBubble){loadingBubble.textContent=streamedReply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
+   if(typeof event.delta==='string'){streamedReply+=event.delta;activeChatStreamedReply=streamedReply;if(loadingBubble){loadingBubble.textContent=streamedReply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
   };
   while(true){
    const {value,done}=await reader.read();if(requestController.signal.aborted)return;if(done)break;
@@ -237,7 +240,7 @@ async function send(){
   }
  }finally{
   if(activeChatRequest===requestController){
-   sendingMessage=false;activeChatRequest=null;activeChatLoadingRow=null;regenerateTargetRow=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
+   sendingMessage=false;activeChatRequest=null;activeChatLoadingRow=null;activeChatStreamedReply='';regenerateTargetRow=null;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';input.removeAttribute('aria-busy');updateSendButtonState();input.focus();
   }
  }
 }
