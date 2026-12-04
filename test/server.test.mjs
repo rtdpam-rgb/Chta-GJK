@@ -80,3 +80,47 @@ test('chat endpoint rejects methods other than POST', async () => {
     assert.equal(response.headers.get('allow'), 'POST');
   });
 });
+
+test('chat endpoint forwards saved language and response-style preferences safely', async () => {
+  const originalKey = process.env.AI_API_KEY;
+  const originalBase = process.env.AI_BASE_URL;
+  const originalModel = process.env.AI_MODEL;
+  const originalFetch = globalThis.fetch;
+  let providerPayload;
+  process.env.AI_API_KEY = 'test-only-secret';
+  process.env.AI_BASE_URL = 'https://provider.example/v1';
+  process.env.AI_MODEL = 'test-model';
+  globalThis.fetch = async (url, options) => {
+    if (String(url).startsWith('https://provider.example/')) {
+      providerPayload = JSON.parse(options.body);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'नमस्ते! यह एक परीक्षण उत्तर है।' } }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' }
+      });
+    }
+    return originalFetch(url, options);
+  };
+  try {
+    await withServer(async base => {
+      const response = await originalFetch(base + '/api/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: 'नमस्ते' }],
+          preferences: { language: 'हिन्दी', style: 'Concise' }
+        })
+      });
+      assert.equal(response.status, 200);
+      assert.match((await response.json()).reply, /नमस्ते/);
+      assert.equal(providerPayload.model, 'test-model');
+      assert.match(providerPayload.messages[0].content, /Prefer Hindi/);
+      assert.match(providerPayload.messages[0].content, /concise and direct/);
+      assert.equal(providerPayload.messages[1].content, 'नमस्ते');
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.AI_API_KEY; else process.env.AI_API_KEY = originalKey;
+    if (originalBase === undefined) delete process.env.AI_BASE_URL; else process.env.AI_BASE_URL = originalBase;
+    if (originalModel === undefined) delete process.env.AI_MODEL; else process.env.AI_MODEL = originalModel;
+  }
+});
