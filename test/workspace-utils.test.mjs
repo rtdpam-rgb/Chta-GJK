@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, inspectChatBackup, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, inspectChatBackup, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -499,4 +499,20 @@ test('backup inspection treats malformed export timestamps as unavailable', () =
     format: 'chta-gjk-local-backup', version: 2, exportedAt: 'not-a-date', chats: []
   });
   assert.equal(result.exportedAt, null);
+});
+
+
+test('automatic backup snapshots are deduplicated, throttled, and retained within the limit', () => {
+  const first = { id: 'a', createdAt: 1000, backup: { chats: [{ id: 'one' }] } };
+  const same = { id: 'b', createdAt: 2000, backup: { chats: [{ id: 'one' }] } };
+  const tooSoon = { id: 'c', createdAt: 3000, backup: { chats: [{ id: 'two' }] } };
+  const later = { id: 'd', createdAt: 62000, backup: { chats: [{ id: 'two' }] } };
+  assert.deepEqual(appendAutoBackupSnapshot([], first), [first]);
+  assert.deepEqual(appendAutoBackupSnapshot([first], same), [first]);
+  assert.deepEqual(appendAutoBackupSnapshot([first], tooSoon), [first]);
+  assert.deepEqual(appendAutoBackupSnapshot([first], later), [first, later]);
+  const third = { id: 'e', createdAt: 123000, backup: { chats: [{ id: 'three' }] } };
+  const fourth = { id: 'f', createdAt: 184000, backup: { chats: [{ id: 'four' }] } };
+  assert.deepEqual(appendAutoBackupSnapshot([first, later, third], fourth, 3), [later, third, fourth]);
+  assert.deepEqual(appendAutoBackupSnapshot([first], null), [first]);
 });
