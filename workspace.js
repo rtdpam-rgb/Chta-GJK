@@ -73,7 +73,7 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
         <button class="workspace-primary" type="submit">＋ Save to Library</button>
       </form>`}
       ${editing ? `<form id="libraryEditForm" class="workspace-form" data-library-edit-id="${esc(editing.id)}"><label>Edit title<input name="title" maxlength="80" value="${esc(editing.title)}" required></label><label>Category<input name="category" maxlength="40" list="libraryCategoryOptions" value="${esc(editing.category || 'General')}" placeholder="e.g. Work or a new category"></label><label>Edit note or reference<textarea name="body" maxlength="6000" rows="5" required>${esc(editing.body)}</textarea></label><div class="workspace-item-actions"><button class="workspace-primary" type="submit">Save changes</button><button type="button" data-library-action="cancel-edit">Cancel</button></div></form>` : ''}
-      <div class="workspace-item-actions library-bulk-actions"><label><input type="checkbox" id="librarySelectAll" aria-label="Select all items"> Select all</label><span id="librarySelectionCount">${selectedLibraryIds.size} selected</span><button type="button" data-library-action="delete-selected" class="workspace-danger" ${selectedLibraryIds.size ? '' : 'disabled'}>Delete selected</button></div>
+      <div class="workspace-item-actions library-bulk-actions"><label><input type="checkbox" id="librarySelectAll" aria-label="Select all items"> Select all</label><span id="librarySelectionCount">${selectedLibraryIds.size} selected</span><button type="button" data-library-action="export-selected" ${selectedLibraryIds.size ? '' : 'disabled'}>Export selected</button><button type="button" data-library-action="delete-selected" class="workspace-danger" ${selectedLibraryIds.size ? '' : 'disabled'}>Delete selected</button></div>
       <div class="workspace-list" id="libraryList">${items.length ? items.slice().reverse().map(item => `
         <article class="workspace-item library-item" data-library-id="${esc(item.id)}">
           <label class="library-select-control"><input type="checkbox" data-library-select="${esc(item.id)}" ${selectedLibraryIds.has(item.id) ? 'checked' : ''} aria-label="Select ${esc(item.title)}"></label><div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.category || 'General')} · Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
@@ -197,18 +197,26 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
       if (event.target.checked) selectedLibraryIds.add(id); else selectedLibraryIds.delete(id);
       const count = panel().querySelector('#librarySelectionCount');
       const remove = panel().querySelector('[data-library-action="delete-selected"]');
+      const exportSelected = panel().querySelector('[data-library-action="export-selected"]');
       if (count) count.textContent = `${selectedLibraryIds.size} selected`;
       if (remove) remove.disabled = selectedLibraryIds.size === 0;
+      if (exportSelected) exportSelected.disabled = selectedLibraryIds.size === 0;
       const boxes = [...panel().querySelectorAll('[data-library-select]')];
       const all = panel().querySelector('#librarySelectAll');
       if (all) { all.checked = boxes.length > 0 && boxes.every(box => box.checked); all.indeterminate = boxes.some(box => box.checked) && !all.checked; }
     }
     if (event.target.id === 'librarySelectAll') {
-      panel().querySelectorAll('[data-library-select]').forEach(box => { box.checked = event.target.checked; if (box.checked) selectedLibraryIds.add(box.dataset.librarySelect); else selectedLibraryIds.delete(box.dataset.librarySelect); });
+      panel().querySelectorAll('[data-library-select]').forEach(box => {
+        if (box.closest('.library-item')?.hidden) return;
+        box.checked = event.target.checked;
+        if (box.checked) selectedLibraryIds.add(box.dataset.librarySelect); else selectedLibraryIds.delete(box.dataset.librarySelect);
+      });
       const count = panel().querySelector('#librarySelectionCount');
       const remove = panel().querySelector('[data-library-action="delete-selected"]');
+      const exportSelected = panel().querySelector('[data-library-action="export-selected"]');
       if (count) count.textContent = `${selectedLibraryIds.size} selected`;
       if (remove) remove.disabled = selectedLibraryIds.size === 0;
+      if (exportSelected) exportSelected.disabled = selectedLibraryIds.size === 0;
     }
   });
 
@@ -249,6 +257,19 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     }
     const libraryAction = event.target.closest('[data-library-action]');
     if (libraryAction) {
+      if (libraryAction.dataset.libraryAction === 'export-selected') {
+        const selected = read(LIBRARY_KEY).filter(item => selectedLibraryIds.has(item.id) &&
+          (!currentLibraryScope || (item.category || 'General').toLowerCase() === currentLibraryScope.toLowerCase()));
+        if (!selected.length) { notify('Select at least one item in this workspace to export.'); return; }
+        const backup = { format: 'chta-gjk-library', version: 1, exportedAt: new Date().toISOString(), items: selected };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob), link = document.createElement('a');
+        link.href = url; link.download = currentLibraryScope ? 'chta-gjk-bookmarks-selected.json' : 'chta-gjk-library-selected.json';
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        notify(`Exported ${selected.length} selected item${selected.length === 1 ? '' : 's'}.`);
+        return;
+      }
       if (libraryAction.dataset.libraryAction === 'delete-selected') {
         const ids = new Set(selectedLibraryIds);
         if (!ids.size) return;
