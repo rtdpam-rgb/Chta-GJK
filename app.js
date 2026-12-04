@@ -26,7 +26,7 @@ function renderSearchResults(){
   const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;
   const title=document.createElement('strong');title.textContent=result.title;
   const snippet=document.createElement('span');snippet.className='search-snippet';snippet.textContent=result.snippet;
-  const meta=document.createElement('small');meta.textContent=[result.tag?'#'+result.tag:'',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ')||'Conversation';
+  const meta=document.createElement('small');meta.textContent=[result.matchCount?result.matchCount+' matching message'+(result.matchCount===1?'':'s'):'Title or tag match',result.matchedRole==='assistant'?'Assistant reply':result.matchedRole==='user'?'Your message':result.matchedRole==='tag'?'Tag':'Title',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ');
   button.append(title,snippet,meta);searchResults.append(button);
  });
 }
