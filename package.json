@@ -1,11 +1,11 @@
 {
   "name": "chta-gjk",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --check workspace.js && node --test"
+    "test": "node --check workspace.js && node --check attachments.js && node --test"
   },
   "engines": {
     "node": ">=20"
