@@ -1,38 +1,36 @@
 # Chta GJK
 
-**An original, chat-focused AI interface prototype.**
+**A mobile-first AI chat interface prototype with original neon branding.**
 
-Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
+Chta GJK is an independent project with its own name and supplied visual identity. It uses familiar conversational-app interaction patterns; it is not affiliated with OpenAI and does not use OpenAI's proprietary assets or source code.
 
-## Current build: v1.6
+## Current interface build: v2.0
 
-The repository currently includes:
-- Responsive chat interface with desktop sidebar and mobile drawer.
-- Dark/light theme and keyboard shortcuts.
-- Message composer, local demo responses, Markdown formatting and code-copy controls.
-- Local image preview gallery (preview only; files are not uploaded to a server).
-- Slash commands for common interface actions.
-- Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
-- Search across locally saved conversation titles and messages.
-- JSON backup export and restore/merge for local conversations.
-- Editable local profile preferences (display name, language and response style).
-- Persistent Light, Dark and System theme preference.
-- Privacy data control to clear all locally saved conversations after confirmation.
-- Edit user messages, refresh preview responses, copy/share responses and provide local feedback.
-- Search conversation titles, message text and tags; open matching or archived chats from search results.
-- Add or remove conversation tags; pin chats as favorites.
+- Redesigned responsive chat shell with a compact header, collapsible desktop sidebar and mobile navigation drawer.
+- The original neon Chta GJK logo supplied for this project is used in the app, assistant avatar and Android launcher icon.
+- Dark and light themes with saved preference.
+- Welcome screen, prompt cards, message composer, attachment picker and local image/file previews.
+- Local conversation history with create, switch, search, rename, pin and delete actions.
+- Message actions for copy, edit, feedback, regenerate-preview and share.
+- Local profile preferences and conversation export.
+- Android WebView shell with keyboard resize, file chooser and native confirmation/rename dialogs.
+- GitHub Actions workflow builds a debug APK and publishes it as a 30-day workflow artifact.
 
 ## Run locally
 
-Open `index.html` in a modern browser, or serve the repository with any static web server. No build step is required for the current frontend prototype.
+Open `index.html` in a modern browser, or serve the repository with any static web server. No frontend build step is required.
 
 ## Important limitations
 
-- The chat assistant is a local demo. Messages are not sent to an AI model.
-- History is stored in browser local storage on the current device. It is not an account-based cloud sync.
-- JSON backup files are user-managed; keep them private because they may contain conversation text.
-- Attachments, voice, connected apps and login are currently interface previews, not production integrations. Profile preferences are saved locally on this browser only.
-- No installable Android APK is available yet.
+- This is still a frontend preview: messages are not sent to an AI model and the assistant response explicitly identifies the local-preview state.
+- Conversations and profile preferences are stored locally on the device/browser; there is no sign-in or cloud sync.
+- Selected files remain local and are not uploaded or analyzed by an AI service.
+- Voice input depends on Android WebView/browser speech-recognition support.
+- Connected apps, account security, cloud history and live AI responses are not implemented.
+
+## Android APK
+
+The `.github/workflows/android-apk.yml` workflow builds `app-debug.apk` on relevant pushes and manual dispatches. Download the `Chta-GJK-Android-APK` artifact from a successful workflow run in GitHub Actions. This is a debug/testing APK, not a Play Store release.
 
 ## Security direction
 
@@ -40,9 +38,8 @@ Do not place AI provider API keys or other secrets in frontend JavaScript. A fut
 
 ## Project documentation
 
-- `docs/interface-scope.md` — implemented UI and remaining product scope.
+- `docs/interface-scope.md` — product scope.
 - `docs/implementation-roadmap.md` — delivery plan and current build status.
-
 
 ## Experimental language-model track
 
