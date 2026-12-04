@@ -1,3 +1,8 @@
+## Version 2.6.0 progress
+- Project deletion now detaches associated conversations while preserving their messages in local history.
+- Added `workspace-utils.mjs` with a pure, reusable cleanup helper and automated regression tests.
+- Included the new workspace utility in the JavaScript syntax-check step.
+
 ## Version 2.5.3 progress
 - Extracted attachment validation and bounded prompt-context assembly into `attachment-utils.mjs`.
 - Added automated tests for supported formats, file-size/file-count limits, context truncation and filename line-break handling.

@@ -125,7 +125,12 @@
       }
       if (projectAction.dataset.projectAction === 'delete') {
         const next = projects.filter(project => project.id !== id);
-        if (write(PROJECTS_KEY, next)) { if (activeProject() === id) setActiveProject(next[0]?.id || ''); renderProjects(); notify('Project deleted.'); }
+        if (write(PROJECTS_KEY, next)) {
+          const unassigned = window.ChtaGJKHistory?.removeProjectAssignments(id) || 0;
+          if (activeProject() === id) setActiveProject(next[0]?.id || '');
+          renderProjects();
+          notify(unassigned ? `Project deleted; ${unassigned} chat${unassigned === 1 ? '' : 's'} kept in history.` : 'Project deleted.');
+        }
       }
     }
     const libraryAction = event.target.closest('[data-library-action]');
