@@ -4,10 +4,11 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="showAutoBackups" title="Browse, download, restore, and delete local snapshots">Backup History</button><button type="button" id="deviceTransfer" title="Create a verified file to move chats to another device">Export Transfer ⇄</button><button type="button" id="importTransfer" title="Import a transfer pack received from another device">Import Transfer ↑</button><div id="autoBackupHistory" class="auto-backup-history" hidden></div><input id="backupFile" type="file" accept="application/json,.json" hidden><input id="transferFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="showAutoBackups" title="Browse, download, restore, and delete local snapshots">Backup History</button><button type="button" id="deviceTransfer" title="Create a verified file to move chats to another device">Export Transfer ⇄</button><button type="button" id="importTransfer" title="Import a transfer pack received from another device">Import Transfer ↑</button><button type="button" id="exportEncrypted" title="Encrypt a backup with a passphrase">Encrypted Backup 🔒</button><button type="button" id="importEncrypted" title="Decrypt and restore a protected backup">Import Encrypted 🔓</button><input id="encryptedBackupFile" type="file" accept="application/json,.json" hidden><div id="autoBackupHistory" class="auto-backup-history" hidden></div><input id="backupFile" type="file" accept="application/json,.json" hidden><input id="transferFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const transferInput = controls.querySelector('#transferFile');
+  const encryptedInput = controls.querySelector('#encryptedBackupFile');
   const notify = message => {
     const toast = document.querySelector('#toast');
     if (toast) { toast.textContent = message; toast.classList.remove('hidden'); setTimeout(() => toast.classList.add('hidden'), 2600); }
@@ -106,4 +107,32 @@
     } catch(error) { notify(error.message||'Could not read this transfer pack'); }
   });
   controls.querySelector('#importTransfer').addEventListener('click', () => transferInput.click());
+
+  controls.querySelector('#exportEncrypted').addEventListener('click', async () => {
+    const api=window.ChtaGJKHistory;
+    if(!api){notify('Chat history is not ready yet');return;}
+    const passphrase=window.prompt('Create an encryption passphrase (at least 8 characters). Keep it safe — it cannot be recovered.');
+    if(passphrase===null)return;
+    const confirmation=window.prompt('Enter the same passphrase again to confirm.');
+    if(confirmation===null)return;
+    if(passphrase!==confirmation){notify('Passphrases do not match');return;}
+    try {
+      const {encryptBackup}=await import('./encrypted-backup-utils.mjs');
+      const envelope=await encryptBackup(api.exportData(),passphrase);
+      downloadJson(envelope,'chta-gjk-encrypted-backup-'+new Date().toISOString().slice(0,10)+'.json');
+      notify('Encrypted backup downloaded. Remember your passphrase.');
+    } catch(error) { notify(error.message||'Could not encrypt backup'); }
+  });
+  controls.querySelector('#importEncrypted').addEventListener('click',()=>encryptedInput.click());
+  encryptedInput.addEventListener('change',async()=>{
+    const file=encryptedInput.files?.[0];encryptedInput.value='';if(!file)return;
+    if(file.size>5*1024*1024){notify('Encrypted backup is too large (5 MB maximum)');return;}
+    const passphrase=window.prompt('Enter the passphrase for this encrypted backup.');
+    if(passphrase===null)return;
+    try {
+      const {decryptBackup}=await import('./encrypted-backup-utils.mjs');
+      const backup=await decryptBackup(JSON.parse(await file.text()),passphrase);
+      await importPayload(backup,'encrypted backup');
+    } catch(error) { notify(error.message||'Could not decrypt backup'); }
+  });
 })();
