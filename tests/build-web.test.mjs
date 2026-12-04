@@ -62,14 +62,14 @@ test('web bundle contains local HTML and manifest assets', async () => {
     await buildWeb(output);
     const html = await readFile(path.join(output, 'index.html'), 'utf8');
     const manifest = JSON.parse(await readFile(path.join(output, 'manifest.webmanifest'), 'utf8'));
-    const htmlPaths = [...html.matchAll(/\\b(?:src|href)=["']([^"']+)["']/gi)]
+    const htmlPaths = [...html.matchAll(/\b(?:src|href)=["']([^"']+)["']/gi)]
       .map(match => match[1])
-      .filter(asset => !/^(?:[a-z]+:|\\/\\/|#|data:|javascript:)/i.test(asset))
-      .map(asset => asset.split(/[?#]/, 1)[0].replace(/^\\.\\//, '').replace(/^\\//, ''));
+      .filter(asset => !/^(?:[a-z]+:|\/\/|#|data:|javascript:)/i.test(asset))
+      .map(asset => asset.split(/[?#]/, 1)[0].replace(/^\.\//, '').replace(/^\//, ''));
     const manifestPaths = (manifest.icons || [])
       .map(icon => icon.src)
-      .filter(asset => typeof asset === 'string' && !/^(?:[a-z]+:|\\/\\/|data:)/i.test(asset))
-      .map(asset => asset.split(/[?#]/, 1)[0].replace(/^\\.\\//, '').replace(/^\\//, ''));
+      .filter(asset => typeof asset === 'string' && !/^(?:[a-z]+:|\/\/|data:)/i.test(asset))
+      .map(asset => asset.split(/[?#]/, 1)[0].replace(/^\.\//, '').replace(/^\//, ''));
 
     assert.ok(htmlPaths.includes('styles.css'), 'app shell should link its stylesheet');
     assert.ok(manifestPaths.length > 0, 'manifest should declare at least one local icon');
