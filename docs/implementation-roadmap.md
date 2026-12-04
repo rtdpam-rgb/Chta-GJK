@@ -1,3 +1,8 @@
+## Version 2.7.0 progress
+- Project cards can expand to show active conversations assigned to that Project.
+- Added direct navigation from a Project's chat list into the selected conversation.
+- Added a tested filter helper that excludes archived chats and safely handles invalid project IDs.
+
 ## Version 2.6.0 progress
 - Project deletion now detaches associated conversations while preserving their messages in local history.
 - Added `workspace-utils.mjs` with a pure, reusable cleanup helper and automated regression tests.
