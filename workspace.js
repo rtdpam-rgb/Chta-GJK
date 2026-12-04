@@ -56,17 +56,18 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     const items = read(LIBRARY_KEY);
     const editing = items.find(item => item.id === editingLibraryId);
     const categories = [...new Set(['General', 'Work', 'Study', 'Ideas', 'Reference', ...items.map(item => item.category || 'General')])].sort((a, b) => a.localeCompare(b));
-    const categoryOptions = selected => categories.map(category => `<option value="${esc(category)}" ${category === (selected || 'General') ? 'selected' : ''}>${esc(category)}</option>`).join('');
+    const categoryOptions = () => categories.map(category => `<option value="${esc(category)}">${esc(category)}</option>`).join('');
+    const categoryDatalist = `<datalist id="libraryCategoryOptions">${categoryOptions()}</datalist>`;
     panel().innerHTML = `
       <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><span class="workspace-count">${items.length} saved</span></div>
-      <div class="workspace-form library-filters"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label><label>Filter by category<select id="libraryCategoryFilter"><option value="">All categories</option>${categoryOptions('')}</select></label></div>
+      <div class="workspace-form library-filters"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label><label>Filter by category<select id="libraryCategoryFilter"><option value="">All categories</option>${categoryOptions()}</select></label></div>
       <form id="librarySaveForm" class="workspace-form">
         <label>Title<input name="title" maxlength="80" placeholder="Give this note a title" required></label>
-        <label>Category<select name="category">${categoryOptions('General')}</select></label>
+        <label>Category<input name="category" maxlength="40" list="libraryCategoryOptions" value="General" placeholder="e.g. Work or a new category">${categoryDatalist}</label>
         <label>Note or reference<textarea name="body" maxlength="6000" rows="4" placeholder="Paste useful text, links, prompts or research notes..." required></textarea></label>
         <button class="workspace-primary" type="submit">＋ Save to Library</button>
       </form>
-      ${editing ? `<form id="libraryEditForm" class="workspace-form" data-library-edit-id="${esc(editing.id)}"><label>Edit title<input name="title" maxlength="80" value="${esc(editing.title)}" required></label><label>Category<select name="category">${categoryOptions(editing.category || 'General')}</select></label><label>Edit note or reference<textarea name="body" maxlength="6000" rows="5" required>${esc(editing.body)}</textarea></label><div class="workspace-item-actions"><button class="workspace-primary" type="submit">Save changes</button><button type="button" data-library-action="cancel-edit">Cancel</button></div></form>` : ''}
+      ${editing ? `<form id="libraryEditForm" class="workspace-form" data-library-edit-id="${esc(editing.id)}"><label>Edit title<input name="title" maxlength="80" value="${esc(editing.title)}" required></label><label>Category<input name="category" maxlength="40" list="libraryCategoryOptions" value="${esc(editing.category || 'General')}" placeholder="e.g. Work or a new category">${categoryDatalist}</label><label>Edit note or reference<textarea name="body" maxlength="6000" rows="5" required>${esc(editing.body)}</textarea></label><div class="workspace-item-actions"><button class="workspace-primary" type="submit">Save changes</button><button type="button" data-library-action="cancel-edit">Cancel</button></div></form>` : ''}
       <div class="workspace-list" id="libraryList">${items.length ? items.slice().reverse().map(item => `
         <article class="workspace-item library-item" data-library-id="${esc(item.id)}">
           <div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.category || 'General')} · Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
