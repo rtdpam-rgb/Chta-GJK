@@ -596,3 +596,13 @@ body.light .send-btn:hover{background:#000}
 .composer:has(.send-btn.is-ready){border-color:#626262}
 @media(hover:hover){.send-btn:disabled:hover{background:#f2f2f2}}
 body.light .send-btn:disabled:hover{background:#222}
+
+
+/* Branded app information panel */
+.about-app-card{margin-top:18px;padding:20px;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:18px;background:var(--surface-secondary,rgba(255,255,255,.035))}
+.about-app-brand{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.about-app-brand img{display:block;flex:0 0 56px;border-radius:14px}
+.about-app-brand strong,.about-app-brand span{display:block}
+.about-app-brand strong{font-size:18px;font-weight:700}
+.about-app-brand span{margin-top:3px;color:var(--muted,#9295a8);font-size:13px}
+.about-app-card>p{line-height:1.55}
