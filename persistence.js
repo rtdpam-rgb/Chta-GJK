@@ -121,6 +121,8 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
       const button = document.createElement('button');
       button.className = 'history-item' + (chat.id === activeId ? ' selected' : '');
       button.dataset.chatId = chat.id;
+      button.draggable = true;
+      button.title = 'Drag this chat onto a folder to organize it';
       const label = document.createElement('span');
       label.className = 'history-title';
       label.textContent = chat.title || 'New chat';
@@ -185,6 +187,48 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameCh
     creatingNew = true;
     setTimeout(() => { creatingNew = false; createChat(); }, 0);
   }, true);
+  let draggingChatId = '';
+  document.addEventListener('dragstart', event => {
+    const item = event.target.closest('.history-item[draggable="true"][data-chat-id]');
+    if (!item || selectionMode) { event.preventDefault(); return; }
+    draggingChatId = item.dataset.chatId;
+    item.classList.add('is-dragging');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', draggingChatId);
+  });
+  document.addEventListener('dragover', event => {
+    const target = event.target.closest('.folder-item[data-folder-id]');
+    if (!target || !draggingChatId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    target.classList.add('folder-drop-target');
+  });
+  document.addEventListener('dragleave', event => {
+    const target = event.target.closest('.folder-item[data-folder-id]');
+    if (target && !target.contains(event.relatedTarget)) target.classList.remove('folder-drop-target');
+  });
+  document.addEventListener('drop', event => {
+    const target = event.target.closest('.folder-item[data-folder-id]');
+    if (!target || !draggingChatId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const chat = chats.find(entry => entry.id === draggingChatId && !entry.archived);
+    if (chat) {
+      const folderId = target.dataset.folderId || '';
+      chat.folderId = folderId;
+      chat.updated = Date.now();
+      selectedFolderId = folderId;
+      persist();
+      renderLists();
+      status.textContent = folderId ? '● Chat moved into folder' : '● Chat moved to All chats';
+    }
+    draggingChatId = '';
+  });
+  document.addEventListener('dragend', () => {
+    draggingChatId = '';
+    document.querySelectorAll('.is-dragging,.folder-drop-target').forEach(node => node.classList.remove('is-dragging','folder-drop-target'));
+  });
+
   document.addEventListener('change', event => {
     const check=event.target.closest('[data-select-chat]');
     if(check){ if(check.checked) selectedChatIds.add(check.dataset.selectChat); else selectedChatIds.delete(check.dataset.selectChat); renderLists(); return; }
