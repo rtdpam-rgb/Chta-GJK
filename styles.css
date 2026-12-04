@@ -316,3 +316,18 @@ body.light .inline-code{background:#eee;color:#222}
  .search-snippet{font-size:12px}
  .search-result small{font-size:10px;line-height:1.4}
 }
+
+
+/* v3.15 — accessible collapsed navigation and keyboard focus */
+#collapseSidebar{transition:transform .18s ease,background .18s ease}
+.sidebar.collapsed #collapseSidebar{transform:rotate(180deg)}
+.sidebar.collapsed .side-link,
+.sidebar.collapsed .new-chat,
+.sidebar.collapsed .profile-row{justify-content:center;min-width:0}
+.sidebar.collapsed .side-link>span:first-child{font-size:18px}
+:where(button,a,input,textarea,select,[tabindex]):focus-visible{
+ outline:2px solid #a3a3a3;outline-offset:2px
+}
+@media(prefers-reduced-motion:reduce){
+ #collapseSidebar,.sidebar,.side-link{transition:none!important}
+}
