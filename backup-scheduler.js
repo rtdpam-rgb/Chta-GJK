@@ -23,21 +23,13 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
   let timer = null;
 
   function load() {
-    try {
-      return normalizeBackupSchedule(JSON.parse(localStorage.getItem(KEY) || 'null'));
-    } catch (_) {
-      return normalizeBackupSchedule(null);
-    }
+    try { return normalizeBackupSchedule(JSON.parse(localStorage.getItem(KEY) || 'null')); }
+    catch (_) { return normalizeBackupSchedule(null); }
   }
 
   function persist() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(settings));
-      return true;
-    } catch (_) {
-      status.textContent = 'Could not save settings. Browser storage may be unavailable.';
-      return false;
-    }
+    try { localStorage.setItem(KEY, JSON.stringify(settings)); return true; }
+    catch (_) { status.textContent = 'Could not save settings. Browser storage may be unavailable.'; return false; }
   }
 
   function updateNotificationControl() {
@@ -46,9 +38,7 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
     if (!supported) return;
     notificationButton.textContent = Notification.permission === 'granted'
       ? 'Device notifications enabled'
-      : Notification.permission === 'denied'
-        ? 'Notifications blocked in browser settings'
-        : 'Enable device notifications';
+      : Notification.permission === 'denied' ? 'Notifications blocked in browser settings' : 'Enable device notifications';
     notificationButton.disabled = Notification.permission !== 'default';
   }
 
@@ -63,20 +53,14 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
   }
 
   function updateStatus() {
-    if (!settings.enabled) {
-      status.textContent = 'Reminders are off.';
-      return;
-    }
+    if (!settings.enabled) { status.textContent = 'Reminders are off.'; return; }
     const next = getNextBackupReminderAt(settings, new Date());
     status.textContent = 'Next reminder: ' + next.toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
   }
 
   function openEncryptedBackup() {
     const button = document.querySelector('#exportEncrypted');
-    if (button) {
-      button.click();
-      return;
-    }
+    if (button) { button.click(); return; }
     status.textContent = 'Open Backup → Encrypted Backup to create a protected copy.';
     window.alert('Time to create your encrypted Chta GJK backup. Open Backup → Encrypted Backup.');
   }
@@ -88,45 +72,30 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
         const registration = await navigator.serviceWorker.ready;
         if (registration.showNotification) {
           await registration.showNotification('Chta GJK backup reminder', {
-            body: message,
-            tag: 'chta-gjk-backup-reminder',
-            icon: './assets/app-icon.svg',
-            badge: './assets/brand-mark.svg',
-            data: { action: 'open-encrypted-backup' }
+            body: message, tag: 'chta-gjk-backup-reminder',
+            icon: './assets/app-icon.svg', badge: './assets/brand-mark.svg',
+            data: {action:'open-encrypted-backup'}
           });
           return true;
         }
       }
-      const notification = new Notification('Chta GJK backup reminder', {
-        body: message,
-        tag: 'chta-gjk-backup-reminder'
-      });
-      notification.onclick = () => {
-        window.focus();
-        openEncryptedBackup();
-        notification.close();
-      };
+      const notification = new Notification('Chta GJK backup reminder', {body:message,tag:'chta-gjk-backup-reminder'});
+      notification.onclick = () => { window.focus(); openEncryptedBackup(); notification.close(); };
       return true;
-    } catch (_) {
-      return false;
-    }
+    } catch (_) { return false; }
   }
 
   async function deliverReminder() {
     settings.lastReminderAt = getDueBackupReminderAt(settings, new Date()).getTime();
     persist();
     const message = 'It is time to create your encrypted Chta GJK backup.';
-    const shown = await showDeviceNotification(message);
-    if (!shown) window.alert(message);
+    if (!await showDeviceNotification(message)) window.alert(message);
     updateStatus();
   }
 
   function checkReminder() {
     settings = load();
-    if (!shouldShowBackupReminder(settings, new Date())) {
-      updateStatus();
-      return;
-    }
+    if (!shouldShowBackupReminder(settings, new Date())) { updateStatus(); return; }
     void deliverReminder();
   }
 
@@ -141,7 +110,6 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
     $('#backupScheduleToggle').setAttribute('aria-expanded', String(!panel.hidden));
     if (!panel.hidden) updateForm();
   });
-
   $('#backupScheduleFrequency').addEventListener('change', event => {
     $('#backupScheduleDayWrap').hidden = event.target.value !== 'weekly';
   });
@@ -154,14 +122,10 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
     try {
       const permission = await Notification.requestPermission();
       updateNotificationControl();
-      status.textContent = permission === 'granted'
-        ? 'Device notifications enabled.'
-        : permission === 'denied'
-          ? 'Notifications were blocked. You can change this in browser or app settings.'
-          : 'Notification permission was not changed.';
-    } catch (_) {
-      status.textContent = 'Could not request notification permission in this browser.';
-    }
+      status.textContent = permission === 'granted' ? 'Device notifications enabled.'
+        : permission === 'denied' ? 'Notifications were blocked. You can change this in browser or app settings.'
+        : 'Notification permission was not changed.';
+    } catch (_) { status.textContent = 'Could not request notification permission in this browser.'; }
   });
 
   $('#backupScheduleSave').addEventListener('click', () => {
@@ -173,8 +137,7 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
       lastReminderAt: settings.lastReminderAt
     });
     const changed = next.frequency !== settings.frequency || next.time !== settings.time || next.day !== settings.day;
-    const newlyEnabled = next.enabled && !settings.enabled;
-    if (changed || newlyEnabled) next.lastReminderAt = Date.now();
+    if (changed || (next.enabled && !settings.enabled)) next.lastReminderAt = Date.now();
     settings = next;
     if (!persist()) return;
     updateForm();
@@ -182,6 +145,11 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
     status.textContent = settings.enabled ? 'Backup reminder schedule saved.' : 'Backup reminders turned off.';
   });
 
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data?.type === 'CHTA_GJK_OPEN_ENCRYPTED_BACKUP') openEncryptedBackup();
+    });
+  }
   window.addEventListener('focus', checkReminder);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkReminder();
