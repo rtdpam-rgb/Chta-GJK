@@ -224,3 +224,30 @@ export function setChatTag(chats, selectedIds, tag) {
 export function isBulkChatAction(action) {
   return ['delete', 'archive', 'pin', 'unpin', 'move'].includes(action);
 }
+
+export function duplicateSelectedChats(chats, selectedIds, now = Date.now()) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds)) return [];
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  const known = new Set(chats.filter(Boolean).map(chat => chat.id));
+  const copies = [];
+  for (const chat of chats) {
+    if (!chat || !ids.has(chat.id)) continue;
+    let id = '';
+    let attempt = 0;
+    do {
+      id = String(chat.id).slice(0, 70) + '-copy-' + String(now) + '-' + String(copies.length + attempt);
+      attempt++;
+    } while (known.has(id));
+    known.add(id);
+    copies.push({
+      ...chat,
+      id,
+      title: ('Copy of ' + (typeof chat.title === 'string' ? chat.title : 'Untitled chat')).slice(0, 80),
+      messages: Array.isArray(chat.messages) ? chat.messages.filter(Boolean).map(message => ({ ...message })) : [],
+      pinned: false,
+      archived: false,
+      updated: now
+    });
+  }
+  return copies;
+}
