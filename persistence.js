@@ -53,6 +53,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   status.className = 'autosave-status';
   status.textContent = '● Local history on';
   status.title = 'Chats are saved only in this browser.';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.setAttribute('aria-atomic', 'true');
   document.querySelector('.composer-hint')?.prepend(status);
 
   const makeId = () => 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -75,17 +78,23 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   let restoring = false, creatingNew = false, saveTimer;
 
   const current = () => chats.find(c => c.id === activeId);
+  function flushPersist() {
+    clearTimeout(saveTimer);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(chats));
+      localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
+      if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+      status.textContent = '● All chats saved locally';
+      return true;
+    } catch (_) {
+      status.textContent = '! Browser storage full';
+      return false;
+    }
+  }
   function persist() {
     clearTimeout(saveTimer);
     status.textContent = '● Saving…';
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(chats));
-        localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
-        if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
-        status.textContent = '● All chats saved locally';
-      } catch (_) { status.textContent = '! Browser storage full'; }
-    }, 180);
+    saveTimer = setTimeout(flushPersist, 180);
   }
   function updateCurrent() {
     const chat = current();
@@ -452,11 +461,21 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   }, true);
 
   document.querySelector('#searchInput')?.addEventListener('input', () => renderLists());
-  window.addEventListener('beforeunload', () => {
+  function saveBeforeLeaving() {
     const chat = current();
-    if (chat) chat.messages = readMessages();
-    try { localStorage.setItem(KEY, JSON.stringify(chats)); } catch (_) {}
+    if (chat) {
+      chat.messages = readMessages();
+      chat.draft = input.value.slice(0,20000);
+      chat.updated = Date.now();
+    }
+    flushPersist();
+  }
+  // pagehide also fires in mobile browsers and when a page enters the back/forward cache.
+  window.addEventListener('pagehide', saveBeforeLeaving);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveBeforeLeaving();
   });
+  window.addEventListener('beforeunload', saveBeforeLeaving);
   // Public, narrowly-scoped API for local backup/restore controls.
   window.ChtaGJKHistory = {
     previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },
