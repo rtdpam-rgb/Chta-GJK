@@ -1,0 +1,11 @@
+{
+  "name": "chta-gjk",
+  "version": "1.7.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
