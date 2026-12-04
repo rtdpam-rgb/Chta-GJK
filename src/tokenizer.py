@@ -1,4 +1,7 @@
-"""Unicode-safe character tokenizer used by the experimental baseline."""
+"""Unicode-safe character tokenizer used by the experimental baseline.
+
+This baseline tokenizes by Unicode code point, not by words or subwords.
+"""
 
 
 class CharTokenizer:
