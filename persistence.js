@@ -215,6 +215,24 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     persist();
   }
 
+  // Keep the active conversation recoverable after an accidental tab close or reload.
+  function persistOnExit() {
+    const chat = current();
+    if (!chat || restoring) return;
+    chat.messages = readMessages();
+    chat.draft = input.value.slice(0,20000);
+    chat.updated = Date.now();
+    try {
+      localStorage.setItem(KEY, JSON.stringify(chats));
+      localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
+      localStorage.setItem(ACTIVE_KEY, activeId || '');
+    } catch (_) { /* The normal autosave status reports storage failures. */ }
+  }
+  window.addEventListener('pagehide', persistOnExit);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') persistOnExit();
+  });
+
   historySort?.addEventListener('change', () => {
     folderSortPreferences = updateFolderSortPreference(folderSortPreferences, selectedFolderId, historySort.value) || folderSortPreferences;
     localStorage.setItem(FOLDER_SORT_KEY, JSON.stringify(folderSortPreferences));
