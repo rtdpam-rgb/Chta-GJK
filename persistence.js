@@ -89,16 +89,28 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const current = () => chats.find(c => c.id === activeId);
   function flushPersist() {
     clearTimeout(saveTimer);
-    try {
-      if (!storageSet(KEY, JSON.stringify(chats))) throw new Error('Storage unavailable');
-      if (!storageSet(FOLDERS_KEY, JSON.stringify(folders))) throw new Error('Storage unavailable');
-      if (activeId) storageSet(ACTIVE_KEY, activeId);
-      status.textContent = '● All chats saved locally';
-      return true;
-    } catch (_) {
-      status.textContent = '! Browser storage full';
+    // Save conversations first: they are the user's primary data. Report each
+    // failure accurately instead of claiming that storage is full for every
+    // kind of browser restriction (for example, a blocked storage API).
+    const chatsSaved = storageSet(KEY, JSON.stringify(chats));
+    if (!chatsSaved) {
+      status.textContent = '! Chats are available in this tab, but could not be saved by this browser';
       return false;
     }
+
+    const foldersSaved = storageSet(FOLDERS_KEY, JSON.stringify(folders));
+    const activeSaved = !activeId || storageSet(ACTIVE_KEY, activeId);
+    if (!foldersSaved) {
+      status.textContent = '! Chats saved locally; folder changes could not be saved';
+      return false;
+    }
+    if (!activeSaved) {
+      status.textContent = '! Chats saved locally; the active-chat marker could not be saved';
+      return false;
+    }
+
+    status.textContent = '● All chats and folders saved locally';
+    return true;
   }
   function persist() {
     clearTimeout(saveTimer);
