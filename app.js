@@ -106,6 +106,8 @@ async function send(){
    const saved=JSON.parse(localStorage.getItem('chta-gjk-local-profile-v1')||'{}');
    if(['Auto','English','हिन्दी'].includes(saved.language))preferences.language=saved.language;
    if(['Balanced','Concise','Detailed'].includes(saved.style))preferences.style=saved.style;
+   const assistant=JSON.parse(localStorage.getItem('chta-gjk-active-assistant-v1')||'null');
+   if(assistant&&typeof assistant.instructions==='string')preferences.assistantInstructions=assistant.instructions.slice(0,2000);
   }catch{}
   const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\/+$/,'');
   const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences}),signal:activeChatRequest.signal});
