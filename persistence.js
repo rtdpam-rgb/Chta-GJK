@@ -141,7 +141,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       return false;
     }
 
-    status.textContent = storageBackend === 'session'\n      ? '● Chats saved for this browser session only'\n      : '● All chats and folders saved locally';
+    status.textContent = storageBackend === 'session'
+      ? '● Chats saved for this browser session only'
+      : '● All chats and folders saved locally';
     return true;
   }
   function persist() {
