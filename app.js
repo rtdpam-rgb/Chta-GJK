@@ -68,7 +68,8 @@ searchResults?.addEventListener('keydown',event=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
-let activeChatRequest=null;\nlet regeneratePending=false;
+let activeChatRequest=null;
+let regeneratePending=false;
 async function send(){
  if(sendingMessage)return;
  sendingMessage=true;
@@ -81,7 +82,9 @@ async function send(){
  input.setAttribute('aria-busy','true');
  let loadingRow=null;
  try{
-  const regenerate=regeneratePending;\n  regeneratePending=false;\n  let text=input.value.trim();
+  const regenerate=regeneratePending;
+  regeneratePending=false;
+  let text=input.value.trim();
   const attachmentApi=window.ChtaGJKAttachments;
   if(attachmentApi?.hasFiles()){
    const context=await attachmentApi.readContext();
