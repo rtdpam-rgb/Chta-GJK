@@ -11,6 +11,7 @@ const REQUIRED_FILES = [
   'shortcuts.js',
   'persistence.js',
   'backup.js',
+  'backup-scheduler.js',
   'attachments.js',
   'attachment-utils.mjs',
   'document-utils.mjs',
