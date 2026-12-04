@@ -1,4 +1,3 @@
-
 /* Chta GJK — advanced local conversation search. */
 (() => {
   'use strict';
@@ -22,22 +21,30 @@
   let matches = [];
   function appendHighlighted(target, value, query) {
     const text = String(value || '');
-    const terms = query.trim().split(/\\s+/).filter(Boolean).sort((a,b) => b.length-a.length);
+    const terms = query.trim().split(/\s+/).filter(Boolean);
     if (!terms.length) { target.textContent = text; return; }
-    const escaped = terms.map(term => term.replace(/[|\\\\{}()[\\]^$+*?.]/g, '\\const escaped = terms.map(term => term.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&'));'));
-    let pattern;
-    try { pattern = new RegExp('(' + escaped.join('|') + ')', 'giu'); }
-    catch { target.textContent = text; return; }
-    let last = 0, match;
-    while ((match = pattern.exec(text))) {
-      target.append(document.createTextNode(text.slice(last, match.index)));
-      const mark = document.createElement('mark');
-      mark.textContent = match[0];
-      target.append(mark);
-      last = match.index + match[0].length;
-      if (!match[0].length) pattern.lastIndex++;
+    const lower = text.toLocaleLowerCase();
+    const ranges = [];
+    for (const term of terms) {
+      const needle = term.toLocaleLowerCase();
+      if (!needle) continue;
+      let offset = 0, found;
+      while ((found = lower.indexOf(needle, offset)) !== -1) {
+        ranges.push([found, found + needle.length]);
+        offset = found + needle.length;
+      }
     }
-    target.append(document.createTextNode(text.slice(last)));
+    ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    let cursor = 0;
+    for (const range of ranges) {
+      if (range[0] < cursor) continue;
+      target.append(document.createTextNode(text.slice(cursor, range[0])));
+      const mark = document.createElement('mark');
+      mark.textContent = text.slice(range[0], range[1]);
+      target.append(mark);
+      cursor = range[1];
+    }
+    target.append(document.createTextNode(text.slice(cursor)));
   }
   function render() {
     const query = input.value.trim();
