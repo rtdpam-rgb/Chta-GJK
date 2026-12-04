@@ -56,3 +56,21 @@ export function createProjectChatRecord(projectId, title, id, updatedAt = Date.n
     updated: Number.isFinite(updatedAt) ? updatedAt : Date.now()
   };
 }
+
+export function renameChatFolder(folders, id, name) {
+  if (!Array.isArray(folders) || typeof id !== 'string' || !id.trim() || typeof name !== 'string') return false;
+  const folder = folders.find(entry => entry && entry.id === id);
+  const clean = name.trim().slice(0, 40);
+  if (!folder || !clean || folders.some(entry => entry && entry.id !== id && String(entry.name || '').toLowerCase() === clean.toLowerCase())) return false;
+  folder.name = clean;
+  return true;
+}
+
+export function deleteChatFolder(folders, chats, id) {
+  if (!Array.isArray(folders) || !Array.isArray(chats) || typeof id !== 'string' || !id.trim()) return false;
+  const index = folders.findIndex(folder => folder && folder.id === id);
+  if (index < 0) return false;
+  folders.splice(index, 1);
+  for (const chat of chats) if (chat && chat.folderId === id) chat.folderId = '';
+  return true;
+}
