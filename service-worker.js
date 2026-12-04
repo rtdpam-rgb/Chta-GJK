@@ -4,6 +4,7 @@ const APP_SHELL = [
   './index.html',
   './styles.css',
   './app.js',
+  './chat-actions-utils.mjs',
   './message-undo.js',
   './message-trash.js',
   './message-versions.js',
