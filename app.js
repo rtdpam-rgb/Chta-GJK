@@ -168,6 +168,7 @@ messages.addEventListener('click',async event=>{
   return;
  }
  if(action==='delete'){
+  window.ChtaGJKTrash?.save(row);
   row.remove();
   toast('Message deleted');
   return;
@@ -547,7 +548,7 @@ messages.addEventListener('click', event => {
    }
    if (button.dataset.messageBulk === 'delete') {
      if (!confirm('Delete ' + rows.length + ' selected message(s) from this conversation?')) return;
-     rows.forEach(row => row.remove());
+     rows.forEach(row => { window.ChtaGJKTrash?.save(row); row.remove(); });
      selected.clear();
      update();
      toast(rows.length + ' messages deleted');
