@@ -239,3 +239,9 @@ test('sets or clears tags only on selected chats with a 24 character limit', () 
   assert.equal(chats[0].tag, '');
   assert.equal(setChatTag(null, ['a'], 'tag'), 0);
 });
+
+
+test('accepts only supported bulk chat actions', () => {
+  for (const action of ['delete', 'archive', 'pin', 'unpin', 'move']) assert.equal(isBulkChatAction(action), true);
+  for (const action of ['', 'restore', 'export', null, {}, 'DELETE']) assert.equal(isBulkChatAction(action), false);
+});
