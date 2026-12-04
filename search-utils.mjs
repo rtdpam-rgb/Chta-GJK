@@ -1,3 +1,28 @@
+
+function findNormalizedMatchOffset(value, term) {
+  let normalized = '';
+  const originalOffsets = [];
+
+  for (let index = 0; index < value.length;) {
+    const codePoint = String.fromCodePoint(value.codePointAt(index));
+    const chunk = codePoint.normalize('NFKC').toLocaleLowerCase();
+    for (const character of chunk) {
+      const normalizedCharacter = /[\\p{P}\\p{S}\\s]/u.test(character) ? ' ' : character;
+      if (normalizedCharacter === ' ') {
+        if (!normalized || normalized.endsWith(' ')) continue;
+      }
+      normalized += normalizedCharacter;
+      originalOffsets.push(index);
+    }
+    index += codePoint.length;
+  }
+
+  const matchIndex = normalized.trimStart().indexOf(term);
+  if (matchIndex < 0) return 0;
+  const leadingWhitespace = normalized.length - normalized.trimStart().length;
+  return originalOffsets[matchIndex + leadingWhitespace] ?? 0;
+}
+
 function normalizeSearchText(value) {
   return String(value || '')
     .normalize('NFKC')
@@ -40,11 +65,10 @@ export function searchChats(chats, query) {
     const tagMatches = terms.every(term => tagText.includes(term));
     const titleMatches = terms.every(term => titleText.includes(term));
     const sourceText = bestMessage?.text || (tagMatches ? 'Tag: ' + tag : title);
-    const sourceLower = normalizeSearchText(sourceText);
-    // Prefer the original-text offset so punctuation/spacing normalization does
-    // not shift the snippet window away from the actual match.
-    const rawIndex = sourceText.toLocaleLowerCase().indexOf(terms[0]);
-    const firstIndex = Math.max(0, rawIndex >= 0 ? rawIndex : sourceLower.indexOf(terms[0]));
+    // Map the normalized match back to the original string so removed
+    // punctuation, collapsed whitespace, and compatibility characters do not
+    // shift the snippet window away from the actual match.
+    const firstIndex = findNormalizedMatchOffset(sourceText, terms[0]);
     const snippet = sourceText.length > 140
       ? '…' + sourceText.slice(Math.max(0, firstIndex - 50), Math.min(sourceText.length, firstIndex + 90)) + '…'
       : sourceText;
