@@ -127,11 +127,11 @@ async function send(){
    const context=await attachmentApi.readContext();
    if(context)text=[text,context].filter(Boolean).join('\n\n');
   }
-  if(!text&&!regenerate)return;
+  if(!text&&!attachmentApi?.hasFiles()&&!regenerate)return;
   if(!regenerate){
    welcome.classList.add('hidden');
-   submittedText=text;
-   if(!editTarget)addMessage(text,'user');
+   submittedText=text || (attachmentApi?.hasFiles() ? 'Please analyze the attached image(s).' : '');
+   if(!editTarget)addMessage(submittedText,'user');
    input.value='';input.style.height='auto';attachmentApi?.clear();
   }
   const conversationRows=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true');
@@ -158,7 +158,8 @@ async function send(){
    if(assistant&&typeof assistant.instructions==='string')preferences.assistantInstructions=assistant.instructions.slice(0,2000);
   }catch{}
   const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\/+$/,'');
-  const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences}),signal:activeChatRequest.signal});
+  const images=attachmentApi?.readImages ? await attachmentApi.readImages() : [];
+  const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences,images}),signal:activeChatRequest.signal});
   if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'The AI request could not be completed.');}
   if(!response.body)throw new Error('This browser cannot display a streamed AI response.');
   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
