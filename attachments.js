@@ -22,7 +22,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
           const content = await page.getTextContent();
           pages.push(content.items.map(item => item.str || '').join(' '));
         }
-        return pages.join('\\n\\n');
+        return pages.join('\n\n');
       },
       async docx(buffer) {
         const result = await mammoth.extractRawText({ arrayBuffer: buffer });
@@ -30,7 +30,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
       }
     };
   });
-  const isDocument = file => /\\.(pdf|docx)$/i.test(file?.name || '');
+  const isDocument = file => /\.(pdf|docx)$/i.test(file?.name || '');
   const notify = message => {
     const toast = document.querySelector('#toast');
     if (!toast) return;
