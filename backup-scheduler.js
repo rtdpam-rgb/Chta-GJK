@@ -1,3 +1,5 @@
+import { normalizeBackupSchedule, getNextBackupReminderAt, shouldShowBackupReminder } from './backup-schedule-utils.mjs';
+
 /* Chta GJK v3.26 — local backup reminders.
  * Browser timers are best-effort: the app must be open for reminders to fire.
  * Passphrases are never stored. A reminder opens the existing encrypted-export flow.
@@ -16,106 +18,11 @@
   const $ = selector => root.querySelector(selector);
   const panel = $('#backupSchedulePanel');
   const status = $('#backupScheduleStatus');
-  const defaults = {enabled:false,frequency:'weekly',time:'20:00',day:1,lastReminderAt:0};
   let settings = load();
   let timer = 0;
 
   function load() {
-    try {
-      const value = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (!value || typeof value !== 'object') return {...defaults};
-      return {
-        ...defaults,
-        enabled: value.enabled === true,
-        frequency: value.frequency === 'daily' ? 'daily' : 'weekly',
-        time: /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value.time) ? value.time : defaults.time,
-        day: Number.isInteger(value.day) && value.day >= 0 && value.day <= 6 ? value.day : defaults.day,
-        lastReminderAt: Number.isFinite(value.lastReminderAt) ? value.lastReminderAt : 0
-      };
-    } catch (_) { return {...defaults}; }
+    try { return normalizeBackupSchedule(JSON.parse(localStorage.getItem(KEY) || 'null')); }
+    catch (_) { return normalizeBackupSchedule(null); }
   }
-
-  function render() {
-    $('#backupScheduleFrequency').value = settings.frequency;
-    $('#backupScheduleTime').value = settings.time;
-    $('#backupScheduleDay').value = String(settings.day);
-    $('#backupScheduleEnabled').checked = settings.enabled;
-    $('#backupScheduleDayWrap').hidden = settings.frequency !== 'weekly';
-    status.textContent = settings.enabled ? 'Reminder enabled · ' + settings.frequency + ' at ' + settings.time : 'Reminders are off';
-  }
-
-  function nextOccurrence(from = new Date()) {
-    const [hours, minutes] = settings.time.split(':').map(Number);
-    const next = new Date(from);
-    next.setHours(hours, minutes, 0, 0);
-    if (settings.frequency === 'weekly') {
-      let delta = (settings.day - next.getDay() + 7) % 7;
-      if (delta === 0 && next <= from) delta = 7;
-      next.setDate(next.getDate() + delta);
-    } else if (next <= from) next.setDate(next.getDate() + 1);
-    return next;
-  }
-
-  function showReminder() {
-    settings.lastReminderAt = Date.now();
-    try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (_) {}
-    const message = 'It is time to create your encrypted Chta GJK backup.';
-    status.textContent = message;
-    const encryptedButton = document.querySelector('#exportEncrypted');
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const notice = new Notification('Chta GJK backup reminder', {body:message, tag:'chta-gjk-backup-reminder'});
-      notice.onclick = () => { window.focus(); encryptedButton?.click(); notice.close(); };
-    } else {
-      window.alert(message + '\\n\\nChoose “Encrypted Backup” in the toolbar to create it.');
-      encryptedButton?.focus();
-    }
-    arm();
-  }
-
-  function checkDue() {
-    if (!settings.enabled) return;
-    const now = new Date();
-    const [hours, minutes] = settings.time.split(':').map(Number);
-    const due = now.getHours() === hours && now.getMinutes() === minutes;
-    const dayMatches = settings.frequency === 'daily' || now.getDay() === settings.day;
-    const alreadyShownToday = new Date(settings.lastReminderAt).toDateString() === now.toDateString();
-    if (due && dayMatches && !alreadyShownToday) showReminder();
-  }
-
-  function arm() {
-    clearInterval(timer);
-    if (settings.enabled) timer = window.setInterval(checkDue, 20_000);
-  }
-
-  $('#backupScheduleToggle').addEventListener('click', () => {
-    panel.hidden = !panel.hidden;
-    $('#backupScheduleToggle').setAttribute('aria-expanded', String(!panel.hidden));
-  });
-  $('#backupScheduleFrequency').addEventListener('change', event => {
-    settings.frequency = event.target.value;
-    $('#backupScheduleDayWrap').hidden = settings.frequency !== 'weekly';
-  });
-  $('#backupScheduleSave').addEventListener('click', async () => {
-    settings.frequency = $('#backupScheduleFrequency').value;
-    settings.time = $('#backupScheduleTime').value;
-    settings.day = Number($('#backupScheduleDay').value);
-    settings.enabled = $('#backupScheduleEnabled').checked;
-    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(settings.time)) {
-      status.textContent = 'Choose a valid reminder time.';
-      return;
-    }
-    if (settings.enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      try { await Notification.requestPermission(); } catch (_) {}
-    }
-    try { localStorage.setItem(KEY, JSON.stringify(settings)); }
-    catch (_) { status.textContent = 'Could not save this schedule in local storage.'; return; }
-    render();
-    arm();
-    if (settings.enabled) status.textContent += ' · Next: ' + nextOccurrence().toLocaleString();
-  });
-
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDue(); });
-  window.addEventListener('focus', checkDue);
-  render();
-  arm();
-})();
+;
