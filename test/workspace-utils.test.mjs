@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, normalizeStoredChat, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, normalizeStoredChat, normalizeStoredFolders, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -445,4 +445,34 @@ test('normalizes saved chat messages to a bounded history and rejects invalid ch
   assert.equal(saved.messages[0].text, '55');
   assert.equal(saved.messages.at(-1).text, '154');
   assert.equal(normalizeStoredChat({ id: '  ', title: 'x', messages: [] }), null);
+});
+
+
+test('restores only whitelisted conversation fields and drops unexpected stored properties', () => {
+  const saved = normalizeStoredChat({
+    id: 'chat-safe', title: 'Safe', messages: [{ role: 'user', text: 'Hello' }],
+    unexpected: { nested: 'untrusted' }, apiKey: 'must-not-survive'
+  });
+  assert.deepEqual(Object.keys(saved).sort(), [
+    'archived', 'draft', 'folderId', 'id', 'messages', 'pinned',
+    'projectId', 'tag', 'title', 'updated'
+  ]);
+  assert.equal('apiKey' in saved, false);
+  assert.equal('unexpected' in saved, false);
+});
+
+test('normalizes saved folders, caps the list, and removes duplicate ids and names', () => {
+  const folders = normalizeStoredFolders([
+    { id: 'one', name: ' Work ' },
+    { id: 'two', name: 'work' },
+    { id: 'one', name: 'Study' },
+    { id: 'three', name: 'Study' },
+    { id: '', name: 'Invalid' },
+    ...Array.from({ length: 105 }, (_, index) => ({ id: 'f' + index, name: 'Folder ' + index }))
+  ]);
+  assert.deepEqual(folders.slice(0, 1).map(folder => folder.name), ['Work']);
+  assert.equal(folders.some(folder => folder.id === 'two'), false);
+  assert.equal(folders.some(folder => folder.id === 'three'), false);
+  assert.equal(folders.length, 100);
+  assert.deepEqual(normalizeStoredFolders(null), []);
 });
