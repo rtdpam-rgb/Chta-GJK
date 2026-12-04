@@ -56,3 +56,12 @@ test('extracts DOCX text and rejects empty or unreadable documents', async () =>
   await assert.rejects(extractDocumentText(file,{}),/extractor could not be loaded/);
   await assert.rejects(extractDocumentText({name:'notes.docx',size:1}, {docx:async()=> 'text'}),/Could not read/);
 });
+
+test('rejects negative file sizes and invalid attachment counters', () => {
+  assert.equal(validateTextAttachment({name:'notes.txt',size:-1}), 'invalid');
+  assert.equal(validateTextAttachment({name:'notes.txt',size:1}, -1), 'invalid');
+  assert.equal(validateTextAttachment({name:'notes.txt',size:1}, 1.5), 'invalid');
+  assert.equal(validateDocumentAttachment({name:'report.pdf',size:-1}), 'invalid');
+  assert.equal(validateDocumentAttachment({name:'report.pdf',size:1}, -1), 'invalid');
+  assert.equal(validateDocumentAttachment({name:'report.pdf',size:1}, 0.5), 'invalid');
+});
