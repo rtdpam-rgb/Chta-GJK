@@ -5,7 +5,7 @@ on:
     paths:
       - "index.html"
       - "styles.css"
-      - "*.js"
+      - "app.js"
       - "assets/**"
       - "android/**"
       - ".github/workflows/android-apk.yml"
@@ -20,28 +20,25 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
-      - name: Prepare web app assets
+      - name: Prepare web app and launcher assets
         run: |
-          mkdir -p android/app/src/main/assets/www
-          cp index.html styles.css app.js enhancements.js shortcuts.js persistence.js backup.js account.js android/app/src/main/assets/www/
-          cp -R assets android/app/src/main/assets/www/assets
-
+          mkdir -p android/app/src/main/assets/www/assets
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          cp index.html styles.css app.js android/app/src/main/assets/www/
+          cp -R assets/. android/app/src/main/assets/www/assets/
+          cp assets/chtagjk-logo.jpg android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.jpg
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
-
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
