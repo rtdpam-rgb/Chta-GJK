@@ -83,3 +83,21 @@ export function sortConversationChats(chats, mode = 'newest') {
   if (mode === 'title') return items.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { sensitivity: 'base', numeric: true }) || time(b) - time(a));
   return items.sort((a, b) => time(b) - time(a));
 }
+
+
+const CHAT_SORT_MODES = new Set(['newest', 'oldest', 'title']);
+
+export function getFolderSortMode(preferences, folderId = '', fallback = 'newest') {
+  const safeFallback = CHAT_SORT_MODES.has(fallback) ? fallback : 'newest';
+  if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) return safeFallback;
+  const key = typeof folderId === 'string' && folderId ? folderId : 'all';
+  return CHAT_SORT_MODES.has(preferences[key]) ? preferences[key] : safeFallback;
+}
+
+export function updateFolderSortPreference(preferences, folderId, mode) {
+  if (!CHAT_SORT_MODES.has(mode)) return null;
+  const key = typeof folderId === 'string' && folderId ? folderId : 'all';
+  const next = preferences && typeof preferences === 'object' && !Array.isArray(preferences) ? { ...preferences } : {};
+  next[key] = mode;
+  return next;
+}
