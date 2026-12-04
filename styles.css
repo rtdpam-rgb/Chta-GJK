@@ -606,3 +606,6 @@ body.light .send-btn:disabled:hover{background:#222}
 .about-app-brand strong{font-size:18px;font-weight:700}
 .about-app-brand span{margin-top:3px;color:var(--muted,#9295a8);font-size:13px}
 .about-app-card>p{line-height:1.55}
+
+/* Privacy and data controls disclosure */
+.privacy-info-card{margin:16px 0;padding:15px 16px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#171f39,#11182c)}.privacy-info-card h4{margin:0 0 10px;font:700 14px Manrope;color:var(--text)}.privacy-info-card p{margin:9px 0;color:var(--muted);font-size:11px;line-height:1.6}.privacy-info-card strong{color:var(--text)}.privacy-info-card code{display:inline-block;max-width:100%;overflow-wrap:anywhere;color:#b8adff;font-size:11px}
