@@ -361,3 +361,16 @@ test('Settings Center uses a compact touch-friendly mobile navigation layout', a
     assert.match(stylesheet, /#settingsModal \.settings-layout\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
   });
 });
+
+test('appearance preferences listen for cross-tab theme and accent changes', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/app.js');
+    assert.equal(response.status, 200);
+    const script = await response.text();
+    assert.match(script, /addEventListener\('storage'/);
+    assert.match(script, /event\.key === 'chta-gjk-theme-v1'/);
+    assert.match(script, /event\.key === 'chta-gjk-accent-v1'/);
+    assert.match(script, /applyTheme\(localStorage\.getItem\('chta-gjk-theme-v1'\)/);
+    assert.match(script, /applyAccent\(localStorage\.getItem\('chta-gjk-accent-v1'\)/);
+  });
+});
