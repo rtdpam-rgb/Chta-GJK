@@ -41,7 +41,7 @@ let sendingMessage=false;
 async function send(){
  const text=input.value.trim();if(!text||sendingMessage)return;
  welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';
- const history=[...messages.querySelectorAll('.message')].map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
+ const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
  const loadingRow=addMessage('Chta GJK is thinking…','assistant');
  const loadingBubble=loadingRow?.querySelector('.bubble');
  sendingMessage=true;$('#sendBtn').disabled=true;
@@ -58,7 +58,7 @@ async function send(){
   if(typeof result.reply!=='string'||!result.reply.trim())throw new Error('The AI provider returned an empty response.');
   if(loadingBubble)loadingBubble.textContent=result.reply.trim();
  }catch(error){
-  if(loadingBubble)loadingBubble.textContent='Unable to get an AI response: '+(error.message||'Please try again.');
+  if(loadingBubble){loadingBubble.textContent='Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}
  }finally{
   sendingMessage=false;$('#sendBtn').disabled=false;input.focus();
  }
