@@ -538,6 +538,13 @@ test('chat-switch cancellation releases the composer and prevents stale request 
   assert.match(app, /newChat=function\(\)\{cancelActiveChatRequest\('chat-switch'\)/);
 });
 
+test('clearing all history cancels an active stream before replacing the message surface', async () => {
+  const persistence = await readFile(new URL('../persistence.js', import.meta.url), 'utf8');
+  const clearAll = persistence.match(/clearAll\(\)\s*\{[\s\S]*?\n    \},/)?.[0] || '';
+  assert.match(clearAll, /dispatchEvent\(new CustomEvent\('chta:before-chat-switch'/);
+  assert.ok(clearAll.indexOf("dispatchEvent") < clearAll.indexOf("messages.innerHTML = ''"));
+});
+
 test('chat-switch cancellation removes an empty placeholder or marks a partial reply before persistence', async () => {
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /let activeChatLoadingRow=null/);
