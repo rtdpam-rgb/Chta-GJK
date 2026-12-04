@@ -9,7 +9,7 @@ This document is the source of truth for the product identity used by the web ap
 | Public app name | Chta GJK | Existing product name; preserve capitalization and spacing. |
 | Android application ID | `com.chtagjk.app` | Existing Capacitor configuration. Treat as permanent after public release because changing it creates a different Android app. |
 | Web app name | Chta GJK | Matches the existing manifest and UI brand. |
-| Current source version | 3.15.0 | Version recorded in `package.json` on the source branch used for this setup. |
+| Current source version | 3.16.0 | Matches `package.json` and the Android CI version stamp. |
 | Brand icon | `assets/app-icon.svg` | Existing 512 × 512 source artwork. |
 | Brand mark | `assets/brand-mark.svg` | Existing in-app mark. |
 | Full logo | `assets/logo.svg` | Existing repository artwork. |
@@ -43,7 +43,7 @@ A GitHub account handle is not automatically the correct public developer name o
 
 - Existing app name and icon assets: present.
 - Existing Android application ID in Capacitor config: present.
-- PWA manifest: being aligned with the product identity.
+- PWA manifest: aligned with the product identity.
 - Public publisher/legal details: awaiting owner input.
 - Release keystore: not configured in the repository (correctly kept out of source control).
 - Public Play Store listing and privacy-policy URL: not yet published.
