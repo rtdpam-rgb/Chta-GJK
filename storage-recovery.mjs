@@ -47,6 +47,32 @@ export function assessRecoverySnapshotQuality({ backup, createdAt, integrityVeri
   return { score, grade, label: grade[0].toUpperCase() + grade.slice(1), chatCount, messageCount, createdAt, reasons };
 }
 
+export function recommendRecoverySnapshot(snapshots, currentBackup, now = Date.now()) {
+  const items = Array.isArray(snapshots) ? snapshots : [];
+  if (!Number.isFinite(now)) return { recommended: null, alternatives: [], candidates: [] };
+  const candidates = items.flatMap(item => {
+    if (!item || typeof item.id !== 'string' || !item.id || !Number.isFinite(item.createdAt) ||
+        item.integrityVerified === false || !item.backup) return [];
+    const quality = item.quality || assessRecoverySnapshotQuality({ backup: item.backup, createdAt: item.createdAt, integrityVerified: true }, now);
+    if (!quality || quality.grade === 'invalid' || !Number.isFinite(quality.score)) return [];
+    const comparison = compareRecoveryBackups(currentBackup, item.backup);
+    const ageMs = Math.max(0, now - item.createdAt);
+    const freshnessScore = ageMs <= 86400000 ? 100 : ageMs <= 604800000 ? 85 : ageMs <= 2592000000 ? 65 : 35;
+    const overlapScore = comparison.currentChats > 0 ? Math.round(comparison.sharedChats / comparison.currentChats * 100) : 50;
+    const score = Math.round(quality.score * 0.6 + freshnessScore * 0.15 + overlapScore * 0.25);
+    const reasons = [
+      'Snapshot quality: ' + quality.score + '/100 (' + quality.label + ').',
+      freshnessScore >= 85 ? 'Recovery point is recent.' : 'Recovery point is older; check its contents before restoring.',
+      comparison.currentChats > 0 ? comparison.sharedChats + ' of ' + comparison.currentChats + ' current chat(s) are represented.' : 'No current chats are available for an overlap comparison.'
+    ];
+    if (comparison.onlyInCurrent > 0) reasons.push(comparison.onlyInCurrent + ' current chat(s) are absent from this snapshot.');
+    if (comparison.onlyInRecovery > 0) reasons.push(comparison.onlyInRecovery + ' chat(s) exist only in this snapshot.');
+    return [{ id:item.id, createdAt:item.createdAt, score, qualityScore:quality.score, grade:quality.grade,
+      chatCount:quality.chatCount, messageCount:quality.messageCount, comparison, reasons }];
+  }).sort((a,b) => b.score-a.score || b.createdAt-a.createdAt);
+  return { recommended:candidates[0] || null, alternatives:candidates.slice(1,3), candidates };
+}
+
 export function checksumRecoveryData(data) {
   const input = stableStringify(data);
   let hash = 2166136261;
