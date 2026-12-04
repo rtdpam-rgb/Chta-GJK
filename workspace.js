@@ -46,7 +46,7 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
       <div class="workspace-list" id="projectList">${projects.length ? projects.map(project => `
         <article class="workspace-item ${project.id === active ? 'is-active' : ''}" data-project-id="${esc(project.id)}">
           <div class="workspace-item-icon">▱</div><div class="workspace-item-copy"><strong>${esc(project.name)}</strong><p>${esc(project.description || 'No description yet')}</p><small>${project.id === active ? 'Currently active' : 'Local workspace'} · ${(window.ChtaGJKHistory?.listProjectChats(project.id) || []).length} chats</small></div>
-          <div class="workspace-item-actions"><button type="button" data-project-action="open">${project.id === active ? 'Active' : 'Open'}</button><button type="button" data-project-action="view-chats">${expandedProjectId === project.id ? 'Hide chats' : 'View chats'}</button><button type="button" data-project-action="add-chat">Add current chat</button><button type="button" class="workspace-danger" data-project-action="delete" aria-label="Delete ${esc(project.name)}">×</button></div>
+          <div class="workspace-item-actions"><button type="button" data-project-action="open">${project.id === active ? 'Active' : 'Open'}</button><button type="button" data-project-action="view-chats">${expandedProjectId === project.id ? 'Hide chats' : 'View chats'}</button><button type="button" data-project-action="new-chat">＋ New chat</button><button type="button" data-project-action="add-chat">Add current chat</button><button type="button" class="workspace-danger" data-project-action="delete" aria-label="Delete ${esc(project.name)}">×</button></div>
           ${expandedProjectId === project.id ? `<div class="project-chat-list">${(window.ChtaGJKHistory?.listProjectChats(project.id) || []).map(chat => `<button type="button" class="project-chat-link" data-project-chat-id="${esc(chat.id)}">${esc(chat.title || 'New chat')}</button>`).join('') || '<small>No chats in this project yet.</small>'}</div>` : ''}
         </article>`).join('') : '<div class="workspace-empty"><b>Your first project starts here.</b>Create a project to give a larger goal its own organized space.</div>'}</div>
       <p class="workspace-footnote">Projects are saved locally in this browser. Cloud sync and automatic chat grouping are not connected yet.</p>`;
@@ -154,6 +154,13 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
       const projects = read(PROJECTS_KEY);
       if (projectAction.dataset.projectAction === 'open') { setActiveProject(id); renderProjects(); notify('Project opened. New chats will be added to this project.'); }
       if (projectAction.dataset.projectAction === 'view-chats') { expandedProjectId = expandedProjectId === id ? '' : id; renderProjects(); }
+      if (projectAction.dataset.projectAction === 'new-chat') {
+        const title = prompt('Name this project chat', 'New project chat');
+        if (title === null) return;
+        const created = window.ChtaGJKHistory?.createProjectChat(id, title);
+        if (created) { setActiveProject(id); notify('New project chat created.'); }
+        else notify('Could not create the project chat.');
+      }
       if (projectAction.dataset.projectAction === 'add-chat') {
         if (window.ChtaGJKHistory?.assignCurrentProject(id)) { setActiveProject(id); renderProjects(); notify('Current chat added to project.'); }
         else notify('Open a chat first, then add it to this project.');
