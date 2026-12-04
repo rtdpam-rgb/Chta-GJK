@@ -1,6 +1,6 @@
 # Chta GJK — Delivery Roadmap
 
-## Implemented product foundation (v1.8)
+## Implemented product foundation (v2.1)
 
 The repository now contains a responsive, interactive frontend prototype with:
 - Original Chta GJK chat-inspired brand mark based on the user-provided logo direction.
@@ -12,7 +12,7 @@ The repository now contains a responsive, interactive frontend prototype with:
 - Markdown table rendering and local image preview gallery.
 - Slash-command picker and keyboard shortcuts for common navigation actions.
 - Browser-local multi-chat history: create, switch, rename, pin, archive, delete and restore.
-- Search across locally saved chat titles and message text.
+- Multi-word search across local chat titles, tags and messages, with ranked results, context snippets and matching-message counts.
 - Download a portable JSON backup and restore/merge conversations from a backup file.
 - Browser-local profile editor for display name, preferred language and response-style preferences.
 - Persisted Light/Dark/System appearance preference.
@@ -63,11 +63,16 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Pinned conversations continue to act as favorites; tag metadata travels with local backups.
 
 
+## Version 2.1 progress
+- Reworked local chat search to support multi-word queries across titles, tags and messages.
+- Ranked exact title matches above weaker matches and surfaced snippets, match counts and match source.
+- Added five automated tests for search matching, archived chats, ranking and empty queries.
+
 ## Version 2.0 progress
 - Connected the Regenerate response action to the configured AI backend so the preceding user prompt is sent again.
 - Marked failed AI response bubbles as non-context and excluded them from saved local conversation history.
 - Added a provider-failure test to ensure internal provider diagnostics are not exposed to the browser.
-- Expanded the automated server suite to 12 tests.
+- Expanded the automated server suite to 17 tests.
 
 ## Version 1.9 progress
 - Added working language and response-style controls to General and Personalization settings.
