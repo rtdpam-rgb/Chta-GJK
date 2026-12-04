@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -180,4 +180,17 @@ test('restores only selected archived chats and leaves active chats unchanged', 
   assert.equal(chats[1].updated, 2);
   assert.equal(restoreArchivedChats(chats, ['a', 'b']), 0);
   assert.equal(restoreArchivedChats(null, ['a']), 0);
+});
+
+
+test('claims normalized imported chat ids and rejects collisions after truncation', () => {
+  const known = new Set(['existing']);
+  assert.equal(claimImportedChatId('  new-chat  ', known), 'new-chat');
+  assert.equal(claimImportedChatId('new-chat', known), '');
+  const longId = 'x'.repeat(100) + '-first';
+  assert.equal(claimImportedChatId(longId, known), 'x'.repeat(100));
+  assert.equal(claimImportedChatId('x'.repeat(100) + '-second', known), '');
+  assert.equal(claimImportedChatId('   ', known), '');
+  assert.equal(claimImportedChatId(42, known), '');
+  assert.equal(claimImportedChatId('valid', null), '');
 });
