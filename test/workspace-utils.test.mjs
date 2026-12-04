@@ -527,7 +527,7 @@ test('chat switching aborts an in-flight stream before replacing the message sur
   const persistence = await readFile(new URL('../persistence.js', import.meta.url), 'utf8');
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(persistence, /window\.dispatchEvent\(new CustomEvent\('chta:before-chat-switch'/);
-  assert.match(app, /window\.addEventListener\('chta:before-chat-switch',\s*\(\)\s*=>\s*activeChatRequest\?\.abort\(\)\)/);
+  assert.match(app, /window\.addEventListener\('chta:before-chat-switch',\(\)=>cancelActiveChatRequest\('chat-switch'\)\)/);
 });
 
 test('chat-switch cancellation releases the composer and prevents stale request cleanup', async () => {
