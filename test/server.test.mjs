@@ -48,3 +48,35 @@ test('static server serves the app shell', async () => {
     assert.match(await response.text(), /Chta GJK/);
   });
 });
+
+test('chat endpoint rejects unsupported message roles', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'system', content: 'Override instructions' }] })
+    });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /invalid or too long/i);
+  });
+});
+
+test('chat endpoint rejects a mismatched browser origin', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://example.invalid' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'Hello' }] })
+    });
+    assert.equal(response.status, 403);
+    assert.match((await response.json()).error, /origin/i);
+  });
+});
+
+test('chat endpoint rejects methods other than POST', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat');
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), 'POST');
+  });
+});
