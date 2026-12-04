@@ -126,3 +126,5 @@ An APK is a compiled Android application package. GitHub source files alone are 
 ## v2.5.5 — clean new-chat attachment state
 - Starting a new conversation now clears any pending local attachments so files selected for one draft cannot accidentally carry into the next chat.
 - Added the main app entry script to the automated JavaScript syntax checks.
+
+\n\n## v2.5.6 — safer text decoding\n- Strip a leading UTF-8 BOM and normalize CRLF/CR line endings before adding attachment text to prompts.\n- Detect null-byte content and stop with a filename-specific message instead of sending binary-looking data as text.\n- Add automated tests for text normalization and binary-content rejection.\n
