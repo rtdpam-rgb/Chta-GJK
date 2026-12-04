@@ -54,6 +54,7 @@ test('web bundle contains every local file listed in the offline app shell', asy
 });
 
 
+
 test('web bundle contains local HTML and manifest assets', async () => {
   const output = await mkdtemp(path.join(os.tmpdir(), 'chta-gjk-static-assets-'));
 
@@ -82,4 +83,19 @@ test('web bundle contains local HTML and manifest assets', async () => {
   } finally {
     await rm(output, { recursive: true, force: true });
   }
+});
+
+test('build rejects destructive output paths inside the source repository', async () => {
+  const { fileURLToPath } = await import('node:url');
+  const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const nestedOutput = path.join(repositoryRoot, 'tests', '.unsafe-build-output');
+
+  await assert.rejects(
+    () => buildWeb(repositoryRoot),
+    /Build output must be the www directory or an external temporary directory/
+  );
+  await assert.rejects(
+    () => buildWeb(nestedOutput),
+    /Build output must be the www directory or an external temporary directory/
+  );
 });
