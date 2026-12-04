@@ -32,9 +32,10 @@ export function searchChats(chats, query) {
     );
     // A chat can match across its title, tag, and separate messages. Show the
     // most relevant matching message even when no single message has every term.
-    const relevantMessages = messageEntries.filter(entry =>
-      terms.some(term => entry.normalized.includes(term))
-    );
+    const relevantMessages = messageEntries.map((entry, index) => ({
+      ...entry, index, termMatches: terms.filter(term => entry.normalized.includes(term)).length
+    })).filter(entry => entry.termMatches > 0)
+      .sort((a, b) => b.termMatches - a.termMatches || a.index - b.index);
     const bestMessage = relevantMessages[0];
     const tagMatches = terms.every(term => tagText.includes(term));
     const titleMatches = terms.every(term => titleText.includes(term));
@@ -58,6 +59,7 @@ export function searchChats(chats, query) {
       tag,
       snippet,
       matchCount: matchingMessages.length,
+      matchedMessageIndex: bestMessage?.index ?? -1,
       matchedRole: bestMessage?.item?.role || (tagMatches ? 'tag' : 'title'),
       updated: Number.isFinite(chat.updated) ? chat.updated : 0,
       pinned: chat.pinned === true,
