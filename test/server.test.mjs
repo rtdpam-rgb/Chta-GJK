@@ -200,7 +200,7 @@ test('static server serves the offline service worker as JavaScript', async () =
     const response = await fetch(base + '/service-worker.js');
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /javascript/);
-    assert.match(await response.text(), /chta-gjk-shell-v3\.2\.0/);
+    assert.match(await response.text(), /chta-gjk-shell-v3\.3\.0/);
   });
 });
 
@@ -231,5 +231,14 @@ test('API preflight rejects an unconfigured external app origin', async () => {
   await withServer(async base => {
     const response = await fetch(base + '/api/chat', { method: 'OPTIONS', headers: { origin: 'https://untrusted.example' } });
     assert.equal(response.status, 403);
+  });
+});
+
+
+test('Android Capacitor HTTPS WebView origin is allowed for health checks', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/health', { headers: { origin: 'https://localhost' } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), 'https://localhost');
   });
 });

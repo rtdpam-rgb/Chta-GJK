@@ -1,13 +1,22 @@
 {
   "name": "chta-gjk",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --check app.js && node --check server.mjs && node --check workspace.js && node --check attachments.js && node --check attachment-utils.mjs && node --check document-utils.mjs && node --check service-worker.js && node --check workspace-utils.mjs && node --test"
+    "test": "node --check app.js && node --check server.mjs && node --check workspace.js && node --check attachments.js && node --check attachment-utils.mjs && node --check document-utils.mjs && node --check service-worker.js && node --check scripts/build-web.mjs && node --check workspace-utils.mjs && node --test",
+    "build:web": "node scripts/build-web.mjs",
+    "android:sync": "npm run build:web && cap sync android"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/cli": "8.6.3"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3"
   }
 }

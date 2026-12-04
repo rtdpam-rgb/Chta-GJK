@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Chta GJK — AI Chat",
+  "name": "Chta GJK",
   "short_name": "Chta GJK",
-  "description": "A thoughtful AI chat experience.",
+  "description": "Chta GJK AI chat app",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

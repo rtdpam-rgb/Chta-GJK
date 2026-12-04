@@ -1,3 +1,10 @@
+## Version 3.3.0 progress
+- Added a reproducible frontend-only web bundle step for native packaging.
+- Added Capacitor 8 app configuration and Android platform dependencies.
+- Added a GitHub Actions workflow to generate the Android project, build a debug APK and upload it as an artifact.
+- Allowed the Capacitor Android WebView origin (https://localhost) through the restricted backend CORS policy.
+- Production signing and physical-device validation remain outstanding.
+
 ## Version 3.2.0 progress
 - Added a device-local API server URL setting to support a separately hosted backend from a future Android wrapper.
 - Added a backend health-check UI that distinguishes reachability from server-side AI provider configuration.
@@ -121,7 +128,7 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Response preferences: locally saved language and response style are forwarded as bounded server-side prompt preferences
 - Cross-chat memory, account sync and server-side conversation storage: not implemented
 - Authentication and cloud sync: not started
-- Android packaging: PWA installability, offline shell and configurable mobile-to-backend connection implemented; native wrapper/build still pending
+- Android packaging: PWA installability, offline shell, configurable backend connection, Capacitor project configuration and automated debug APK build pipeline implemented; release signing and device validation pending
 - Release APK: not available yet; requires native Android build and signing
 
 ## Version 1.7 progress

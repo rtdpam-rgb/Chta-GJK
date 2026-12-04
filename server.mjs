@@ -66,7 +66,7 @@ function isAllowedOrigin(req) {
     if (new URL(origin).host === req.headers.host) return true;
   } catch { return false; }
   const configured = (process.env.APP_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
-  return origin === 'capacitor://localhost' || configured.includes(origin);
+  return origin === 'capacitor://localhost' || origin === 'https://localhost' || configured.includes(origin);
 }
 
 function applyCors(req, res) {
