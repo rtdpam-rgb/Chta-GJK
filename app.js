@@ -266,7 +266,7 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
 
-$('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));$('#chatMore').addEventListener('click',()=>toast('Conversation menu preview'));selectTab('general');
+$('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));selectTab('general');
 
 const collapseSidebarButton=$('#collapseSidebar');
 function setSidebarCollapsed(collapsed){
@@ -285,11 +285,11 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();setSidebarCollapsed(!sidebar.classList.contains('collapsed'));
  }
 });
-$('#shareTop').addEventListener('click',()=>toast('Share links will be available when chat sync is connected'));
+$('#shareTop').addEventListener('click',async()=>{const transcript=[...messages.querySelectorAll('.message')].map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||'')).filter(line=>!line.endsWith(': ')).join('\n\n');if(!transcript){toast('Start a conversation before sharing');return;}try{if(navigator.share){await navigator.share({title:'Chta GJK conversation',text:transcript});toast('Conversation shared');}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(transcript);toast('Conversation copied — ready to share');}else{throw new Error('Sharing is unavailable');}}catch(error){if(error.name!=='AbortError')toast('Could not share this conversation');}});
 $('#exportChat').addEventListener('click',()=>{const rows=[...messages.querySelectorAll('.message')];if(!rows.length){toast('There are no messages to export yet');return;}const lines=rows.map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||''));const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chta-gjk-conversation.txt';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);toast('Conversation exported as a text file')});
 $('#chatMore').addEventListener('click',e=>{e.stopPropagation();$('#contextMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#contextMenu')&&!e.target.closest('#chatMore'))$('#contextMenu').classList.add('hidden')});
-$('#contextMenu').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{toast(b.textContent.trim()+' · preview');$('#contextMenu').classList.add('hidden')}));
+
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':b.dataset.panel==='projects'?'projects':b.dataset.panel==='gpts'?'gpts':b.dataset.panel==='saved'?'saved':'general')}));
 tabContent.projects=['Projects','Organize related chats and files into focused workspaces.'];
 tabContent.gpts=['My assistants','Discover and manage custom AI assistants.'];
@@ -368,7 +368,7 @@ $('#fileInput').addEventListener('change',e=>{
 });
 const themeToggle=$('#themeToggle');
 if(localStorage.getItem('cgjk-theme')==='light')document.body.classList.add('light');
-themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');localStorage.setItem('cgjk-theme',light?'light':'dark');const sel=$('#themeSelect');if(sel)sel.value=light?'Light':'Dark'});
+themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');const theme=light?'Light':'Dark';localStorage.setItem('chta-gjk-theme-v1',theme);localStorage.setItem('cgjk-theme',light?'light':'dark');const sel=$('#themeSelect');if(sel)sel.value=theme});
 const themeSelectNow=$('#themeSelect');
 if(themeSelectNow)themeSelectNow.value=document.body.classList.contains('light')?'Light':'Dark';
 
