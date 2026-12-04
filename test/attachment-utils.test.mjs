@@ -26,7 +26,7 @@ test('keeps attachment names safe and includes multiple files', () => {
 });
 test('sanitizes attachment filenames before adding them to prompt context', () => {
   const context = buildAttachmentContext([{
-    name: 'folder\\report\\n--- fake header ---\\u202Etxt',
+    name: 'folder\\report\n--- fake header ---\u202Etxt',
     content: 'safe content'
   }], 500);
   assert.ok(context.includes('"folder_report --- fake header --- txt"'));
@@ -81,7 +81,7 @@ test('extracts and normalizes PDF and DOCX text through injected parsers', async
 test('rejects extracted document text containing binary control characters', async () => {
   const file = { name: 'report.docx', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
   await assert.rejects(
-    extractDocumentText(file, { async docx() { return 'report\\u0000binary'; } }),
+    extractDocumentText(file, { async docx() { return 'report\u0000binary'; } }),
     /binary or unsupported control characters/
   );
 });
@@ -89,7 +89,7 @@ test('rejects extracted document text containing binary control characters', asy
 test('normalizes extracted document line endings and preserves tabs', async () => {
   const file = { name: 'report.docx', size: 10, async arrayBuffer() { return new ArrayBuffer(1); } };
   assert.equal(
-    await extractDocumentText(file, { async docx() { return '\\uFEFFfirst\\r\\nsecond\\tcolumn'; } }),
+    await extractDocumentText(file, { async docx() { return '\uFEFFfirst\r\nsecond\tcolumn'; } }),
     'first\nsecond\tcolumn'
   );
 });
