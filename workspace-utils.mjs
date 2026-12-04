@@ -197,6 +197,7 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
     if (!folder || typeof folder.id !== 'string') continue;
     const name = typeof folder.name === 'string' ? folder.name.trim().slice(0, 40) : '';
     if (!name || folderIds.has(folder.id) || folderNames.has(name.toLocaleLowerCase()) || !remainingFolderSlots) continue;
+    folderIds.add(folder.id);
     folderNames.add(name.toLocaleLowerCase());
     remainingFolderSlots--;
     newFolders++;
