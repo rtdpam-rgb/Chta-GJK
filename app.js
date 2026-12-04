@@ -69,7 +69,8 @@ async function send(){
    if(['Auto','English','हिन्दी'].includes(saved.language))preferences.language=saved.language;
    if(['Balanced','Concise','Detailed'].includes(saved.style))preferences.style=saved.style;
   }catch{}
-  const response=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences})});
+  const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\/+$/,'');
+  const response=await fetch(apiBase+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||'The AI request could not be completed.');
   if(typeof result.reply!=='string'||!result.reply.trim())throw new Error('The AI provider returned an empty response.');
@@ -92,7 +93,7 @@ document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',
 function applyTheme(theme){const light=theme==='Light'||(theme==='System'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);document.body.classList.toggle('light',light)}
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.getItem('chta-gjk-theme-v1')||'System')==='System')applyTheme('System')});
 applyTheme(localStorage.getItem('chta-gjk-theme-v1')||'System');
-const tabContent={general:['General','Choose how Chta GJK feels when you use it.'],appearance:['Appearance','Choose your preferred theme and visual style.'],personalization:['Personalization','Set your preferred language and assistant style.'],data:['Data controls','Manage chat history and data preferences.'],apps:['Connected apps','Connect supported services when integrations are available.'],about:['About Chta GJK','A thoughtfully designed AI chat experience.']};
+const tabContent={connection:['Connection','Connect this app to your separately hosted Chta GJK AI server.'],general:['General','Choose how Chta GJK feels when you use it.'],appearance:['Appearance','Choose your preferred theme and visual style.'],personalization:['Personalization','Set your preferred language and assistant style.'],data:['Data controls','Manage chat history and data preferences.'],apps:['Connected apps','Connect supported services when integrations are available.'],about:['About Chta GJK','A thoughtfully designed AI chat experience.']};
 function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.querySelectorAll('.settings-nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));const c=$('#settingsContent');c.innerHTML='<h3>'+d[0]+'</h3><p>'+d[1]+'</p>';if(tab==='appearance')c.innerHTML+='<label class="setting-row">Theme <select id="themeSelect"><option>Dark</option><option>Light</option><option>System</option></select></label><label class="setting-row">Accent colour <select><option>Violet / Cyan</option><option>Blue</option><option>Emerald</option></select></label>';else if(tab==='general'||tab==='personalization'){
  c.innerHTML+='<label class="setting-row">Language <select id="settingsLanguageSelect"><option value="Auto">Auto-detect</option><option value="English">English</option><option value="हिन्दी">हिन्दी</option></select></label><label class="setting-row">Response style <select id="settingsStyleSelect"><option value="Balanced">Balanced</option><option value="Concise">Concise</option><option value="Detailed">Detailed</option></select></label>';
  let profile={name:'Jay Shree Ram',language:'Auto',style:'Balanced'};
@@ -106,6 +107,27 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
   catch{toast('Could not save preferences in this browser')}
  };
  language.addEventListener('change',savePreferences);style.addEventListener('change',savePreferences);
+ }else if(tab==='connection'){
+ c.innerHTML+='<label class="setting-row">API server URL <input id="apiServerUrl" type="url" inputmode="url" placeholder="https://your-server.example" autocomplete="url"></label><p class="data-description">Leave blank to use the current website server. For an Android APK, enter your deployed HTTPS backend URL. Never put an AI provider key here.</p><div class="connection-actions"><button type="button" class="tiny-btn" id="saveApiServer">Save server</button><button type="button" class="tiny-btn" id="testApiServer">Test connection</button></div><p class="data-description" id="apiConnectionStatus" role="status">Connection not tested yet.</p>';
+ const endpoint=$('#apiServerUrl');endpoint.value=localStorage.getItem('chta-gjk-api-base-v1')||'';
+ const normalizeEndpoint=value=>{
+  const trimmed=value.trim().replace(/\/+$/,'');if(!trimmed)return '';
+  let parsed;try{parsed=new URL(trimmed)}catch{throw new Error('Enter a complete server URL, including https://')}
+  if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password||parsed.search||parsed.hash)throw new Error('Use a valid HTTPS server URL (HTTP is only allowed for localhost).');
+  if(parsed.protocol==='http:'&&!['localhost','127.0.0.1'].includes(parsed.hostname))throw new Error('Use HTTPS for remote servers.');
+  return parsed.origin+parsed.pathname.replace(/\/+$/,'');
+ };
+ $('#saveApiServer').addEventListener('click',()=>{
+  try{const value=normalizeEndpoint(endpoint.value);if(value)localStorage.setItem('chta-gjk-api-base-v1',value);else localStorage.removeItem('chta-gjk-api-base-v1');endpoint.value=value;$('#apiConnectionStatus').textContent='Server address saved on this device.';toast('API server address saved')}
+  catch(error){$('#apiConnectionStatus').textContent=error.message;toast(error.message)}
+ });
+ $('#testApiServer').addEventListener('click',async()=>{
+  const status=$('#apiConnectionStatus');let base;
+  try{base=normalizeEndpoint(endpoint.value)}catch(error){status.textContent=error.message;return}
+  status.textContent='Checking server…';
+  try{const response=await fetch(base+'/api/health');const result=await response.json().catch(()=>({}));if(!response.ok||result.ok!==true)throw new Error(result.error||'Server health check failed.');status.textContent=result.aiConfigured?'Server connected. AI provider is configured.':'Server connected, but AI_API_KEY is not configured on the server.'}
+  catch(error){status.textContent='Could not reach the server. Check the URL, HTTPS and allowed app origins.'}
+ });
  }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 2.5.2 · safer attachment sending</p><p>AI responses connect through your configured server provider key. Accounts, cloud sync and app integrations are not connected yet.</p>';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
