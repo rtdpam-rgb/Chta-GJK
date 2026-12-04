@@ -39,8 +39,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.
 function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 async function send(){
- const text=input.value.trim();if(!text||sendingMessage)return;
- welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';
+ let text=input.value.trim();if(sendingMessage)return;
+ const attachmentApi=window.ChtaGJKAttachments;
+ if(attachmentApi?.hasFiles()){
+  try{const context=await attachmentApi.readContext();if(context)text=[text,context].filter(Boolean).join('\n\n');}
+  catch(error){toast(error.message||'Could not read the selected files');return;}
+ }
+ if(!text)return;
+ welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();
  const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
 
  const loadingRow=addMessage('','assistant');
