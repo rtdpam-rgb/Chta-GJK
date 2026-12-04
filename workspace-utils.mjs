@@ -340,3 +340,22 @@ export function createChatMarkdownExport(chats, selectedIds, folders = []) {
   });
   return '# Chta GJK — Chat Export\n\nExported: ' + new Date().toISOString() + '\n\n' + sections.join('\n\n---\n\n') + '\n';
 }
+
+export function inspectChatBackup(payload) {
+  const isFullBackup = payload?.format === 'chta-gjk-local-backup' && Array.isArray(payload.chats);
+  const isSelectedExport = payload?.format === 'chta-gjk-chat-export' && Array.isArray(payload.conversations);
+  if (!isFullBackup && !isSelectedExport) return null;
+  const version = isFullBackup && Number.isInteger(payload.version) ? payload.version : null;
+  if (version !== null && (version < 1 || version > 2)) return null;
+  const rawDate = typeof payload.exportedAt === 'string' ? payload.exportedAt : '';
+  const parsedDate = rawDate ? new Date(rawDate) : null;
+  const exportedAt = parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate.toISOString() : null;
+  return {
+    kind: isFullBackup ? 'Full local backup' : 'Selected chat export',
+    format: payload.format,
+    version,
+    exportedAt,
+    chatCount: (isFullBackup ? payload.chats : payload.conversations).length,
+    folderCount: Array.isArray(payload.folders) ? payload.folders.length : 0
+  };
+}
