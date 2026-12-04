@@ -1,3 +1,10 @@
+## Version 3.16.0 progress
+- Replaced the voice-interface placeholder with browser speech-recognition dictation for supported browsers.
+- Added Hindi, English (India) and English (US) recognition language choices, start/stop controls, live status feedback and graceful unsupported/permission error handling.
+- Dictated text is inserted into the existing composer; it is not sent until the user presses Send.
+- Added transcript normalization and composer-append regression tests.
+- Browser speech recognition availability and privacy behavior vary by browser/device; native-device and real-world microphone validation remain required.
+
 ## Version 3.5.0 progress
 - Added Capacitor Keyboard and Status Bar plugins, configured for Android keyboard resizing and light status-bar icons.
 - Enabled viewport-fit=cover and safe-area-aware layout padding to prevent content overlapping display cutouts and system navigation areas.
