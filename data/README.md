@@ -5,3 +5,7 @@
 - `generate_curriculum.py`: reproducibly rebuilds `curriculum.jsonl` from deterministic templates.
 
 Each JSONL line has a `text` field and a `topic` label. This corpus is a basic curriculum, not broad world knowledge or a substitute for a carefully sourced, reviewed dataset. Check examples for correctness before training.
+
+- `language_and_dialogue.jsonl` — starter examples for English vocabulary, grammar, general knowledge and short Hindi/English conversations.
+
+The language/dialogue set is deliberately small and illustrative. Expand it with reviewed, diverse, licensed examples; synthetic templates alone do not produce broad language understanding.
