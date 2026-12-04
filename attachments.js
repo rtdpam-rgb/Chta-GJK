@@ -39,23 +39,51 @@
     note.textContent = 'Text files are added to your prompt locally; files are not uploaded or stored.';
     tray.append(note);
   };
-  input.addEventListener('change', () => {
-    const selected = Array.from(input.files || []);
+  const addFiles = selected => {
     let added = 0;
+    let rejected = 0;
     for (const file of selected) {
       const ext = extension(file.name);
-      if (!ALLOWED.has(ext)) continue;
+      if (!ALLOWED.has(ext)) { rejected++; continue; }
       if (file.size > MAX_FILE_SIZE) { notify(file.name + ' is over the 2 MB limit'); continue; }
       if (files.some(item => item.name === file.name && item.size === file.size)) continue;
       if (files.length >= MAX_FILES) { notify('You can attach up to 10 text files'); break; }
       files.push(file); added++;
     }
     if (added) render();
-    if (selected.length && !added && !selected.some(file => ALLOWED.has(extension(file.name)))) {
-      notify('Supported text formats: TXT, MD, CSV, JSON, XML and LOG');
-    }
+    if (rejected) notify('Some files were skipped. Supported: TXT, MD, CSV, JSON, XML and LOG');
+  };
+  input.addEventListener('change', () => {
+    addFiles(Array.from(input.files || []));
     input.value = '';
   });
+
+  const composer = document.querySelector('.composer');
+  if (composer) {
+    let dragDepth = 0;
+    composer.addEventListener('dragenter', event => {
+      if (!event.dataTransfer?.types?.includes('Files')) return;
+      event.preventDefault();
+      dragDepth++;
+      composer.classList.add('is-file-drop-target');
+    });
+    composer.addEventListener('dragover', event => {
+      if (event.dataTransfer?.types?.includes('Files')) event.preventDefault();
+    });
+    composer.addEventListener('dragleave', event => {
+      if (!event.dataTransfer?.types?.includes('Files')) return;
+      event.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) composer.classList.remove('is-file-drop-target');
+    });
+    composer.addEventListener('drop', event => {
+      if (!event.dataTransfer?.files?.length) return;
+      event.preventDefault();
+      dragDepth = 0;
+      composer.classList.remove('is-file-drop-target');
+      addFiles(Array.from(event.dataTransfer.files));
+    });
+  }
   window.ChtaGJKAttachments = {
     hasFiles: () => files.length > 0,
     async readContext() {
