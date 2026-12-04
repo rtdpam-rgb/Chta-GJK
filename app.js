@@ -36,7 +36,7 @@ searchResults?.addEventListener('click',event=>{
  if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
-function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
+function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 async function send(){
  if(sendingMessage)return;
@@ -128,7 +128,7 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
   try{const response=await fetch(base+'/api/health');const result=await response.json().catch(()=>({}));if(!response.ok||result.ok!==true)throw new Error(result.error||'Server health check failed.');status.textContent=result.aiConfigured?'Server connected. AI provider is configured.':'Server connected, but AI_API_KEY is not configured on the server.'}
   catch(error){status.textContent='Could not reach the server. Check the URL, HTTPS and allowed app origins.'}
  });
- }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 2.5.2 · safer attachment sending</p><p>AI responses connect through your configured server provider key. Accounts, cloud sync and app integrations are not connected yet.</p>';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
+ }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 3.13.0 · Duplicate chats & TXT export';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
 
@@ -259,7 +259,35 @@ messages.addEventListener('click', event => {
  const row = button.closest('.message');
  if (!row) return;
  const bubble = row.querySelector('.bubble');
- if (action === 'copy') {
+ if (action === 'save' && row.classList.contains('assistant')) {
+   const text = bubble?.textContent?.trim() || '';
+   if (!text) { toast('There is no response text to save'); return; }
+   const key = 'chta-gjk-library-v1';
+   let items = [];
+   try {
+     const stored = JSON.parse(localStorage.getItem(key) || '[]');
+     if (Array.isArray(stored)) items = stored;
+   } catch {}
+   const title = text.split(/\\s+/).slice(0, 7).join(' ').slice(0, 76) || 'Saved response';
+   const duplicate = items.some(item => item && item.body === text);
+   if (duplicate) { toast('This response is already in your Library'); return; }
+   items.push({
+     id: globalThis.crypto?.randomUUID?.() || 'note-' + Date.now(),
+     title: title + (text.length > title.length ? '…' : ''),
+     body: text.slice(0, 6000),
+     category: 'General',
+     createdAt: new Date().toISOString()
+   });
+   try {
+     localStorage.setItem(key, JSON.stringify(items));
+     button.classList.add('active');
+     button.textContent = '✓ Saved';
+     button.disabled = true;
+     toast('Response saved to your Library');
+   } catch {
+     toast('Could not save: browser storage may be full');
+   }
+ } else if (action === 'copy') {
    const text = bubble?.textContent || '';
    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
    else toast('Clipboard is unavailable in this browser');

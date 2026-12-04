@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.4.0
+## Current build: v3.13.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -14,13 +14,19 @@ The repository currently includes:
 - Local image preview gallery (preview only; files are not uploaded to a server).
 - Slash commands for common interface actions.
 - Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
+- Organize conversations into local folders, filter the history by folder, move chats between folders, and keep chats when a folder is deleted.
+- Bulk-manage selected conversations: archive, pin, unpin, move to a folder, or delete; select all visible chats and review the selection count.
+- Organize chat history into Today, Yesterday, Previous 7 days and month/year groups; browse archived chats in a dedicated collapsible section and restore them with one tap.
+- Duplicate conversations with their message history, or export an individual chat as a plain-text TXT file.
 - Multi-word local conversation search across titles, tags and message text, with ranked results, snippets and matching-message counts.
 - Refined dark/light visual themes, accessible focus states, improved message readability and mobile composer spacing.
 - Added a clear animated assistant typing state, accessible generation status, and composer feedback while an AI response is being prepared.
 - Added functional local Projects workspaces with create, open, active-state and delete controls.
 - Deleting a Project now safely unassigns its chats instead of orphaning or deleting their history; chats remain available in the main history.
 - Added a local Library for saving, searching, editing, categorizing, copying and deleting reusable notes, prompts, links and reference text.
-- Projects and Library data persist in browser local storage; project cards can expand to browse and open their active chats. Cloud sync and uploaded-file storage remain future work.
+- Projects and Library data persist in browser local storage; project cards can expand to browse and open their active chats, start a fresh chat directly inside a project, or assign the current chat. Cloud sync and uploaded-file storage remain future work.
+- Assistant responses can be saved directly to the local Library from the message action bar, with duplicate detection and safe storage handling.
+- Added one-click JSON backup export and validated import/merge for the local Library, with duplicate detection and file-size/entry limits.
 - Local text attachments (TXT, MD, CSV, JSON, XML and LOG) plus PDF/DOCX text extraction can be included in chat context without uploading the original files.
 - JSON backup export and restore/merge for local conversations.
 - Editable local profile preferences (display name, language and response style), also configurable in Settings.
@@ -42,6 +48,70 @@ Requirements: Node.js 20 or newer.
 5. Run the automated checks with `npm test` (45 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.14.0 — print-ready conversation export
+
+- Added a clean, print-friendly transcript view for any conversation from its history menu.
+- Users can choose Print or Save as PDF in the browser or Android print dialog; no PDF library or cloud upload is required.
+- Conversation text is HTML-escaped before being placed in the print document.
+
+## Version 3.13.0 — duplicate conversations and TXT export
+
+- Added Duplicate conversation to the history context menu; it creates a separate local copy with the same messages and without pin/archive state.
+- Added Export as TXT to download a readable transcript of the selected conversation.
+- Added duplicateChat() and exportChatText() to the local history API.
+- Improved archived-chat Restore controls so the action is a separate accessible button beside the chat row.
+
+## Version 3.12.0 — organized history and archive management
+
+- Grouped conversation history by local date: Today, Yesterday, Previous 7 days and month/year.
+- Added a collapsible Archived section with per-chat Restore actions and archive counts.
+- Made the sidebar search filter history results as the query changes, including archived conversations.
+- Exposed listArchived() and restoreChat() in the local history API.
+
+## Version 3.11.0 — bulk chat management
+
+- Added a selection mode for conversation history with individual checkboxes and select-all-visible.
+- Added bulk archive, pin, unpin, folder move and delete actions with a confirmation before deletion.
+- Kept active conversation state coherent when a bulk action archives or deletes the currently open chat.
+
+## Version 3.10.0 — chat folders and organization
+
+- Added local chat folders with a folder list and per-folder conversation counts.
+- Added folder filtering and a Move to folder action in each chat's context menu.
+- Added a small public history API for creating, moving and deleting folders; deleting a folder safely returns its chats to All chats.
+- Included folder assignment in conversation backups when the folder exists on the importing browser.
+
+## Version 3.9.0 — import and restore Library backups
+
+- Added Import backup beside Export backup in the Library.
+- Validates backup format, version, note fields, file size and entry count before importing.
+- Merges notes without overwriting existing entries; skips duplicate title/body pairs and safely re-keys conflicting IDs.
+
+## Version 3.8.0 — export Library backups
+
+- Added an Export backup action to the Library so saved notes can be downloaded as a portable JSON file.
+- Backups include a format identifier, schema version, export timestamp and all saved Library entries.
+- Updated the in-app About version label to match the current build.
+
+## Version 3.7.0 — save assistant responses to Library
+
+- Added a Save action to assistant messages so useful answers can be stored in the local Library without copy/paste.
+- Added duplicate-response detection, a 6,000-character storage limit, and user feedback for successful or failed saves.
+- Saved responses use the same local Library store and appear alongside manually created notes.
+
+## Version 3.6.0 — create conversations directly inside Projects
+
+- Added a dedicated New chat action to each Project card so a conversation can be created with the correct project association immediately.
+- Added a shared, validated project-chat record helper and regression tests for missing IDs, safe defaults and field length limits.
+- Included persistence.js in the automated syntax-check step.
+
+## Version 3.5.0 — native Android keyboard and safe-area polish
+
+- Added Capacitor Keyboard and Status Bar plugins with Android-friendly configuration: body resize when the keyboard opens, full-screen resize workaround, and light status-bar icons for the dark app shell.
+- Enabled viewport cutout support and CSS safe-area padding for the top/bottom system insets and navigation gesture area.
+- Switched the native app shell to dynamic viewport height where supported, improving layout behavior when Android browser/system chrome or the keyboard changes the available height.
+- Added regression tests for native plugin configuration, viewport metadata and safe-area CSS.
 
 ## Version 3.4.0 — Android emulator launch verification
 

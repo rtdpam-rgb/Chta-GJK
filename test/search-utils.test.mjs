@@ -51,3 +51,82 @@ test('queries whose words are spread across title and messages still find the ch
   assert.equal(results[0].id, 'a');
   assert.equal(results[0].matchCount, 0);
 });
+
+test('search ignores punctuation differences between the query and saved text', () => {
+  const results = searchChats(chats, 'weekend, trip!');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'a');
+});
+
+test('search applies Unicode compatibility normalization', () => {
+  const fullWidthChat = [{
+    id: 'unicode',
+    title: 'Study notes',
+    messages: [{ role: 'user', text: 'Ｃｏｍｐｕｔｉｎｇ basics' }]
+  }];
+  const results = searchChats(fullWidthChat, 'computing');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'unicode');
+});
+
+test('search keeps Hindi text searchable after Unicode normalization', () => {
+  const hindiChats = [{
+    id: 'hindi',
+    title: 'हिंदी नोट्स',
+    messages: [{ role: 'user', text: 'भारत की राजधानी दिल्ली है।' }]
+  }];
+  const results = searchChats(hindiChats, 'राजधानी दिल्ली');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'hindi');
+});
+
+test('search treats invisible Unicode separators as word boundaries', () => {
+  const hiddenSeparatorChat = [{
+    id: 'hidden-separator',
+    title: 'Weekend plans',
+    messages: [{ role: 'user', text: 'Plan a weekend trip' }]
+  }];
+  const results = searchChats(hiddenSeparatorChat, 'weekend\u200Btrip');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'hidden-separator');
+});
+
+test('search ranks exact phrase matches above chats with words spread across messages', () => {
+  const candidates = [
+    {
+      id: 'spread',
+      title: 'General notes',
+      messages: [
+        { role: 'user', text: 'weekend schedule' },
+        { role: 'assistant', text: 'trip ideas for later' }
+      ],
+      updated: 50
+    },
+    {
+      id: 'phrase',
+      title: 'General notes',
+      messages: [
+        { role: 'user', text: 'We can plan this later' },
+        { role: 'assistant', text: 'Here are weekend trip ideas' }
+      ],
+      updated: 1
+    }
+  ];
+  const results = searchChats(candidates, 'weekend trip');
+  assert.equal(results.length, 2);
+  assert.equal(results[0].id, 'phrase');
+  assert.equal(results[0].matchedRole, 'assistant');
+  assert.equal(results[0].snippet, 'Here are weekend trip ideas');
+});
+
+test('search snippets are capped to keep result rows compact', () => {
+  const longText = 'weekend trip ' + 'details '.repeat(30);
+  const results = searchChats([{
+    id: 'long',
+    title: 'Travel notes',
+    messages: [{ role: 'user', text: longText }]
+  }], 'weekend trip');
+  assert.equal(results.length, 1);
+  assert.ok(results[0].snippet.length <= 140);
+  assert.ok(results[0].snippet.endsWith('…'));
+});

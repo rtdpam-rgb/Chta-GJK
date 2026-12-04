@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs';
+import { createProjectChatRecord, filterProjectChats, unassignProjectChats } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -12,6 +12,12 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
 
   const KEY = 'chta-gjk-conversations-v2';
   const ACTIVE_KEY = 'chta-gjk-active-conversation-v2';
+  const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
+  let folders = [];
+  try { const saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
+  let selectedFolderId = '';
+  let selectionMode = false;
+  const selectedChatIds = new Set();
   const status = document.createElement('span');
   status.className = 'autosave-status';
   status.textContent = '● Local history on';
@@ -44,6 +50,7 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
     saveTimer = setTimeout(() => {
       try {
         localStorage.setItem(KEY, JSON.stringify(chats));
+        localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
         if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
         status.textContent = '● All chats saved locally';
       } catch (_) { status.textContent = '! Browser storage full'; }
@@ -61,12 +68,45 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
     persist();
     renderLists();
   }
+  function renderFolders() {
+    const target = document.querySelector('#folderList');
+    if (!target) return;
+    target.innerHTML = '';
+    const all = document.createElement('button'); all.type='button'; all.className='folder-item' + (!selectedFolderId ? ' selected' : ''); all.textContent='All chats'; all.dataset.folderId=''; target.append(all);
+    folders.forEach(folder => { const button=document.createElement('button'); button.type='button'; button.className='folder-item' + (selectedFolderId===folder.id?' selected':''); button.dataset.folderId=folder.id; const count=chats.filter(c=>!c.archived&&c.folderId===folder.id).length; button.textContent='▰ '+folder.name+' · '+count; target.append(button); });
+  }
   function renderLists() {
     historyList.innerHTML = '';
     pinnedList.innerHTML = '';
-    const activeChats = chats.filter(c => !c.archived && !c.pinned).sort((a,b) => b.updated-a.updated);
+    renderFolders();
+    const activeChats = chats.filter(c => !c.archived && !c.pinned && (!selectedFolderId || c.folderId === selectedFolderId)).sort((a,b) => b.updated-a.updated);
     const pinnedChats = chats.filter(c => !c.archived && c.pinned).sort((a,b) => b.updated-a.updated);
+    const archivedChats = chats.filter(c => c.archived).sort((a,b) => b.updated-a.updated);
+    const searchQuery = (document.querySelector('#searchInput')?.value || '').trim().toLowerCase();
+    function dateGroup(timestamp) {
+      const date = new Date(Number(timestamp) || 0);
+      const today = new Date(); today.setHours(0,0,0,0);
+      const day = new Date(date); day.setHours(0,0,0,0);
+      const diff = Math.floor((today-day)/86400000);
+      if (diff <= 0) return 'Today';
+      if (diff === 1) return 'Yesterday';
+      if (diff <= 7) return 'Previous 7 days';
+      if (date.getFullYear() === today.getFullYear()) return date.toLocaleDateString(undefined,{month:'long'});
+      return date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    }
+    function addGrouped(items, target) {
+      let lastGroup = '';
+      items.forEach(chat => {
+        const haystack = (chat.title || '') + ' ' + (chat.tag || '') + ' ' + (chat.messages || []).map(m=>m.text).join(' ');
+        if (searchQuery && !haystack.toLowerCase().includes(searchQuery)) return;
+        const group = dateGroup(chat.updated);
+        if (group !== lastGroup) { const heading=document.createElement('div'); heading.className='history-date-group'; heading.textContent=group; target.append(heading); lastGroup=group; }
+        addItem(chat,target);
+      });
+    }
     function addItem(chat, target) {
+      const row = document.createElement('div'); row.className='history-row';
+      if (selectionMode) { const check=document.createElement('input'); check.type='checkbox'; check.className='history-select'; check.dataset.selectChat=chat.id; check.checked=selectedChatIds.has(chat.id); check.setAttribute('aria-label','Select '+(chat.title||'chat')); row.append(check); }
       const button = document.createElement('button');
       button.className = 'history-item' + (chat.id === activeId ? ' selected' : '');
       button.dataset.chatId = chat.id;
@@ -84,12 +124,21 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
       more.textContent = '···';
       more.setAttribute('aria-hidden','true');
       button.append(label, more);
-      target.append(button);
+      row.append(button);
+      if(chat.archived){ const restore=document.createElement('button'); restore.type='button'; restore.className='archived-restore'; restore.textContent='Restore'; restore.dataset.restoreChat=chat.id; restore.setAttribute('aria-label','Restore '+(chat.title||'chat')); row.append(restore); }
+      target.append(row);
     }
-    activeChats.forEach(c => addItem(c, historyList));
+    addGrouped(activeChats, historyList);
     pinnedChats.forEach(c => addItem(c, pinnedList));
+    const archivedTarget=document.querySelector('#archivedList');
+    if(archivedTarget){ archivedTarget.innerHTML=''; addGrouped(archivedChats,archivedTarget); if(!archivedTarget.children.length) archivedTarget.innerHTML='<span class="empty-pinned">No archived chats</span>'; }
+    const archivedToggle=document.querySelector('#toggleArchived');
+    if(archivedToggle){ archivedToggle.textContent=(archivedToggle.getAttribute('aria-expanded')==='true'?'▾':'▸')+' Archived · '+archivedChats.length; const list=document.querySelector('#archivedList'); if(list)list.classList.toggle('hidden',archivedToggle.getAttribute('aria-expanded')!=='true'); }
     if (!pinnedChats.length) pinnedList.innerHTML = '<span class="empty-pinned">Your pinned chats appear here</span>';
-    if (!activeChats.length) historyList.innerHTML = '<span class="empty-pinned">No recent chats</span>';
+    if (!historyList.children.length) historyList.innerHTML = '<span class="empty-pinned">No recent chats</span>';
+    const bulk=document.querySelector('#bulkChatToolbar');
+    if(bulk){ bulk.classList.toggle('hidden',!selectionMode); const count=bulk.querySelector('[data-selected-count]'); if(count) count.textContent=selectedChatIds.size+' selected'; const selectAll=bulk.querySelector('#selectVisibleChats'); if(selectAll) selectAll.checked=activeChats.every(chat=>selectedChatIds.has(chat.id)) && activeChats.length>0; }
+    const selectButton=document.querySelector('#toggleChatSelection'); if(selectButton){selectButton.textContent=selectionMode?'Cancel selection':'Select chats'; selectButton.setAttribute('aria-pressed',String(selectionMode));}
   }
   function renderChat(chat) {
     restoring = true;
@@ -123,11 +172,42 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
     creatingNew = true;
     setTimeout(() => { creatingNew = false; createChat(); }, 0);
   }, true);
+  document.addEventListener('change', event => {
+    const check=event.target.closest('[data-select-chat]');
+    if(check){ if(check.checked) selectedChatIds.add(check.dataset.selectChat); else selectedChatIds.delete(check.dataset.selectChat); renderLists(); return; }
+    if(event.target.id==='selectVisibleChats'){ const visible=[...historyList.querySelectorAll('.history-item[data-chat-id]')].map(item=>item.dataset.chatId); visible.forEach(id=>event.target.checked?selectedChatIds.add(id):selectedChatIds.delete(id)); renderLists(); }
+  });
   document.addEventListener('click', event => {
+    if(event.target.closest('#toggleChatSelection')){ selectionMode=!selectionMode; selectedChatIds.clear(); renderLists(); return; }
+    const restoreButton=event.target.closest('[data-restore-chat]');
+    if(restoreButton){ const archived=chats.find(chat=>chat.id===restoreButton.dataset.restoreChat); if(archived){archived.archived=false;archived.updated=Date.now();persist();renderLists();status.textContent='● Chat restored';} return; }
+    const archivedToggle=event.target.closest('#toggleArchived');
+    if(archivedToggle){ archivedToggle.setAttribute('aria-expanded',String(archivedToggle.getAttribute('aria-expanded')!=='true')); renderLists(); return; }
+    const bulkAction=event.target.closest('[data-bulk-action]');
+    if(bulkAction){
+      const ids=[...selectedChatIds]; const action=bulkAction.dataset.bulkAction;
+      if(!ids.length){status.textContent='! Select at least one chat';return;}
+      if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
+      if(action==='move'){
+        const choices=['No folder',...folders.map(folder=>folder.name)]; const answer=prompt('Move selected chats to folder:\n'+choices.map((name,index)=>`${index}: ${name}`).join('\n'),'0');
+        if(answer===null)return; const index=Number(answer); if(!Number.isInteger(index)||index<0||index>=choices.length)return;
+        chats.forEach(chat=>{if(selectedChatIds.has(chat.id)){chat.folderId=index===0?'':folders[index-1].id;chat.updated=Date.now();}});
+      } else {
+        chats=chats.filter(chat=>{if(!selectedChatIds.has(chat.id))return true;if(action==='delete')return false;if(action==='archive'){chat.archived=true;chat.pinned=false;}if(action==='pin')chat.pinned=true;if(action==='unpin')chat.pinned=false;chat.updated=Date.now();return true;});
+      }
+      const removedActive=ids.includes(activeId) && (action==='delete'||action==='archive');
+      selectedChatIds.clear(); selectionMode=false; persist(); renderLists();
+      if(removedActive){const next=chats.find(chat=>!chat.archived);if(next)renderChat(next);else createChat();}
+      status.textContent=`● ${ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':'updated'}`; return;
+    }
+    const folder = event.target.closest('.folder-item[data-folder-id]');
+    if (folder) { selectedFolderId = folder.dataset.folderId; renderLists(); return; }
+    if (event.target.closest('#createChatFolder')) { const name=prompt('Create a chat folder'); if(name?.trim()){ const clean=name.trim().slice(0,40); if(folders.some(f=>f.name.toLowerCase()===clean.toLowerCase())) { status.textContent='! Folder already exists'; return; } folders.push({id:makeId(),name:clean,created:Date.now()}); persist(); renderLists(); status.textContent='● Folder created'; } return; }
     const item = event.target.closest('.history-item[data-chat-id]');
     if (!item) return;
     const chat = chats.find(c => c.id === item.dataset.chatId && !c.archived);
-    if (chat) renderChat(chat);
+    if (chat && selectionMode) { selectedChatIds.has(chat.id)?selectedChatIds.delete(chat.id):selectedChatIds.add(chat.id); renderLists(); }
+    else if (chat) renderChat(chat);
   }, true);
 
   document.addEventListener('click', event => {
@@ -151,13 +231,33 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
     if (!chat) return;
     const action = actionButton.dataset.action;
     document.querySelector('#contextMenu').classList.add('hidden');
-    if (action === 'rename') {
+    if (action === 'duplicate') {
+      const copy = {...chat,id:makeId(),title:((chat.title||'New chat')+' (copy)').slice(0,80),messages:chat.messages.map(message=>({...message})),pinned:false,archived:false,updated:Date.now()};
+      chats.unshift(copy); renderChat(copy); persist(); status.textContent='● Conversation duplicated';
+    } else if (action === 'exportTxt') {
+      const content=window.ChtaGJKHistory.exportChatText(chat.id).replace(new Date(chat.updated||Date.now()).toISOString(),new Date(chat.updated||Date.now()).toLocaleString());
+      const blob=new Blob([content],{type:'text/plain;charset=utf-8'}); const url=URL.createObjectURL(blob); const link=document.createElement('a'); link.href=url; link.download=(chat.title||'chta-gjk-chat').replace(/[^a-z0-9-_]+/gi,'-').slice(0,60)+'.txt'; document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); status.textContent='● Chat exported as TXT';
+    } else if (action === 'printPdf') {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) { status.textContent='! Allow pop-ups to print this conversation'; return; }
+      const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+      const transcript = chat.messages.map(message => '<article class="message"><h2>'+escapeHtml(message.role==='user'?'You':'Chta GJK')+'</h2><p>'+escapeHtml(message.text).replace(/\n/g,'<br>')+'</p></article>').join('');
+      printWindow.document.open();
+      printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHtml(chat.title||'Chta GJK conversation')+'</title><style>body{font:14px/1.6 Arial,sans-serif;color:#182033;max-width:760px;margin:40px auto;padding:0 24px}h1{font-size:24px;border-bottom:1px solid #ddd;padding-bottom:14px}.meta{color:#687086;font-size:11px}.message{break-inside:avoid;border-bottom:1px solid #eee;padding:12px 0}.message h2{font-size:12px;color:#59627a;margin:0 0 6px}.message p{margin:0;overflow-wrap:anywhere}@media print{body{margin:16mm auto;padding:0}}</style></head><body><h1>'+escapeHtml(chat.title||'Untitled conversation')+'</h1><p class="meta">Exported from Chta GJK · '+escapeHtml(new Date(chat.updated||Date.now()).toLocaleString())+'</p>'+transcript+'</body></html>');
+      printWindow.document.close();
+      setTimeout(()=>{printWindow.focus();printWindow.print();},300);
+      status.textContent='● Print view opened — choose Save as PDF';
+    } else if (action === 'rename') {
       const title = prompt('Rename conversation', chat.title);
       if (title?.trim()) { chat.title = title.trim().slice(0, 80); chat.updated=Date.now(); persist(); renderLists(); }
     } else if (action === 'pin') {
       chat.pinned = !chat.pinned;
       persist(); renderLists();
       status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
+    } else if (action === 'moveFolder') {
+      const choices = ['No folder', ...folders.map(folder => folder.name)];
+      const answer = prompt('Move chat to folder:\n' + choices.map((name,index)=>`${index}: ${name}`).join('\n'), '0');
+      if (answer !== null) { const index=Number(answer); if(Number.isInteger(index)&&index>=0&&index<choices.length){ chat.folderId=index===0?'':folders[index-1].id; chat.updated=Date.now(); persist(); renderLists(); status.textContent=index===0?'● Chat removed from folder':'● Chat moved to folder'; } }
     } else if (action === 'tag') {
       const value = prompt('Add a short tag (leave empty to remove)', chat.tag || '');
       if (value !== null) {
@@ -191,14 +291,7 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
     }
   }, true);
 
-  document.querySelector('#searchInput')?.addEventListener('input', event => {
-    const q = event.target.value.toLowerCase();
-    historyList.querySelectorAll('.history-item').forEach(item => {
-      const chat = chats.find(c => c.id === item.dataset.chatId);
-      const haystack = chat ? chat.title + ' ' + chat.messages.map(m => m.text).join(' ') : '';
-      item.style.display = haystack.toLowerCase().includes(q) ? '' : 'none';
-    });
-  });
+  document.querySelector('#searchInput')?.addEventListener('input', () => renderLists());
   window.addEventListener('beforeunload', () => {
     const chat = current();
     if (chat) chat.messages = readMessages();
@@ -206,6 +299,12 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
   });
   // Public, narrowly-scoped API for local backup/restore controls.
   window.ChtaGJKHistory = {
+    bulkAction(ids, action, folderId='') {
+      const chosen=new Set(Array.isArray(ids)?ids:[]); if(!chosen.size)return 0;
+      if(action==='move' && folderId && !folders.some(folder=>folder.id===folderId))return 0;
+      let changed=0; chats=chats.filter(chat=>{if(!chosen.has(chat.id))return true;changed++;if(action==='delete')return false;if(action==='archive'){chat.archived=true;chat.pinned=false;}else if(action==='pin')chat.pinned=true;else if(action==='unpin')chat.pinned=false;else if(action==='move')chat.folderId=folderId;else return true;chat.updated=Date.now();return true;});
+      if(changed){persist();renderLists();} return changed;
+    },
     exportData() {
       updateCurrent();
       return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};
@@ -213,8 +312,46 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
     search(query) {
       return searchChats(chats, query);
     },
+    listArchived() { return chats.filter(chat=>chat.archived).sort((a,b)=>b.updated-a.updated).map(chat=>({...chat})); },
+    duplicateChat(chatId) {
+      const source=chats.find(chat=>chat.id===chatId); if(!source)return false;
+      const copy={...source,id:makeId(),title:((source.title||'New chat')+' (copy)').slice(0,80),messages:source.messages.map(message=>({...message})),pinned:false,archived:false,updated:Date.now()};
+      chats.unshift(copy); persist(); renderChat(copy); return copy.id;
+    },
+    exportChatText(chatId) {
+      const chat=chats.find(item=>item.id===chatId); if(!chat)return '';
+      return [chat.title||'Untitled conversation','Exported from Chta GJK',new Date(chat.updated||Date.now()).toISOString(),'',
+        ...chat.messages.map(message=>(message.role==='user'?'You':'Assistant')+':\\n'+message.text+'\\n')].join('\\n');
+    },
+    restoreChat(chatId) { const chat=chats.find(item=>item.id===chatId&&item.archived); if(!chat)return false; chat.archived=false; chat.updated=Date.now(); persist(); renderLists(); return true; },
+    listFolders() { return folders.map(folder => ({...folder, chatCount:chats.filter(chat=>!chat.archived&&chat.folderId===folder.id).length})); },
+    createFolder(name) {
+      const clean=String(name||'').trim().slice(0,40);
+      if(!clean || folders.length>=100 || folders.some(folder=>folder.name.toLowerCase()===clean.toLowerCase())) return false;
+      const folder={id:makeId(),name:clean,created:Date.now()}; folders.push(folder); persist(); renderLists(); return folder.id;
+    },
+    moveChatToFolder(chatId, folderId='') {
+      const chat=chats.find(item=>item.id===chatId); if(!chat || (folderId && !folders.some(folder=>folder.id===folderId))) return false;
+      chat.folderId=folderId; chat.updated=Date.now(); persist(); renderLists(); return true;
+    },
+    deleteFolder(folderId) {
+      if(!folders.some(folder=>folder.id===folderId)) return false;
+      folders=folders.filter(folder=>folder.id!==folderId); chats.forEach(chat=>{if(chat.folderId===folderId)chat.folderId='';});
+      if(selectedFolderId===folderId)selectedFolderId=''; persist(); renderLists(); return true;
+    },
     listProjectChats(projectId) {
       return filterProjectChats(chats, projectId).map(chat => ({id:chat.id,title:chat.title,updated:chat.updated})).sort((a,b) => b.updated-a.updated);
+    },
+    createProjectChat(projectId, title = 'New project chat') {
+      const project = String(projectId || '').slice(0,100);
+      if (!project) return false;
+      if (current()) updateCurrent();
+      const chat = createProjectChatRecord(project, title, makeId(), Date.now());
+      if (!chat) return false;
+      chats.unshift(chat);
+      renderChat(chat);
+      persist();
+      return chat.id;
     },
     assignCurrentProject(projectId) {
       const chat = current();
@@ -267,6 +404,7 @@ import { filterProjectChats, unassignProjectChats } from './workspace-utils.mjs'
           archived:raw.archived === true,
           tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
           projectId:typeof raw.projectId === 'string' ? raw.projectId.slice(0,100) : '',
+          folderId:typeof raw.folderId === 'string' && folders.some(folder=>folder.id===raw.folderId) ? raw.folderId : '',
           updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
         });
         known.add(raw.id);
