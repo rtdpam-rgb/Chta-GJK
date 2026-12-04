@@ -134,8 +134,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     }
   } catch (_) {}
   if (!chats.length) {
-    chats = [{id:makeId(),title:'A fresh start with Chta GJK',messages:[],pinned:false,archived:false,updated:Date.now()}];
-    ['Ideas for a weekend project','Explain quantum computing','A simple study plan'].forEach(title => chats.push({id:makeId(),title,messages:[],pinned:false,archived:false,updated:Date.now()-1000}));
+    // A first launch should show one genuine empty conversation, not sample
+    // history entries that look like chats the user previously created.
+    chats = [{id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,updated:Date.now()}];
   }
   let activeId = storageGet(ACTIVE_KEY);
   if (!chats.some(c => c.id === activeId && !c.archived)) activeId = chats.find(c => !c.archived)?.id || null;
