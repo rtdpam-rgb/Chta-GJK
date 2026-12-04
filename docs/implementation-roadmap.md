@@ -3,8 +3,9 @@
 - Editing now sends the revised user turn with earlier context and excludes all later turns; regeneration excludes the selected assistant response and all following turns.
 - Request history is bounded, empty entries are removed, and unsupported roles are rejected rather than coerced into user messages.
 - Hardened invalid utility options and added regression tests for unsupported roles, null options, source immutability and history limits.
-- Added the chat-action utility to the native web bundle; the Android WebView now receives the module imported by `app.js`.
-- Added a bundle regression test that builds into a temporary directory and verifies the imported utility is present.
+- Audited every local script referenced by `index.html` and every relative static JavaScript import for native packaging.
+- Added the message undo/trash/version scripts, assistant manager and its utility, chat search, quick prompts, and their dependencies to the Android web bundle.
+- Expanded the bundle regression test to verify all HTML script entries and relative module imports are present in the generated bundle.
 - CI and Android emulator validation are pending for this branch update.
 
 ## Version 3.5.0 progress
