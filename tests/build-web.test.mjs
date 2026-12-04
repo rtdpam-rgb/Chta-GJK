@@ -99,3 +99,22 @@ test('build rejects destructive output paths inside the source repository', asyn
     /Build output must be the www directory or an external temporary directory/
   );
 });
+
+
+test('package, HTML shell, and service worker cache versions stay in sync', async () => {
+  const repositoryRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const packageJson = JSON.parse(await readFile(path.join(repositoryRoot, 'package.json'), 'utf8'));
+  const html = await readFile(path.join(repositoryRoot, 'index.html'), 'utf8');
+  const worker = await readFile(path.join(repositoryRoot, 'service-worker.js'), 'utf8');
+  const cacheVersion = 'chta-gjk-shell-v' + packageJson.version;
+
+  assert.ok(
+    html.includes(cacheVersion),
+    'HTML app shell should advertise the package version cache: ' + cacheVersion
+  );
+  assert.match(
+    worker,
+    new RegExp('const CACHE_NAME = [\\'\\"]' + cacheVersion.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '[\\'\\"]'),
+    'service worker cache name should match package version ' + packageJson.version
+  );
+});
