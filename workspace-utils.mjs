@@ -204,3 +204,18 @@ export function sanitizeImportedMessages(messages, remainingChars = 2_000_000) {
   clean.reverse();
   return { messages: clean, consumedChars: clean.reduce((total, message) => total + message.text.length, 0) };
 }
+
+export function setChatTag(chats, selectedIds, tag) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds) || typeof tag !== 'string') return 0;
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  const cleanTag = tag.trim().slice(0, 24);
+  let updated = 0;
+  for (const chat of chats) {
+    if (chat && ids.has(chat.id)) {
+      chat.tag = cleanTag;
+      chat.updated = Date.now();
+      updated++;
+    }
+  }
+  return updated;
+}
