@@ -56,3 +56,198 @@ export function createProjectChatRecord(projectId, title, id, updatedAt = Date.n
     updated: Number.isFinite(updatedAt) ? updatedAt : Date.now()
   };
 }
+
+export function renameChatFolder(folders, id, name) {
+  if (!Array.isArray(folders) || typeof id !== 'string' || !id.trim() || typeof name !== 'string') return false;
+  const folder = folders.find(entry => entry && entry.id === id);
+  const clean = name.trim().slice(0, 40);
+  if (!folder || !clean || folders.some(entry => entry && entry.id !== id && String(entry.name || '').toLowerCase() === clean.toLowerCase())) return false;
+  folder.name = clean;
+  return true;
+}
+
+export function deleteChatFolder(folders, chats, id) {
+  if (!Array.isArray(folders) || !Array.isArray(chats) || typeof id !== 'string' || !id.trim()) return false;
+  const index = folders.findIndex(folder => folder && folder.id === id);
+  if (index < 0) return false;
+  folders.splice(index, 1);
+  for (const chat of chats) if (chat && chat.folderId === id) chat.folderId = '';
+  return true;
+}
+
+export function sortConversationChats(chats, mode = 'newest') {
+  if (!Array.isArray(chats)) return [];
+  const items = chats.filter(Boolean);
+  const time = chat => Number.isFinite(Number(chat.updated)) ? Number(chat.updated) : 0;
+  if (mode === 'oldest') return items.sort((a, b) => time(a) - time(b));
+  if (mode === 'title') return items.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { sensitivity: 'base', numeric: true }) || time(b) - time(a));
+  return items.sort((a, b) => time(b) - time(a));
+}
+
+
+const CHAT_SORT_MODES = new Set(['newest', 'oldest', 'title']);
+
+export function getFolderSortMode(preferences, folderId = '', fallback = 'newest') {
+  const safeFallback = CHAT_SORT_MODES.has(fallback) ? fallback : 'newest';
+  if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) return safeFallback;
+  const key = typeof folderId === 'string' && folderId ? folderId : 'all';
+  return CHAT_SORT_MODES.has(preferences[key]) ? preferences[key] : safeFallback;
+}
+
+export function updateFolderSortPreference(preferences, folderId, mode) {
+  if (!CHAT_SORT_MODES.has(mode)) return null;
+  const key = typeof folderId === 'string' && folderId ? folderId : 'all';
+  const next = preferences && typeof preferences === 'object' && !Array.isArray(preferences) ? { ...preferences } : {};
+  next[key] = mode;
+  return next;
+}
+
+
+export function createChatUndoSnapshot(chats, activeId = null) {
+  if (!Array.isArray(chats)) return null;
+  return { chats: chats.filter(Boolean).map(chat => ({ ...chat, messages: Array.isArray(chat.messages) ? chat.messages.map(message => ({ ...message })) : [] })), activeId: typeof activeId === 'string' ? activeId : null };
+}
+
+export function restoreChatUndoSnapshot(snapshot) {
+  if (!snapshot || !Array.isArray(snapshot.chats)) return null;
+  return { chats: snapshot.chats.filter(Boolean).map(chat => ({ ...chat, messages: Array.isArray(chat.messages) ? chat.messages.map(message => ({ ...message })) : [] })), activeId: typeof snapshot.activeId === 'string' ? snapshot.activeId : null };
+}
+
+
+export function filterChatFolders(folders, query = '') {
+  if (!Array.isArray(folders)) return [];
+  const normalized = String(query ?? '').trim().toLocaleLowerCase();
+  return folders.filter(folder => folder && typeof folder.id === 'string' && typeof folder.name === 'string' && (!normalized || folder.name.toLocaleLowerCase().includes(normalized))).slice(0, 100);
+}
+
+
+export function createChatExportBundle(chats, selectedIds, folders = []) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds)) return null;
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  if (!ids.size) return null;
+  const conversations = chats.filter(chat => chat && ids.has(chat.id)).map(chat => ({
+    ...chat,
+    messages: Array.isArray(chat.messages) ? chat.messages.filter(Boolean).map(message => ({ ...message })) : []
+  }));
+  if (!conversations.length) return null;
+  const folderIds = new Set(conversations.map(chat => chat.folderId).filter(id => typeof id === 'string' && id));
+  const includedFolders = Array.isArray(folders) ? folders.filter(folder => folder && folderIds.has(folder.id)).map(folder => ({ ...folder })) : [];
+  return { format: 'chta-gjk-chat-export', version: 1, exportedAt: new Date().toISOString(), folders: includedFolders, conversations };
+}
+
+
+export function restoreArchivedChats(chats, selectedIds) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds)) return 0;
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  let restored = 0;
+  for (const chat of chats) {
+    if (chat && ids.has(chat.id) && chat.archived === true) {
+      chat.archived = false;
+      chat.updated = Date.now();
+      restored++;
+    }
+  }
+  return restored;
+}
+
+
+export function claimImportedChatId(rawId, knownIds) {
+  if (typeof rawId !== 'string' || !(knownIds instanceof Set)) return '';
+  const id = rawId.trim().slice(0, 100);
+  if (!id || knownIds.has(id)) return '';
+  knownIds.add(id);
+  return id;
+}
+
+export function summarizeChatImport(payload, existingChats = [], existingFolders = []) {
+  const isFullBackup = payload?.format === 'chta-gjk-local-backup' && Array.isArray(payload.chats);
+  const isSelectedExport = payload?.format === 'chta-gjk-chat-export' && Array.isArray(payload.conversations);
+  if (!isFullBackup && !isSelectedExport) return null;
+  const known = new Set(Array.isArray(existingChats) ? existingChats.map(chat => chat?.id).filter(id => typeof id === 'string') : []);
+  let importableChats = 0;
+  let duplicateChats = 0;
+  let invalidChats = 0;
+  for (const chat of (isFullBackup ? payload.chats : payload.conversations).slice(0, 500)) {
+    if (!chat || typeof chat !== 'object' || !Array.isArray(chat.messages) || typeof chat.id !== 'string' || !chat.id.trim()) {
+      invalidChats++;
+      continue;
+    }
+    const id = chat.id.trim().slice(0, 100);
+    if (known.has(id)) duplicateChats++;
+    else { known.add(id); importableChats++; }
+  }
+  const folderNames = new Set(Array.isArray(existingFolders) ? existingFolders.map(folder => folder?.name?.trim().toLocaleLowerCase()).filter(Boolean) : []);
+  let newFolders = 0;
+  for (const folder of (Array.isArray(payload.folders) ? payload.folders : []).slice(0, 100)) {
+    const name = typeof folder?.name === 'string' ? folder.name.trim().slice(0, 40) : '';
+    if (name && !folderNames.has(name.toLocaleLowerCase())) {
+      folderNames.add(name.toLocaleLowerCase());
+      newFolders++;
+    }
+  }
+  return { importableChats, duplicateChats, invalidChats, newFolders, limited: (isFullBackup ? payload.chats : payload.conversations).length > 500 };
+}
+
+
+export function sanitizeImportedMessages(messages, remainingChars = 2_000_000) {
+  if (!Array.isArray(messages)) return { messages: [], consumedChars: 0 };
+  let remaining = Number.isFinite(remainingChars) ? Math.max(0, Math.floor(remainingChars)) : 0;
+  const clean = [];
+  for (const message of messages.slice(-150).reverse()) {
+    if (!remaining) break;
+    if (!message || (message.role !== 'user' && message.role !== 'assistant') || typeof message.text !== 'string') continue;
+    const text = message.text.slice(0, Math.min(20_000, remaining));
+    if (!text) continue;
+    clean.push({ role: message.role, text });
+    remaining -= text.length;
+  }
+  clean.reverse();
+  return { messages: clean, consumedChars: clean.reduce((total, message) => total + message.text.length, 0) };
+}
+
+export function setChatTag(chats, selectedIds, tag) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds) || typeof tag !== 'string') return 0;
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  const cleanTag = tag.trim().slice(0, 24);
+  let updated = 0;
+  for (const chat of chats) {
+    if (chat && ids.has(chat.id)) {
+      chat.tag = cleanTag;
+      chat.updated = Date.now();
+      updated++;
+    }
+  }
+  return updated;
+}
+
+
+export function isBulkChatAction(action) {
+  return ['delete', 'archive', 'pin', 'unpin', 'move'].includes(action);
+}
+
+export function duplicateSelectedChats(chats, selectedIds, now = Date.now()) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds)) return [];
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  const known = new Set(chats.filter(Boolean).map(chat => chat.id));
+  const copies = [];
+  for (const chat of chats) {
+    if (!chat || !ids.has(chat.id)) continue;
+    let id = '';
+    let attempt = 0;
+    do {
+      id = String(chat.id).slice(0, 70) + '-copy-' + String(now) + '-' + String(copies.length + attempt);
+      attempt++;
+    } while (known.has(id));
+    known.add(id);
+    copies.push({
+      ...chat,
+      id,
+      title: ('Copy of ' + (typeof chat.title === 'string' ? chat.title : 'Untitled chat')).slice(0, 80),
+      messages: Array.isArray(chat.messages) ? chat.messages.filter(Boolean).map(message => ({ ...message })) : [],
+      pinned: false,
+      archived: false,
+      updated: now
+    });
+  }
+  return copies;
+}

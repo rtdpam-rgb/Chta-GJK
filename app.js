@@ -14,7 +14,23 @@ function closeModals(){document.querySelectorAll('.modal,.search-modal').forEach
 document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',closeModals));
 $('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',closeModals);
 $('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()});
-const searchInput=$('#searchInput'),searchResults=$('#searchResults');
+const searchInput=$('#searchInput'),searchResults=$('#searchResults'),searchModal=$('#searchModal');
+searchModal?.setAttribute('role','dialog');searchModal?.setAttribute('aria-modal','true');searchModal?.setAttribute('aria-label','Search conversations');
+searchInput?.setAttribute('aria-label','Search conversations, messages and tags');
+searchInput?.setAttribute('aria-controls','searchResults');
+searchInput?.setAttribute('aria-keyshortcuts','ArrowDown');
+searchResults?.setAttribute('role','list');
+searchResults?.setAttribute('aria-label','Matching conversations');
+searchResults?.setAttribute('aria-live','polite');
+function searchResultButtons(){return [...(searchResults?.querySelectorAll('.search-result[data-chat-id]')||[])];}
+function focusSearchResult(index){
+ const buttons=searchResultButtons();
+ if(!buttons.length)return false;
+ const target=buttons[Math.max(0,Math.min(index,buttons.length-1))];
+ target.focus();
+ target.scrollIntoView?.({block:'nearest'});
+ return true;
+}
 function renderSearchResults(){
  if(!searchInput||!searchResults)return;
  const q=searchInput.value.trim();
@@ -23,7 +39,7 @@ function renderSearchResults(){
  if(!results.length){searchResults.innerHTML='<div class="search-empty">No matching conversations found.</div>';return;}
  searchResults.innerHTML='';
  results.slice(0,30).forEach(result=>{
-  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;
+  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;button.setAttribute('role','listitem');
   const title=document.createElement('strong');title.textContent=result.title;
   const snippet=document.createElement('span');snippet.className='search-snippet';snippet.textContent=result.snippet;
   const meta=document.createElement('small');meta.textContent=[result.matchCount?result.matchCount+' matching message'+(result.matchCount===1?'':'s'):'Title or tag match',result.matchedRole==='assistant'?'Assistant reply':result.matchedRole==='user'?'Your message':result.matchedRole==='tag'?'Tag':'Title',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ');
@@ -35,25 +51,47 @@ searchResults?.addEventListener('click',event=>{
  const result=event.target.closest('.search-result[data-chat-id]');if(!result)return;
  if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
 });
+searchInput?.addEventListener('keydown',event=>{
+ if(event.key==='ArrowDown'&&focusSearchResult(0)){event.preventDefault();}
+});
+searchResults?.addEventListener('keydown',event=>{
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+ const buttons=searchResultButtons(),current=buttons.indexOf(document.activeElement);
+ if(!buttons.length)return;
+ event.preventDefault();
+ if(event.key==='Home')focusSearchResult(0);
+ else if(event.key==='End')focusSearchResult(buttons.length-1);
+ else if(event.key==='ArrowDown')focusSearchResult(current<0?0:Math.min(current+1,buttons.length-1));
+ else if(current<=0)searchInput?.focus();
+ else focusSearchResult(current-1);
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
-function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
+function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="bookmark" title="Bookmark response" aria-pressed="false">☆ Bookmark</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);if(who==='assistant'){const bookmark=actions.querySelector('[data-message-action="bookmark"]');const storedText=String(text||'').trim().slice(0,6000);try{const saved=JSON.parse(localStorage.getItem('chta-gjk-library-v1')||'[]');if(Array.isArray(saved)&&saved.some(item=>item&&item.category==='Bookmarks'&&item.body===storedText)){bookmark.classList.add('active');bookmark.textContent='★ Bookmarked';bookmark.setAttribute('aria-pressed','true');}}catch{}}messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
+let activeChatRequest=null;
+let regeneratePending=false;
 async function send(){
  if(sendingMessage)return;
  sendingMessage=true;
- $('#sendBtn').disabled=true;
- $('#sendBtn').classList.add('is-sending');
+ activeChatRequest=new AbortController();
+ $('#sendBtn').disabled=false;
+ $('#sendBtn').classList.add('is-sending','is-stop');
+ $('#sendBtn').textContent='■';
+ $('#sendBtn').setAttribute('aria-label','Stop generating');
+ $('#sendBtn').setAttribute('title','Stop generating');
  input.setAttribute('aria-busy','true');
  let loadingRow=null;
  try{
+  const regenerate=regeneratePending;
+  regeneratePending=false;
   let text=input.value.trim();
   const attachmentApi=window.ChtaGJKAttachments;
   if(attachmentApi?.hasFiles()){
    const context=await attachmentApi.readContext();
    if(context)text=[text,context].filter(Boolean).join('\n\n');
   }
-  if(!text)return;
-  welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();
+  if(!text&&!regenerate)return;
+  if(!regenerate){welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();}
   const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
 
   loadingRow=addMessage('','assistant');
@@ -70,23 +108,86 @@ async function send(){
    if(['Balanced','Concise','Detailed'].includes(saved.style))preferences.style=saved.style;
   }catch{}
   const apiBase=(localStorage.getItem('chta-gjk-api-base-v1')||'').replace(/\/+$/,'');
-  const response=await fetch(apiBase+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences})});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(result.error||'The AI request could not be completed.');
-  if(typeof result.reply!=='string'||!result.reply.trim())throw new Error('The AI provider returned an empty response.');
-  if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent=result.reply.trim();}
+  const response=await fetch(apiBase+'/api/chat/stream',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:history,preferences}),signal:activeChatRequest.signal});
+  if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'The AI request could not be completed.');}
+  if(!response.body)throw new Error('This browser cannot display a streamed AI response.');
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',reply='';
+  if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='';}
+  const applyStreamEvent=eventText=>{
+   const dataLine=eventText.split(/\r?\n/).find(line=>line.startsWith('data:'));
+   if(!dataLine)return;
+   let event;try{event=JSON.parse(dataLine.slice(5).trim())}catch{return;}
+   if(event.error)throw new Error(event.error);
+   if(typeof event.delta==='string'){reply+=event.delta;if(loadingBubble){loadingBubble.textContent=reply;$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'auto'});}}
+  };
+  while(true){
+   const {value,done}=await reader.read();if(done)break;
+   buffer+=decoder.decode(value,{stream:true});
+   const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';
+   for(const eventText of events)applyStreamEvent(eventText);
+  }
+  buffer+=decoder.decode();
+  if(buffer.trim())applyStreamEvent(buffer);
+  if(!reply.trim())throw new Error('The AI provider returned an empty response.');
  }catch(error){
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
-   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent='Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}
+   if(loadingBubble){loadingRow.classList.remove('assistant-thinking');loadingBubble.removeAttribute('aria-label');loadingBubble.textContent=error.name==='AbortError'?'Generation stopped.':'Unable to get an AI response: '+(error.message||'Please try again.');loadingRow.dataset.contextExclude='true';}
   }else{
    toast(error.message||'Could not read the selected files');
   }
  }finally{
-  sendingMessage=false;$('#sendBtn').disabled=false;$('#sendBtn').classList.remove('is-sending');input.removeAttribute('aria-busy');input.focus();
+  sendingMessage=false;activeChatRequest=null;$('#sendBtn').disabled=false;$('#sendBtn').classList.remove('is-sending','is-stop');$('#sendBtn').textContent='↑';$('#sendBtn').setAttribute('aria-label','Send message');$('#sendBtn').removeAttribute('title');input.removeAttribute('aria-busy');input.focus();
  }
 }
-$('#sendBtn').addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
+$('#sendBtn').addEventListener('click',()=>{if(sendingMessage){activeChatRequest?.abort();return;}send()});
+messages.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-message-action]');
+ if(!button||sendingMessage)return;
+ const action=button.dataset.messageAction;
+ const row=button.closest('.message');
+ if(!row)return;
+ const bubble=row.querySelector('.bubble');
+ if(action==='copy'){
+  const value=bubble?.textContent||'';
+  try{await navigator.clipboard.writeText(value);toast('Message copied');}
+  catch{toast('Could not copy this message');}
+  return;
+ }
+ if(action==='save'&&row.classList.contains('assistant')){
+  const body=bubble?.textContent?.trim()||'';
+  if(!body){toast('There is no response to save');return;}
+  const key='chta-gjk-library-v1';
+  let items=[];
+  try{const stored=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(stored))items=stored;}catch{}
+  const title=(document.querySelector('.history-item.selected .history-title')?.textContent||'Saved answer').trim().slice(0,80);
+  if(items.some(item=>item&&item.body===body&&item.title===title)){button.textContent='✓ Saved';toast('This answer is already in your Library');return;}
+  items.push({id:globalThis.crypto?.randomUUID?.()||'note-'+Date.now(),title,body,category:'Saved answers',createdAt:new Date().toISOString()});
+  try{localStorage.setItem(key,JSON.stringify(items));button.textContent='✓ Saved';button.setAttribute('aria-pressed','true');toast('Answer saved to your Library');}
+  catch{toast('Could not save: browser storage is full');}
+  return;
+ }
+ if(action==='edit'&&row.classList.contains('user')){
+  const value=bubble?.textContent||'';
+  let next=row.nextElementSibling;
+  while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
+  row.remove();
+  input.value=value;
+  input.style.height='auto';
+  input.style.height=Math.min(input.scrollHeight,150)+'px';
+  input.focus();
+  toast('Edit your message, then send it again');
+  return;
+ }
+ if(action==='regenerate'&&row.classList.contains('assistant')){
+  let next=row.nextElementSibling;
+  while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
+  row.remove();
+  regeneratePending=true;
+  send();
+ }
+});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
 document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.focus()}));
 document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();toast('Conversation preview selected')}));
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':'general')}));
@@ -128,13 +229,29 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
   try{const response=await fetch(base+'/api/health');const result=await response.json().catch(()=>({}));if(!response.ok||result.ok!==true)throw new Error(result.error||'Server health check failed.');status.textContent=result.aiConfigured?'Server connected. AI provider is configured.':'Server connected, but AI_API_KEY is not configured on the server.'}
   catch(error){status.textContent='Could not reach the server. Check the URL, HTTPS and allowed app origins.'}
  });
- }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 3.13.0 · Duplicate chats & TXT export';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
+ }else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 3.15.0 · Responsive interface & persistent navigation';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
 
 $('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));$('#chatMore').addEventListener('click',()=>toast('Conversation menu preview'));selectTab('general');
 
-$('#collapseSidebar').addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
+const collapseSidebarButton=$('#collapseSidebar');
+function setSidebarCollapsed(collapsed){
+ sidebar.classList.toggle('collapsed',collapsed);
+ collapseSidebarButton.setAttribute('aria-expanded',String(!collapsed));
+ collapseSidebarButton.setAttribute('aria-label',collapsed?'Expand sidebar':'Collapse sidebar');
+ collapseSidebarButton.title=collapsed?'Expand sidebar':'Collapse sidebar';
+ try{localStorage.setItem('cgjk-sidebar-collapsed',collapsed?'1':'0')}catch{}
+}
+try{setSidebarCollapsed(localStorage.getItem('cgjk-sidebar-collapsed')==='1')}catch{setSidebarCollapsed(false)}
+collapseSidebarButton.addEventListener('click',()=>setSidebarCollapsed(!sidebar.classList.contains('collapsed')));
+document.addEventListener('keydown',event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='b'&&!event.altKey){
+  const target=event.target;
+  if(target instanceof HTMLElement&&(/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)||target.isContentEditable))return;
+  event.preventDefault();setSidebarCollapsed(!sidebar.classList.contains('collapsed'));
+ }
+});
 $('#shareTop').addEventListener('click',()=>toast('Share links will be available when chat sync is connected'));
 $('#exportChat').addEventListener('click',()=>{const rows=[...messages.querySelectorAll('.message')];if(!rows.length){toast('There are no messages to export yet');return;}const lines=rows.map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||''));const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chta-gjk-conversation.txt';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);toast('Conversation exported as a text file')});
 $('#chatMore').addEventListener('click',e=>{e.stopPropagation();$('#contextMenu').classList.toggle('hidden')});
@@ -243,6 +360,7 @@ function renderRichText(source){
  text=text.replace(new RegExp(fence+'([\\w+-]*)\\n([\\s\\S]*?)'+fence,'g'),(_,lang,code)=>{const token='@@CODEBLOCK'+blocks.length+'@@';blocks.push('<pre class="code-card"><div class="code-head"><span>'+escapeMarkup(lang||'Code')+'</span><button type="button" class="copy-code">Copy code</button></div><code>'+escapeMarkup(code.replace(/\\n$/,''))+'</code></pre>');return token;});
  text=escapeMarkup(text);
  text=text.replace(new RegExp(tick+'([^'+tick+'\\n]+)'+tick,'g'),'<code class="inline-code">$1</code>').replace(/\\*\\*([^*\\n]+)\\*\\*/g,'<strong>$1</strong>').replace(/\\*([^*\\n]+)\\*/g,'<em>$1</em>');
+ text=text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
  const lines=text.split('\n'),out=[];let listType='';
  for(const line of lines){const token=line.match(/^@@CODEBLOCK(\\d+)@@$/);if(token){if(listType){out.push('</'+listType+'>');listType='';}out.push(blocks[+token[1]]);continue;}const heading=line.match(/^(#{1,3})\\s+(.+)$/),bullet=line.match(/^\\s*[-*]\\s+(.+)$/),numbered=line.match(/^\\s*\\d+[.)]\\s+(.+)$/);if(bullet||numbered){const type=bullet?'ul':'ol';if(listType!==type){if(listType)out.push('</'+listType+'>');out.push('<'+type+'>');listType=type;}out.push('<li>'+(bullet?bullet[1]:numbered[1])+'</li>');continue;}if(listType){out.push('</'+listType+'>');listType='';}if(heading)out.push('<h'+heading[1].length+'>'+heading[2]+'</h'+heading[1].length+'>');else if(line.trim())out.push('<p>'+line+'</p>');}
  if(listType)out.push('</'+listType+'>');return out.join('');
@@ -287,6 +405,43 @@ messages.addEventListener('click', event => {
    } catch {
      toast('Could not save: browser storage may be full');
    }
+ } else if (action === 'bookmark' && row.classList.contains('assistant')) {
+   const text = bubble?.textContent?.trim() || '';
+   if (!text) { toast('There is no response text to bookmark'); return; }
+   const key = 'chta-gjk-library-v1';
+   let items = [];
+   try {
+     const stored = JSON.parse(localStorage.getItem(key) || '[]');
+     if (Array.isArray(stored)) items = stored;
+   } catch {}
+   const bookmarkText = text.slice(0, 6000);
+   const existingIndex = items.findIndex(item => item && item.category === 'Bookmarks' && item.body === bookmarkText);
+   if (existingIndex >= 0) {
+     items.splice(existingIndex, 1);
+     try {
+       localStorage.setItem(key, JSON.stringify(items));
+       button.classList.remove('active');
+       button.textContent = '☆ Bookmark';
+       button.setAttribute('aria-pressed', 'false');
+       toast('Bookmark removed from Library');
+     } catch { toast('Could not update bookmark'); }
+     return;
+   }
+   const title = text.split(/\\s+/).slice(0, 7).join(' ').slice(0, 76) || 'Bookmarked response';
+   items.push({
+     id: globalThis.crypto?.randomUUID?.() || 'bookmark-' + Date.now(),
+     title: title + (text.length > title.length ? '…' : ''),
+     body: bookmarkText,
+     category: 'Bookmarks',
+     createdAt: new Date().toISOString()
+   });
+   try {
+     localStorage.setItem(key, JSON.stringify(items));
+     button.classList.add('active');
+     button.textContent = '★ Bookmarked';
+     button.setAttribute('aria-pressed', 'true');
+     toast('Response added to Bookmarks in your Library');
+   } catch { toast('Could not bookmark: browser storage may be full'); }
  } else if (action === 'copy') {
    const text = bubble?.textContent || '';
    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));

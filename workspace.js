@@ -32,6 +32,8 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
   const panel = () => $('#settingsContent');
   let expandedProjectId = '';
   let editingLibraryId = '';
+  let currentLibraryScope = '';
+  const selectedLibraryIds = new Set();
 
   function renderProjects() {
     const projects = read(PROJECTS_KEY);
@@ -52,34 +54,39 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
       <p class="workspace-footnote">Projects are saved locally in this browser. Cloud sync and automatic chat grouping are not connected yet.</p>`;
   }
 
-  function renderLibrary() {
-    const items = read(LIBRARY_KEY);
+  function renderLibrary(scope = currentLibraryScope) {
+    currentLibraryScope = scope;
+    const allItems = read(LIBRARY_KEY);
+    const items = scope ? allItems.filter(item => (item.category || 'General').toLowerCase() === scope.toLowerCase()) : allItems;
     const editing = items.find(item => item.id === editingLibraryId);
+    for (const id of [...selectedLibraryIds]) if (!items.some(item => item.id === id)) selectedLibraryIds.delete(id);
     const categories = [...new Set(['General', 'Work', 'Study', 'Ideas', 'Reference', ...items.map(item => item.category || 'General')])].sort((a, b) => a.localeCompare(b));
     const categoryOptions = () => categories.map(category => `<option value="${esc(category)}">${esc(category)}</option>`).join('');
     const categoryDatalist = `<datalist id="libraryCategoryOptions">${categoryOptions()}</datalist>`;
     panel().innerHTML = `
-      <div class="workspace-heading"><div><h3>Library</h3><p>Save useful notes and reference material for quick access.</p></div><div class="workspace-item-actions"><span class="workspace-count">${items.length} saved</span><button type="button" data-library-action="export" ${items.length ? "" : "disabled"}>Export backup</button><button type="button" data-library-action="import">Import backup</button><input id="libraryBackupInput" type="file" accept=".json,application/json" hidden></div></div>
-      <div class="workspace-form library-filters"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label><label>Filter by category<select id="libraryCategoryFilter"><option value="">All categories</option>${categoryOptions()}</select></label></div>${categoryDatalist}
-      <form id="librarySaveForm" class="workspace-form">
+      <div class="workspace-heading"><div><h3>${scope ? 'Bookmarks' : 'Library'}</h3><p>${scope ? 'Your bookmarked AI responses, collected in one easy-to-search place.' : 'Save useful notes and reference material for quick access.'}</p></div><div class="workspace-item-actions"><span class="workspace-count">${items.length} ${scope ? 'bookmarked' : 'saved'}</span><button type="button" data-library-action="export" ${items.length ? "" : "disabled"}>Export backup</button><button type="button" data-library-action="import">Import backup</button><input id="libraryBackupInput" type="file" accept=".json,application/json" hidden></div></div>
+      <div class="workspace-form library-filters"><label>Search Library<input id="librarySearchInput" type="search" placeholder="Search titles and notes..."></label>${scope ? '' : `<label>Filter by category<select id="libraryCategoryFilter"><option value="">All categories</option>${categoryOptions()}</select></label>`}</div>${categoryDatalist}
+      ${scope ? '' : `<form id="librarySaveForm" class="workspace-form">
         <label>Title<input name="title" maxlength="80" placeholder="Give this note a title" required></label>
         <label>Category<input name="category" maxlength="40" list="libraryCategoryOptions" value="General" placeholder="e.g. Work or a new category"></label>
         <label>Note or reference<textarea name="body" maxlength="6000" rows="4" placeholder="Paste useful text, links, prompts or research notes..." required></textarea></label>
         <button class="workspace-primary" type="submit">＋ Save to Library</button>
-      </form>
+      </form>`}
       ${editing ? `<form id="libraryEditForm" class="workspace-form" data-library-edit-id="${esc(editing.id)}"><label>Edit title<input name="title" maxlength="80" value="${esc(editing.title)}" required></label><label>Category<input name="category" maxlength="40" list="libraryCategoryOptions" value="${esc(editing.category || 'General')}" placeholder="e.g. Work or a new category"></label><label>Edit note or reference<textarea name="body" maxlength="6000" rows="5" required>${esc(editing.body)}</textarea></label><div class="workspace-item-actions"><button class="workspace-primary" type="submit">Save changes</button><button type="button" data-library-action="cancel-edit">Cancel</button></div></form>` : ''}
+      <div class="workspace-item-actions library-bulk-actions"><label><input type="checkbox" id="librarySelectAll" aria-label="Select all items"> Select all</label><span id="librarySelectionCount">${selectedLibraryIds.size} selected</span><button type="button" data-library-action="delete-selected" class="workspace-danger" ${selectedLibraryIds.size ? '' : 'disabled'}>Delete selected</button></div>
       <div class="workspace-list" id="libraryList">${items.length ? items.slice().reverse().map(item => `
         <article class="workspace-item library-item" data-library-id="${esc(item.id)}">
-          <div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.category || 'General')} · Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
+          <label class="library-select-control"><input type="checkbox" data-library-select="${esc(item.id)}" ${selectedLibraryIds.has(item.id) ? 'checked' : ''} aria-label="Select ${esc(item.title)}"></label><div class="workspace-item-icon">▤</div><div class="workspace-item-copy"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.category || 'General')} · Saved ${esc(new Date(item.createdAt).toLocaleDateString())}</small></div>
           <div class="workspace-item-actions"><button type="button" data-library-action="edit">Edit</button><button type="button" data-library-action="copy">Copy</button><button type="button" class="workspace-danger" data-library-action="delete" aria-label="Delete ${esc(item.title)}">×</button></div>
-        </article>`).join('') : '<div class="workspace-empty"><b>Your Library is ready.</b>Save a useful answer, prompt, link or research note here.</div>'}</div>
-      <p class="workspace-footnote">Library notes are stored locally in this browser. Uploaded-file storage and cross-device sync are future steps.</p>`;
+        </article>`).join('') : (scope ? '<div class="workspace-empty"><b>No bookmarks yet.</b>Use the ☆ Bookmark action under an AI response to keep it here.</div>' : '<div class="workspace-empty"><b>Your Library is ready.</b>Save a useful answer, prompt, link or research note here.</div>')}</div>
+      <p class="workspace-footnote">${scope ? 'Bookmarks are stored locally in this browser. Remove a bookmark here or use the message action in a chat.' : 'Library notes are stored locally in this browser. Uploaded-file storage and cross-device sync are future steps.'}</p>`;
   }
 
   function render(tab) {
     if (!panel()) return;
     if (tab === 'projects') renderProjects();
-    else if (tab === 'library' || tab === 'saved') renderLibrary();
+    else if (tab === 'library') renderLibrary('');
+    else if (tab === 'saved') renderLibrary('Bookmarks');
     else if (tab === 'gpts' || tab === 'explore') {
       panel().innerHTML = '<h3>Assistants</h3><p>Purpose-built assistants will appear here as they become available.</p><div class="workspace-empty"><b>Assistant directory coming next.</b>Your Projects and Library are now usable local workspaces.</div>';
     }
@@ -135,7 +142,8 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
   function applyLibraryFilters() {
     const query = panel().querySelector('#librarySearchInput')?.value || '';
     const category = panel().querySelector('#libraryCategoryFilter')?.value || '';
-    const visibleIds = new Set(filterLibraryItems(read(LIBRARY_KEY), query, category).map(item => item.id));
+    const scopedItems = read(LIBRARY_KEY).filter(item => !currentLibraryScope || (item.category || 'General').toLowerCase() === currentLibraryScope.toLowerCase());
+    const visibleIds = new Set(filterLibraryItems(scopedItems, query, category).map(item => item.id));
     panel().querySelectorAll('.library-item').forEach(card => { card.hidden = !visibleIds.has(card.dataset.libraryId); });
   }
 
@@ -184,6 +192,24 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
   });
   document.addEventListener('change', event => {
     if (event.target.id === 'libraryCategoryFilter') applyLibraryFilters();
+    if (event.target.matches('[data-library-select]')) {
+      const id = event.target.dataset.librarySelect;
+      if (event.target.checked) selectedLibraryIds.add(id); else selectedLibraryIds.delete(id);
+      const count = panel().querySelector('#librarySelectionCount');
+      const remove = panel().querySelector('[data-library-action="delete-selected"]');
+      if (count) count.textContent = `${selectedLibraryIds.size} selected`;
+      if (remove) remove.disabled = selectedLibraryIds.size === 0;
+      const boxes = [...panel().querySelectorAll('[data-library-select]')];
+      const all = panel().querySelector('#librarySelectAll');
+      if (all) { all.checked = boxes.length > 0 && boxes.every(box => box.checked); all.indeterminate = boxes.some(box => box.checked) && !all.checked; }
+    }
+    if (event.target.id === 'librarySelectAll') {
+      panel().querySelectorAll('[data-library-select]').forEach(box => { box.checked = event.target.checked; if (box.checked) selectedLibraryIds.add(box.dataset.librarySelect); else selectedLibraryIds.delete(box.dataset.librarySelect); });
+      const count = panel().querySelector('#librarySelectionCount');
+      const remove = panel().querySelector('[data-library-action="delete-selected"]');
+      if (count) count.textContent = `${selectedLibraryIds.size} selected`;
+      if (remove) remove.disabled = selectedLibraryIds.size === 0;
+    }
   });
 
   document.addEventListener('click', async event => {
@@ -223,13 +249,21 @@ import { updateLibraryItem, filterLibraryItems } from './workspace-utils.mjs';
     }
     const libraryAction = event.target.closest('[data-library-action]');
     if (libraryAction) {
+      if (libraryAction.dataset.libraryAction === 'delete-selected') {
+        const ids = new Set(selectedLibraryIds);
+        if (!ids.size) return;
+        if (!window.confirm(`Delete ${ids.size} selected item${ids.size === 1 ? '' : 's'} from your Library?`)) return;
+        const remaining = read(LIBRARY_KEY).filter(item => !ids.has(item.id));
+        if (write(LIBRARY_KEY, remaining)) { selectedLibraryIds.clear(); renderLibrary(); notify(`${ids.size} item${ids.size === 1 ? '' : 's'} deleted.`); }
+        return;
+      }
       if (libraryAction.dataset.libraryAction === 'import') {
         panel().querySelector('#libraryBackupInput')?.click();
         return;
       }
       if (libraryAction.dataset.libraryAction === 'export') {
-        const items = read(LIBRARY_KEY);
-        if (!items.length) { notify('Your Library is empty.'); return; }
+        const items = read(LIBRARY_KEY).filter(item => !currentLibraryScope || (item.category || 'General').toLowerCase() === currentLibraryScope.toLowerCase());
+        if (!items.length) { notify(currentLibraryScope ? 'There are no bookmarks to export.' : 'Your Library is empty.'); return; }
         const backup = { format: 'chta-gjk-library', version: 1, exportedAt: new Date().toISOString(), items };
         const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob), link = document.createElement('a');

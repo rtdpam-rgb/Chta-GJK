@@ -200,7 +200,7 @@ test('static server serves the offline service worker as JavaScript', async () =
     const response = await fetch(base + '/service-worker.js');
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /javascript/);
-    assert.match(await response.text(), /chta-gjk-shell-v3\.5\.0/);
+    assert.match(await response.text(), /chta-gjk-shell-v3\.5\.1/);
   });
 });
 
@@ -241,4 +241,82 @@ test('Android Capacitor HTTPS WebView origin is allowed for health checks', asyn
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('access-control-allow-origin'), 'https://localhost');
   });
+});
+
+
+test('static server HEAD requests return headers without a response body', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/', { method: 'HEAD' });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /text\/html/);
+    assert.ok(Number(response.headers.get('content-length')) > 0);
+    assert.equal(await response.text(), '');
+  });
+});
+
+
+test('streaming chat endpoint returns server-sent events from provider deltas', async () => {
+  const originalKey = process.env.AI_API_KEY;
+  const originalBase = process.env.AI_BASE_URL;
+  const originalFetch = globalThis.fetch;
+  process.env.AI_API_KEY = 'test-only-secret';
+  process.env.AI_BASE_URL = 'https://provider.example/v1';
+  let providerPayload;
+  globalThis.fetch = async (url, options) => {
+    if (String(url).startsWith('https://provider.example/')) {
+      providerPayload = JSON.parse(options.body);
+      const encoder = new TextEncoder();
+      const chunks = [
+        'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"world"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"!"}}]}'
+      ];
+      return new Response(new ReadableStream({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+          controller.close();
+        }
+      }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }
+    return originalFetch(url, options);
+  };
+  try {
+    await withServer(async base => {
+      const response = await originalFetch(base + '/api/chat/stream', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Say hello' }] })
+      });
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /text\/event-stream/);
+      const body = await response.text();
+      assert.match(body, /"delta":"Hello "/);
+      assert.match(body, /"delta":"world"/);
+      assert.match(body, /"delta":"!"/);
+      assert.match(body, /"done":true/);
+      assert.equal(providerPayload.stream, true);
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.AI_API_KEY; else process.env.AI_API_KEY = originalKey;
+    if (originalBase === undefined) delete process.env.AI_BASE_URL; else process.env.AI_BASE_URL = originalBase;
+  }
+});
+
+test('streaming chat endpoint explains missing server-side key safely', async () => {
+  const original = process.env.AI_API_KEY;
+  delete process.env.AI_API_KEY;
+  try {
+    await withServer(async base => {
+      const response = await fetch(base + '/api/chat/stream', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Hello' }] })
+      });
+      assert.equal(response.status, 503);
+      assert.match((await response.json()).error, /AI_API_KEY/);
+    });
+  } finally {
+    if (original !== undefined) process.env.AI_API_KEY = original;
+  }
 });

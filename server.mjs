@@ -143,9 +143,108 @@ async function handleChat(req, res) {
   } finally { clearTimeout(timeout); }
 }
 
+
+async function handleChatStream(req, res) {
+  if (!isAllowedOrigin(req)) return sendJson(res, 403, { error: 'This request origin is not allowed.' });
+  applyCors(req, res);
+  if (isRateLimited(req)) return sendJson(res, 429, { error: 'Too many requests. Please wait a minute and try again.' });
+  let payload;
+  try { payload = await readJson(req); }
+  catch (error) { return sendJson(res, error.status || 400, { error: error.message }); }
+  const validated = validateMessages(payload);
+  if (validated.error) return sendJson(res, 400, { error: validated.error });
+  const apiKey = process.env.AI_API_KEY;
+  if (!apiKey) return sendJson(res, 503, { error: 'AI is not configured. Add AI_API_KEY to the server .env file.' });
+  const baseUrl = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  let providerUrl;
+  try {
+    const base = new URL(baseUrl);
+    if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) throw new Error();
+    providerUrl = baseUrl + '/chat/completions';
+  } catch { return sendJson(res, 500, { error: 'The AI provider URL must be a valid HTTPS URL.' }); }
+  const { language, style } = validated.preferences;
+  const preferenceNotes = [
+    language === 'English' ? 'Prefer English unless the user explicitly uses another language.' : '',
+    language === 'हिन्दी' ? 'Prefer Hindi unless the user explicitly uses another language.' : '',
+    style === 'Concise' ? 'Keep answers concise and direct.' : '',
+    style === 'Detailed' ? 'Give thorough explanations with useful structure when appropriate.' : ''
+  ].filter(Boolean).join(' ');
+  const systemPrompt = 'You are Chta GJK, a helpful, clear, and thoughtful AI assistant. Reply in the language used by the user when practical.' + (preferenceNotes ? ' User response preferences: ' + preferenceNotes : '');
+  const controller = new AbortController();
+  const abortForDisconnect = () => controller.abort();
+  const abortForClosedResponse = () => { if (!res.writableEnded) controller.abort(); };
+  req.once('aborted', abortForDisconnect);
+  res.once('close', abortForClosedResponse);
+  const timeout = setTimeout(() => controller.abort(), 60_000);
+  let reader;
+  try {
+    const response = await fetch(providerUrl, {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + apiKey, 'content-type': 'application/json', accept: 'text/event-stream' },
+      body: JSON.stringify({
+        model: process.env.AI_MODEL || 'gpt-4o-mini',
+        messages: [{ role: 'system', content: systemPrompt }, ...validated.messages],
+        temperature: 0.7,
+        stream: true
+      }),
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      await response.json().catch(() => ({}));
+      return sendJson(res, response.status === 429 ? 429 : 502, {
+        error: response.status === 429 ? 'The AI provider is busy or its usage limit was reached. Try again shortly.' : 'The AI provider could not complete the request. Check the server configuration.'
+      });
+    }
+    if (!response.body) return sendJson(res, 502, { error: 'The AI provider did not return a readable stream.' });
+    res.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      'connection': 'keep-alive',
+      'x-content-type-options': 'nosniff',
+      'x-accel-buffering': 'no'
+    });
+    reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let finished = false;
+    const emit = data => { if (!res.destroyed && !res.writableEnded) res.write('data: ' + JSON.stringify(data) + '\n\n'); };
+    const processLine = line => {
+      if (!line.startsWith('data:')) return;
+      const raw = line.slice(5).trim();
+      if (raw === '[DONE]') { finished = true; return; }
+      if (!raw) return;
+      try {
+        const event = JSON.parse(raw);
+        const delta = event.choices?.[0]?.delta?.content;
+        if (typeof delta === 'string' && delta) emit({ delta });
+        if (event.choices?.[0]?.finish_reason) finished = true;
+      } catch {}
+    };
+    while (!finished) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || '';
+      for (const line of lines) { processLine(line); if (finished) break; }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) processLine(buffer.trim());
+    if (!res.destroyed && !res.writableEnded) { emit({ done: true }); res.end(); }
+  } catch (error) {
+    if (!res.headersSent) return sendJson(res, 502, { error: error.name === 'AbortError' ? 'The AI response took too long. Please try again.' : 'Could not reach the AI provider. Check the server connection.' });
+    if (!res.destroyed && !res.writableEnded) { res.write('event: error\ndata: ' + JSON.stringify({ error: error.name === 'AbortError' ? 'The AI response took too long. Please try again.' : 'The AI stream was interrupted. Please try again.' }) + '\n\n'); res.end(); }
+  } finally {
+    clearTimeout(timeout);
+    req.off('aborted', abortForDisconnect);
+    res.off('close', abortForClosedResponse);
+    try { reader?.releaseLock(); } catch {}
+  }
+}
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 
-async function serveStatic(res, pathname) {
+async function serveStatic(req, res, pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { return sendJson(res, 400, { error: 'Invalid URL path.' }); }
   const requested = decoded === '/' ? '/index.html' : decoded;
@@ -155,7 +254,8 @@ async function serveStatic(res, pathname) {
     const info = await stat(filePath);
     if (!info.isFile()) return sendJson(res, 404, { error: 'Not found.' });
     const body = await readFile(filePath);
-    res.writeHead(200, { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+    res.writeHead(200, { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'content-length': body.length, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+    if (req.method === 'HEAD') return res.end();
     res.end(body);
   } catch { sendJson(res, 404, { error: 'Not found.' }); }
 }
@@ -169,13 +269,17 @@ export function createServer() {
       if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     }
     if (url.pathname === '/api/health' && req.method === 'GET') return sendJson(res, 200, { ok: true, aiConfigured: Boolean(process.env.AI_API_KEY) });
+    if (url.pathname === '/api/chat/stream') {
+      if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }
+      return handleChatStream(req, res);
+    }
     if (url.pathname === '/api/chat') {
       if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }
       return handleChat(req, res);
     }
     if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'API route not found.' });
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('allow', 'GET, HEAD'); return sendJson(res, 405, { error: 'Method not allowed.' }); }
-    return serveStatic(res, url.pathname);
+    return serveStatic(req, res, url.pathname);
   });
 }
 

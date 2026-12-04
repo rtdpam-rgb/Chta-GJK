@@ -59,7 +59,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
       remove.type = 'button';
       remove.textContent = '×';
       remove.setAttribute('aria-label', 'Remove ' + file.name);
-      remove.addEventListener('click', () => { files.splice(index, 1); render(); });
+      remove.addEventListener('click', () => { const [removed] = files.splice(index, 1); render(); window.dispatchEvent(new CustomEvent('chta:attachment-removed', {detail:{name:removed.name,size:removed.size}})); });
       chip.append(label, remove);
       tray.append(chip);
     });
@@ -118,6 +118,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
   }
   window.ChtaGJKAttachments = {
     hasFiles: () => files.length > 0,
+    hasFile: file => files.some(item => item === file || (item.name === file?.name && item.size === file?.size)),
     async readContext() {
       const entries = [];
       let remaining = ATTACHMENT_LIMITS.maxTextChars;
@@ -137,6 +138,6 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
       }
       return buildAttachmentContext(entries);
     },
-    clear() { files = []; render(); }
+    clear() { files = []; render(); window.dispatchEvent(new Event('chta:attachments-cleared')); }
   };
 })();
