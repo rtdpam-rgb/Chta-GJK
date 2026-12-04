@@ -517,7 +517,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       if (changed) { persist(); renderLists(); }
       return changed;
     },
-    selectChat(id) {
+    selectChat(id, messageIndex = -1) {
       const chat = chats.find(item => item.id === id);
       if (!chat) return false;
       if (chat.archived) {
@@ -525,6 +525,15 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         persist();
       }
       renderChat(chat);
+      if (Number.isInteger(messageIndex) && messageIndex >= 0 && messageIndex < chat.messages.length) {
+        requestAnimationFrame(() => {
+          const target = messages.querySelectorAll('.message')[messageIndex];
+          if (!target) return;
+          target.classList.add('search-match-highlight');
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.setTimeout(() => target.classList.remove('search-match-highlight'), 2600);
+        });
+      }
       return true;
     },
     clearAll() {
