@@ -8,6 +8,9 @@ export const REQUIRED_FILES = [
   'styles.css',
   'app.js',
   'chat-actions-utils.mjs',
+  'message-undo.js',
+  'message-trash.js',
+  'message-versions.js',
   'enhancements.js',
   'shortcuts.js',
   'persistence.js',
@@ -19,6 +22,10 @@ export const REQUIRED_FILES = [
   'workspace.js',
   'workspace-utils.mjs',
   'search-utils.mjs',
+  'assistant-utils.mjs',
+  'assistants.js',
+  'chat-search.js',
+  'quick-prompts.js',
   'manifest.webmanifest',
   'service-worker.js'
 ];
