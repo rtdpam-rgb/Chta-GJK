@@ -5,9 +5,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
-const MAX_BODY = 32 * 1024;
+const MAX_BODY = 12 * 1024 * 1024;
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 8000;
+const MAX_IMAGES = 4;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_TOTAL_IMAGE_BYTES = 8 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const WINDOW_MS = 60_000;
 const RATE_LIMIT = 20;
 const requests = new Map();
@@ -60,6 +64,45 @@ function validateMessages(payload) {
   return { messages, preferences };
 }
 
+function validateImages(rawImages) {
+  if (rawImages === undefined) return { images: [] };
+  if (!Array.isArray(rawImages) || rawImages.length > MAX_IMAGES) return { error: 'Attach up to 4 images per message.' };
+  const images = [];
+  let totalBytes = 0;
+  for (const item of rawImages) {
+    if (!item || typeof item !== 'object' || typeof item.dataUrl !== 'string') return { error: 'An attached image is invalid.' };
+    const match = item.dataUrl.match(/^data:(image\\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]*={0,2})$/);
+    if (!match || !ALLOWED_IMAGE_TYPES.has(match[1])) return { error: 'Use JPG, PNG, WEBP or GIF images.' };
+    const data = match[2];
+    const bytes = Buffer.from(data, 'base64');
+    if (!bytes.length || bytes.toString('base64') !== data) return { error: 'An attached image is not valid base64 data.' };
+    if (bytes.length > MAX_IMAGE_BYTES) return { error: 'Each image must be 5 MB or smaller.' };
+    totalBytes += bytes.length;
+    if (totalBytes > MAX_TOTAL_IMAGE_BYTES) return { error: 'The combined image size must be 8 MB or smaller.' };
+    images.push({ mimeType: match[1], data });
+  }
+  return { images };
+}
+
+function buildProviderMessages(validated) {
+  const messages = validated.messages.map(message => ({ ...message }));
+  if (!validated.images.length) return messages;
+  const userIndex = messages.map(message => message.role).lastIndexOf('user');
+  if (userIndex < 0) return messages;
+  const text = messages[userIndex].content;
+  messages[userIndex] = {
+    role: 'user',
+    content: [
+      { type: 'text', text },
+      ...validated.images.map(image => ({
+        type: 'image_url',
+        image_url: { url: 'data:' + image.mimeType + ';base64,' + image.data }
+      }))
+    ]
+  };
+  return messages;
+}
+
 function isAllowedOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -98,6 +141,9 @@ async function handleChat(req, res) {
   catch (error) { return sendJson(res, error.status || 400, { error: error.message }); }
   const validated = validateMessages(payload);
   if (validated.error) return sendJson(res, 400, { error: validated.error });
+  const imageResult = validateImages(payload.images);
+  if (imageResult.error) return sendJson(res, 400, { error: imageResult.error });
+  validated.images = imageResult.images;
 
   const apiKey = process.env.AI_API_KEY;
   if (!apiKey) return sendJson(res, 503, { error: 'AI is not configured. Add AI_API_KEY to the server .env file.' });
@@ -127,7 +173,7 @@ async function handleChat(req, res) {
       headers: { authorization: 'Bearer ' + apiKey, 'content-type': 'application/json' },
       body: JSON.stringify({
         model: process.env.AI_MODEL || 'gpt-4o-mini',
-        messages: [{ role: 'system', content: systemPrompt }, ...validated.messages],
+        messages: [{ role: 'system', content: systemPrompt }, ...buildProviderMessages(validated)],
         temperature: 0.7
       }),
       signal: controller.signal
@@ -154,6 +200,9 @@ async function handleChatStream(req, res) {
   catch (error) { return sendJson(res, error.status || 400, { error: error.message }); }
   const validated = validateMessages(payload);
   if (validated.error) return sendJson(res, 400, { error: validated.error });
+  const imageResult = validateImages(payload.images);
+  if (imageResult.error) return sendJson(res, 400, { error: imageResult.error });
+  validated.images = imageResult.images;
   const apiKey = process.env.AI_API_KEY;
   if (!apiKey) return sendJson(res, 503, { error: 'AI is not configured. Add AI_API_KEY to the server .env file.' });
   const baseUrl = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
