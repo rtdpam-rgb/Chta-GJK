@@ -681,6 +681,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       return true;
     },
     clearAll() {
+      // Clearing history also replaces the shared message surface; stop any active stream first.
+      window.dispatchEvent(new CustomEvent('chta:before-chat-switch', { detail: { reason: 'clear-history' } }));
       chats = [{id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId:'',updated:Date.now()}];
       activeId = chats[0].id;
       messages.innerHTML = '';
