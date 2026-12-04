@@ -402,119 +402,35 @@ const previousRichAdd=addMessage;
 addMessage=function(text,who){const before=messages.children.length;previousRichAdd(text,who);const bubble=messages.children[before]?.querySelector('.bubble');if(bubble)bubble.innerHTML=who==='assistant'?renderRichText(text):escapeMarkup(text).replace(/\n/g,'<br>');};
 messages.addEventListener('click',e=>{const button=e.target.closest('.copy-code');if(!button)return;const code=button.closest('.code-card')?.querySelector('code')?.textContent||'';navigator.clipboard?.writeText(code);button.textContent='Copied';setTimeout(()=>button.textContent='Copy code',1500);});
 const countEl=$('#composerCount');function updateComposerCount(){if(countEl)countEl.textContent=input.value.length?input.value.length+' chars':'';}input.addEventListener('input',updateComposerCount);updateComposerCount();
-/* v1.5 — message-level edit and regenerate controls (local preview only). */
+/* Extra assistant-only actions. Core copy/save/edit/delete/regenerate are handled once above. */
 messages.addEventListener('click', event => {
- const button = event.target.closest('[data-message-action]');
- if (!button) return;
- const action = button.dataset.messageAction;
- const row = button.closest('.message');
- if (!row) return;
- const bubble = row.querySelector('.bubble');
- if (action === 'save' && row.classList.contains('assistant')) {
-   const text = bubble?.textContent?.trim() || '';
-   if (!text) { toast('There is no response text to save'); return; }
-   const key = 'chta-gjk-library-v1';
-   let items = [];
-   try {
-     const stored = JSON.parse(localStorage.getItem(key) || '[]');
-     if (Array.isArray(stored)) items = stored;
-   } catch {}
-   const title = text.split(/\\s+/).slice(0, 7).join(' ').slice(0, 76) || 'Saved response';
-   const duplicate = items.some(item => item && item.body === text);
-   if (duplicate) { toast('This response is already in your Library'); return; }
-   items.push({
-     id: globalThis.crypto?.randomUUID?.() || 'note-' + Date.now(),
-     title: title + (text.length > title.length ? '…' : ''),
-     body: text.slice(0, 6000),
-     category: 'General',
-     createdAt: new Date().toISOString()
-   });
-   try {
-     localStorage.setItem(key, JSON.stringify(items));
-     button.classList.add('active');
-     button.textContent = '✓ Saved';
-     button.disabled = true;
-     toast('Response saved to your Library');
-   } catch {
-     toast('Could not save: browser storage may be full');
-   }
- } else if (action === 'bookmark' && row.classList.contains('assistant')) {
-   const text = bubble?.textContent?.trim() || '';
-   if (!text) { toast('There is no response text to bookmark'); return; }
-   const key = 'chta-gjk-library-v1';
-   let items = [];
-   try {
-     const stored = JSON.parse(localStorage.getItem(key) || '[]');
-     if (Array.isArray(stored)) items = stored;
-   } catch {}
-   const bookmarkText = text.slice(0, 6000);
-   const existingIndex = items.findIndex(item => item && item.category === 'Bookmarks' && item.body === bookmarkText);
-   if (existingIndex >= 0) {
-     items.splice(existingIndex, 1);
-     try {
-       localStorage.setItem(key, JSON.stringify(items));
-       button.classList.remove('active');
-       button.textContent = '☆ Bookmark';
-       button.setAttribute('aria-pressed', 'false');
-       toast('Bookmark removed from Library');
-     } catch { toast('Could not update bookmark'); }
-     return;
-   }
-   const title = text.split(/\\s+/).slice(0, 7).join(' ').slice(0, 76) || 'Bookmarked response';
-   items.push({
-     id: globalThis.crypto?.randomUUID?.() || 'bookmark-' + Date.now(),
-     title: title + (text.length > title.length ? '…' : ''),
-     body: bookmarkText,
-     category: 'Bookmarks',
-     createdAt: new Date().toISOString()
-   });
-   try {
-     localStorage.setItem(key, JSON.stringify(items));
-     button.classList.add('active');
-     button.textContent = '★ Bookmarked';
-     button.setAttribute('aria-pressed', 'true');
-     toast('Response added to Bookmarks in your Library');
-   } catch { toast('Could not bookmark: browser storage may be full'); }
- } else if (action === 'copy') {
-   const text = bubble?.textContent || '';
-   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
-   else toast('Clipboard is unavailable in this browser');
- } else if (action === 'edit' && row.classList.contains('user')) {
-   const edited = window.prompt('Edit your message', bubble?.textContent || '');
-   if (edited === null || !edited.trim()) return;
-   bubble.textContent = edited.trim();
-   let next = row.nextElementSibling;
-   while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
-   toast('Message updated. Send it again to continue.');
-   input.value = edited.trim();
-   input.focus();
-   input.dispatchEvent(new Event('input', {bubbles:true}));
- } else if (action === 'regenerate' && row.classList.contains('assistant')) {
-   const rows = [...messages.querySelectorAll('.message')];
-   const index = rows.indexOf(row);
-   const previousUser = rows.slice(0,index).reverse().find(item=>item.classList.contains('user'));
-   if (!previousUser) { toast('No prompt found to regenerate from'); return; }
-   let next = row;
-   while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
-   input.value = previousUser.querySelector('.bubble')?.textContent || '';
-   input.dispatchEvent(new Event('input', {bubbles:true}));
-   input.focus();
-   document.querySelector('#sendBtn')?.click();
-   toast('Generating a fresh AI response…');
- } else if (action === 'helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Thanks for the feedback' : 'Feedback cleared');
- } else if (action === 'not-helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Feedback noted' : 'Feedback cleared');
- } else if (action === 'share') {
-   const text = bubble?.textContent || '';
-   if (navigator.share) navigator.share({title:'Chta GJK response',text}).catch(()=>{});
-   else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied to share'));
-   else toast('Sharing is not available in this browser');
+ const button=event.target.closest('[data-message-action]');
+ if(!button)return;
+ const action=button.dataset.messageAction;
+ const row=button.closest('.message');
+ if(!row?.classList.contains('assistant'))return;
+ const bubble=row.querySelector('.bubble');
+ if(action==='bookmark'){
+  const text=bubble?.textContent?.trim()||'';
+  if(!text){toast('There is no response text to bookmark');return;}
+  const key='chta-gjk-library-v1';let items=[];
+  try{const stored=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(stored))items=stored;}catch{}
+  const index=items.findIndex(item=>item&&item.category==='Bookmarks'&&item.body===text.slice(0,6000));
+  if(index>=0){items.splice(index,1);try{localStorage.setItem(key,JSON.stringify(items));button.classList.remove('active');button.textContent='☆ Bookmark';button.setAttribute('aria-pressed','false');toast('Bookmark removed from Library');}catch{toast('Could not update bookmark');}return;}
+  const title=text.slice(0,76)+(text.length>76?'…':'');
+  items.push({id:globalThis.crypto?.randomUUID?.()||'bookmark-'+Date.now(),title:title||'Bookmarked response',body:text.slice(0,6000),category:'Bookmarks',createdAt:new Date().toISOString()});
+  try{localStorage.setItem(key,JSON.stringify(items));button.classList.add('active');button.textContent='★ Bookmarked';button.setAttribute('aria-pressed','true');toast('Response added to Bookmarks');}catch{toast('Could not bookmark: browser storage may be full');}
+ }else if(action==='helpful'||action==='not-helpful'){
+  const group=row.querySelectorAll('[data-message-action="helpful"],[data-message-action="not-helpful"]');
+  group.forEach(item=>{item.classList.toggle('feedback-selected',item===button&&!item.classList.contains('feedback-selected'));});
+  toast(button.classList.contains('feedback-selected')?'Thanks for the feedback':'Feedback cleared');
+ }else if(action==='share'){
+  const text=bubble?.textContent||'';
+  if(navigator.share)navigator.share({title:'Chta GJK response',text}).catch(()=>{});
+  else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>toast('Response copied to share')).catch(()=>toast('Could not copy response'));
+  else toast('Sharing is not available in this browser');
  }
 });
-
 
 /* v1.6 — select multiple messages for quick bulk actions. */
 (() => {
