@@ -17,6 +17,7 @@ test('accepts a version 2 full backup without profile data', () => {
     duplicateFolders: 0,
     invalidFolders: 0,
     folderLimitSkipped: 0,
+    chatsWithUnrestoredFolder: 0,
     limited: false
   });
 });
@@ -71,4 +72,27 @@ test('reports folders omitted by the 100-folder safety limit', () => {
   }, [], existing);
   assert.equal(summary.newFolders, 0);
   assert.equal(summary.folderLimitSkipped, 1);
+});
+
+test('warns when an importable chat refers to a folder that will not exist after restore', () => {
+  const summary = summarizeChatImport({
+    format: 'chta-gjk-local-backup',
+    chats: [
+      { id: 'will-be-unfiled', folderId: 'missing-folder', messages: [] },
+      { id: 'already-exists', folderId: 'missing-folder', messages: [] }
+    ],
+    folders: []
+  }, [{ id: 'already-exists' }], []);
+  assert.equal(summary.importableChats, 1);
+  assert.equal(summary.chatsWithUnrestoredFolder, 1);
+});
+
+test('recognizes folder references restored through a matching existing folder name', () => {
+  const summary = summarizeChatImport({
+    format: 'chta-gjk-local-backup',
+    chats: [{ id: 'chat-1', folderId: 'backup-folder-id', messages: [] }],
+    folders: [{ id: 'backup-folder-id', name: 'My folder' }]
+  }, [], [{ id: 'local-folder-id', name: 'My folder' }]);
+  assert.equal(summary.newFolders, 0);
+  assert.equal(summary.chatsWithUnrestoredFolder, 0);
 });
