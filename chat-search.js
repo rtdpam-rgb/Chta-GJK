@@ -1,46 +1,131 @@
-/* Chta GJK — search across locally saved conversations and messages. */
+
+/* Chta GJK — advanced local conversation search. */
 (() => {
   'use strict';
-  const trigger=document.querySelector('#searchOpen');
-  if(!trigger)return;
-  const dialog=document.createElement('section');
-  dialog.className='chat-search-dialog';dialog.hidden=true;dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','chatSearchTitle');
-  dialog.innerHTML='<div class="chat-search-card"><header><div><h2 id="chatSearchTitle">Search conversations</h2><p>Find words and phrases across your saved chats.</p></div><button type="button" data-search-close aria-label="Close search">×</button></header><label class="chat-search-input-wrap"><span>⌕</span><input type="search" id="chatSearchInput" placeholder="Search messages and chat titles…" autocomplete="off" aria-label="Search conversations"></label><div class="chat-search-filters"><label><input type="checkbox" id="chatSearchArchived"> Include archived chats</label><span id="chatSearchCount" aria-live="polite">Type to search</span></div><div class="chat-search-results" id="chatSearchResults" aria-live="polite"></div><footer><kbd>Esc</kbd><span>to close</span><kbd>Enter</kbd><span>to open first result</span></footer></div>';
+  const trigger = document.querySelector('#searchOpen');
+  if (!trigger) return;
+  const dialog = document.createElement('section');
+  dialog.className = 'chat-search-dialog';
+  dialog.hidden = true;
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'chatSearchTitle');
+  dialog.innerHTML = '<div class="chat-search-card"><header><div><h2 id="chatSearchTitle">Search conversations</h2><p>Search message text, titles and tags, then narrow by date or speaker.</p></div><button type="button" data-search-close aria-label="Close search">×</button></header><label class="chat-search-input-wrap"><span>⌕</span><input type="search" id="chatSearchInput" placeholder="Search messages and chat titles…" autocomplete="off" aria-label="Search conversations"></label><div class="chat-search-advanced"><label>Speaker<select id="chatSearchRole"><option value="all">All messages</option><option value="user">Your messages</option><option value="assistant">Assistant replies</option></select></label><label>Updated after<input type="date" id="chatSearchFrom"></label><label>Updated before<input type="date" id="chatSearchTo"></label></div><div class="chat-search-filters"><label><input type="checkbox" id="chatSearchArchived"> Include archived chats</label><span id="chatSearchCount" aria-live="polite">Type to search</span></div><div class="chat-search-results" id="chatSearchResults" aria-live="polite"></div><footer><kbd>Esc</kbd><span>to close</span><kbd>Enter</kbd><span>to open first result</span></footer></div>';
   document.body.append(dialog);
-  const input=dialog.querySelector('#chatSearchInput'),results=dialog.querySelector('#chatSearchResults'),count=dialog.querySelector('#chatSearchCount'),archived=dialog.querySelector('#chatSearchArchived');
-  let matches=[];
-  const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  function render(){
-    const query=input.value.trim();results.replaceChildren();matches=[];
-    if(!query){count.textContent='Type to search';const hint=document.createElement('p');hint.className='chat-search-empty';hint.textContent='Search by a chat title, a word, or a phrase from a message.';results.append(hint);return;}
-    const history=window.ChtaGJKHistory;
-    if(!history?.search){count.textContent='Chat history is still loading';return;}
-    matches=history.search(query).filter(item=>archived.checked||!item.archived);
-    count.textContent=matches.length+' result'+(matches.length===1?'':'s');
-    if(!matches.length){const empty=document.createElement('p');empty.className='chat-search-empty';empty.textContent='No matching conversations. Try another word or include archived chats.';results.append(empty);return;}
-    matches.slice(0,80).forEach((item,index)=>{
-      const button=document.createElement('button');button.type='button';button.className='chat-search-result';button.dataset.searchIndex=String(index);
-      const title=document.createElement('strong');title.textContent=item.title;
-      const snippet=document.createElement('p');snippet.textContent=item.snippet||'No message preview available';
-      const meta=document.createElement('small');meta.textContent=[item.archived?'Archived':'Chat',item.matchCount?item.matchCount+' matching message'+(item.matchCount===1?'':'s'):'Title or tag match',new Date(item.updated||Date.now()).toLocaleDateString()].join(' · ');
-      button.append(title,snippet,meta);results.append(button);
+  const input = dialog.querySelector('#chatSearchInput');
+  const results = dialog.querySelector('#chatSearchResults');
+  const count = dialog.querySelector('#chatSearchCount');
+  const archived = dialog.querySelector('#chatSearchArchived');
+  const role = dialog.querySelector('#chatSearchRole');
+  const from = dialog.querySelector('#chatSearchFrom');
+  const to = dialog.querySelector('#chatSearchTo');
+  let matches = [];
+  function appendHighlighted(target, value, query) {
+    const text = String(value || '');
+    const terms = query.trim().split(/\\s+/).filter(Boolean).sort((a,b) => b.length-a.length);
+    if (!terms.length) { target.textContent = text; return; }
+    const escaped = terms.map(term => term.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&'));
+    let pattern;
+    try { pattern = new RegExp('(' + escaped.join('|') + ')', 'giu'); }
+    catch { target.textContent = text; return; }
+    let last = 0, match;
+    while ((match = pattern.exec(text))) {
+      target.append(document.createTextNode(text.slice(last, match.index)));
+      const mark = document.createElement('mark');
+      mark.textContent = match[0];
+      target.append(mark);
+      last = match.index + match[0].length;
+      if (!match[0].length) pattern.lastIndex++;
+    }
+    target.append(document.createTextNode(text.slice(last)));
+  }
+  function render() {
+    const query = input.value.trim();
+    results.replaceChildren();
+    matches = [];
+    if (!query) {
+      count.textContent = 'Type to search';
+      const hint = document.createElement('p');
+      hint.className = 'chat-search-empty';
+      hint.textContent = 'Search a phrase, then narrow by speaker or conversation update date.';
+      results.append(hint);
+      return;
+    }
+    if (from.value && to.value && from.value > to.value) {
+      count.textContent = 'Choose a valid date range';
+      const hint = document.createElement('p');
+      hint.className = 'chat-search-empty';
+      hint.textContent = 'The start date must be on or before the end date.';
+      results.append(hint);
+      return;
+    }
+    const history = window.ChtaGJKHistory;
+    if (!history?.search) { count.textContent = 'Chat history is still loading'; return; }
+    matches = history.search(query, { role: role.value, from: from.value, to: to.value })
+      .filter(item => archived.checked || !item.archived);
+    count.textContent = matches.length + ' result' + (matches.length === 1 ? '' : 's');
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'chat-search-empty';
+      empty.textContent = 'No matches. Try another query, speaker, date range or archived-chat setting.';
+      results.append(empty);
+      return;
+    }
+    matches.slice(0, 80).forEach((item, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'chat-search-result';
+      button.dataset.searchIndex = String(index);
+      const title = document.createElement('strong');
+      appendHighlighted(title, item.title, query);
+      const snippet = document.createElement('p');
+      appendHighlighted(snippet, item.snippet || 'No message preview available', query);
+      const meta = document.createElement('small');
+      const speaker = item.matchedRole === 'user' ? 'Your message' : item.matchedRole === 'assistant' ? 'Assistant reply' : 'Title or tag';
+      meta.textContent = [item.archived ? 'Archived' : 'Chat', speaker,
+        item.matchCount + ' matching message' + (item.matchCount === 1 ? '' : 's'),
+        new Date(item.updated || Date.now()).toLocaleDateString()].join(' · ');
+      button.append(title, snippet, meta);
+      results.append(button);
     });
   }
-  function open(){dialog.hidden=false;input.value='';archived.checked=false;render();input.focus();}
-  function close(){dialog.hidden=true;trigger.focus();}
-  trigger.addEventListener('click',open);
-  dialog.addEventListener('click',event=>{
-    if(event.target===dialog||event.target.closest('[data-search-close]')){close();return;}
-    const button=event.target.closest('[data-search-index]');if(!button)return;
-    const item=matches[Number(button.dataset.searchIndex)];if(!item)return;
-    if(window.ChtaGJKHistory?.selectChat(item.id,item.matchedMessageIndex)){close();document.querySelector('#sidebar')?.classList.remove('open');}
+  function open() {
+    dialog.hidden = false;
+    input.value = '';
+    archived.checked = false;
+    role.value = 'all';
+    from.value = '';
+    to.value = '';
+    render();
+    input.focus();
+  }
+  function close() { dialog.hidden = true; trigger.focus(); }
+  trigger.addEventListener('click', open);
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog || event.target.closest('[data-search-close]')) { close(); return; }
+    const button = event.target.closest('[data-search-index]');
+    if (!button) return;
+    const item = matches[Number(button.dataset.searchIndex)];
+    if (!item) return;
+    if (window.ChtaGJKHistory?.selectChat(item.id, item.matchedMessageIndex)) {
+      close();
+      document.querySelector('#sidebar')?.classList.remove('open');
+    }
   });
-  input.addEventListener('input',render);archived.addEventListener('change',render);
-  dialog.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();close();}
-    if(event.key==='Enter'&&!event.isComposing){const first=results.querySelector('[data-search-index]');if(first){event.preventDefault();first.click();}}
+  input.addEventListener('input', render);
+  [archived, role, from, to].forEach(control => control.addEventListener('change', render));
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); close(); }
+    if (event.key === 'Enter' && !event.isComposing) {
+      const first = results.querySelector('[data-search-index]');
+      if (first) { event.preventDefault(); first.click(); }
+    }
   });
-  document.addEventListener('keydown',event=>{
-    if(dialog.hidden&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='f'&& !/input|textarea/i.test(document.activeElement?.tagName||'')){event.preventDefault();open();}
+  document.addEventListener('keydown', event => {
+    if (dialog.hidden && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f'
+      && !/input|textarea/i.test(document.activeElement?.tagName || '')) {
+      event.preventDefault();
+      open();
+    }
   });
 })();
