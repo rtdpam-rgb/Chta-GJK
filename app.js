@@ -70,7 +70,7 @@
   function renderMessage(message, scroll=true) {
     const row=document.createElement('article'); row.className='message '+(message.role==='user'?'user':'assistant'); row.dataset.messageId=message.id;
     const avatar=document.createElement('div'); avatar.className='message-avatar';
-    if(message.role==='assistant'){const img=document.createElement('img');img.src='assets/chtagjk-logo.jpg';img.alt='Chta GJK';avatar.append(img);}
+    if(message.role==='assistant'){const img=document.createElement('img');img.src='assets/chtagjk-logo.webp';img.alt='Chta GJK';avatar.append(img);}
     else avatar.textContent=(readProfile().name.trim()[0]||'J').toUpperCase();
     const content=document.createElement('div');content.className='message-content';
     const text=document.createElement('div');text.className='message-text';text.textContent=message.text||'';
@@ -110,7 +110,7 @@
     addMessage('user',text || 'Please review the attached file.',files);
     clearAttachments(); el.input.value=''; el.input.style.height='auto'; el.send.disabled=true;
     const typing=document.createElement('article');typing.className='message assistant';typing.id='typingIndicator';
-    typing.innerHTML='<div class="message-avatar"><img src="assets/chtagjk-logo.jpg" alt="Chta GJK"></div><div class="message-content"><div class="typing"><i></i><i></i><i></i></div></div>';
+    typing.innerHTML='<div class="message-avatar"><img src="assets/chtagjk-logo.webp" alt="Chta GJK"></div><div class="message-content"><div class="typing"><i></i><i></i><i></i></div></div>';
     el.messages.append(typing); el.conversation.scrollTo({top:el.conversation.scrollHeight,behavior:'smooth'});
     setTimeout(()=>{typing.remove();addMessage('assistant',previewReply());el.send.disabled=false;},550);
   }
