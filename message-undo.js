@@ -13,11 +13,14 @@
     toast.querySelector('[data-message-undo]')?.remove();
   }
 
-  function offerUndo(snapshot, previousDraft) {
+  function offerUndo(snapshot, previousDraft, previousTrash) {
     clearUndo();
     pendingUndo = () => {
       messages.replaceChildren(...snapshot.map(node => node.cloneNode(true)));
       composer.value = previousDraft;
+      if (previousTrash === null) localStorage.removeItem('chta-gjk-message-trash-v1');
+      else localStorage.setItem('chta-gjk-message-trash-v1', previousTrash);
+      window.ChtaGJKTrash?.refresh();
       composer.dispatchEvent(new Event('input', { bubbles: true }));
       composer.focus();
       toast.textContent = 'Message action undone';
@@ -44,9 +47,10 @@
     if (!action || (!messages.contains(action) && !action.closest('.message-bulk-toolbar'))) return;
     const snapshot = Array.from(messages.children, node => node.cloneNode(true));
     const previousDraft = composer.value;
+    const previousTrash = localStorage.getItem('chta-gjk-message-trash-v1');
     // app.js performs the edit or deletion after this capture-phase listener.
     setTimeout(() => {
-      if (messages.children.length !== snapshot.length) offerUndo(snapshot, previousDraft);
+      if (messages.children.length !== snapshot.length) offerUndo(snapshot, previousDraft, previousTrash);
     }, 0);
   }, true);
 
