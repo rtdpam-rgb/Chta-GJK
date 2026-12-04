@@ -461,7 +461,11 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   });
   // Public, narrowly-scoped API for local backup/restore controls.
   window.ChtaGJKHistory = {
-    previewImportData(payload) { return { ...summarizeChatImport(payload, chats, folders), profileIncluded: Boolean(normalizeImportedProfile(payload?.profile)) }; },
+    previewImportData(payload) {
+      const summary = summarizeChatImport(payload, chats, folders);
+      if (!summary) return null;
+      return { ...summary, profileIncluded: Boolean(normalizeImportedProfile(payload?.profile)) };
+    },
     bulkAction(ids, action, folderId='') {
       const chosen=new Set(Array.isArray(ids)?ids:[]); if(!chosen.size || !isBulkChatAction(action))return 0;
       if(action==='move' && folderId && !folders.some(folder=>folder.id===folderId))return 0;
