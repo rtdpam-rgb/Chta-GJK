@@ -154,6 +154,14 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       const label = document.createElement('span');
       label.className = 'history-title';
       label.textContent = chat.title || 'New chat';
+      const meta = document.createElement('span');
+      meta.className = 'history-meta';
+      const messageCount = Array.isArray(chat.messages) ? chat.messages.length : 0;
+      const hasDraft = typeof chat.draft === 'string' && chat.draft.trim().length > 0;
+      meta.textContent = hasDraft ? (messageCount ? messageCount + ' · Draft' : 'Draft') : messageCount ? String(messageCount) + (messageCount === 1 ? ' message' : ' messages') : 'Empty';
+      meta.setAttribute('aria-label', hasDraft ? 'Unsent draft' : messageCount + ' saved messages');
+      label.append(meta);
+      button.setAttribute('aria-label', (chat.title || 'New chat') + ', ' + meta.textContent);
       if (chat.tag) {
         const tag = document.createElement('span');
         tag.className = 'history-tag';
