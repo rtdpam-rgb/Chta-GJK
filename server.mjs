@@ -59,10 +59,23 @@ function validateMessages(payload) {
   return { messages, preferences };
 }
 
-function sameOrigin(req) {
+function isAllowedOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
-  try { return new URL(origin).host === req.headers.host; } catch { return false; }
+  try {
+    if (new URL(origin).host === req.headers.host) return true;
+  } catch { return false; }
+  const configured = (process.env.APP_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
+  return origin === 'capacitor://localhost' || configured.includes(origin);
+}
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return;
+  res.setHeader('access-control-allow-origin', origin);
+  res.setHeader('vary', 'Origin');
+  res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+  res.setHeader('access-control-allow-headers', 'content-type');
 }
 
 function isRateLimited(req) {
@@ -76,7 +89,8 @@ function isRateLimited(req) {
 }
 
 async function handleChat(req, res) {
-  if (!sameOrigin(req)) return sendJson(res, 403, { error: 'This request origin is not allowed.' });
+  if (!isAllowedOrigin(req)) return sendJson(res, 403, { error: 'This request origin is not allowed.' });
+  applyCors(req, res);
   if (isRateLimited(req)) return sendJson(res, 429, { error: 'Too many requests. Please wait a minute and try again.' });
   let payload;
   try { payload = await readJson(req); }
@@ -149,6 +163,11 @@ async function serveStatic(res, pathname) {
 export function createServer() {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://' + (req.headers.host || 'localhost'));
+    if (url.pathname.startsWith('/api/')) {
+      if (!isAllowedOrigin(req)) return sendJson(res, 403, { error: 'This request origin is not allowed.' });
+      applyCors(req, res);
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    }
     if (url.pathname === '/api/health' && req.method === 'GET') return sendJson(res, 200, { ok: true, aiConfigured: Boolean(process.env.AI_API_KEY) });
     if (url.pathname === '/api/chat') {
       if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }
