@@ -342,3 +342,11 @@ body.light .inline-code{background:#eee;color:#222}
 @media(hover:none){.folder-action{opacity:.8}}
 
 .send-btn.is-stop{background:linear-gradient(135deg,#e36b78,#c8455c);font-size:14px;box-shadow:0 4px 15px #d34c6655}.send-btn.is-stop:hover{filter:brightness(1.08)}
+
+
+/* v3.17 — compact history sorting control */
+.folder-head-actions{display:flex;align-items:center;gap:5px}
+#historySort{max-width:82px;min-width:0;padding:4px 19px 4px 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--muted);font:inherit;font-size:10px;cursor:pointer}
+#historySort:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.light #historySort{background:#fff;color:#555;border-color:#ddd}
+@media(max-width:420px){#historySort{max-width:74px;font-size:9px;padding-left:5px}}
