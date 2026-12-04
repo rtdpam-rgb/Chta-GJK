@@ -72,7 +72,7 @@ export async function saveRecoverySnapshot(backup, options = {}) {
   let db;
   try {
     db = await openRecoveryDatabase(options.indexedDB);
-    await new Promise((resolve, reject) => {
+    const saved = await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       let saved = false;
@@ -93,7 +93,7 @@ export async function saveRecoverySnapshot(backup, options = {}) {
       tx.onerror = () => reject(tx.error || new Error('Could not save recovery snapshot'));
       tx.onabort = () => reject(tx.error || new Error('Recovery snapshot save aborted'));
     });
-    return true;
+    return saved;
   } catch (_) {
     return false;
   } finally {
