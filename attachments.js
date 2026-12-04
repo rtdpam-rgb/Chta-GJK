@@ -9,7 +9,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
   let pdfParserPromise;
   let docxParserPromise;
   const getDocumentParsers = file => {
-    if (/\\.pdf$/i.test(file?.name || '')) {
+    if (/\.pdf$/i.test(file?.name || '')) {
       return pdfParserPromise ||= import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs')
         .then(pdfjs => {
           pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
@@ -23,7 +23,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
                   const content = await page.getTextContent();
                   pages.push(content.items.map(item => item.str || '').join(' '));
                 }
-                return pages.join('\\n\\n');
+                return pages.join('\n\n');
               } finally {
                 await pdfDocument.destroy();
               }
