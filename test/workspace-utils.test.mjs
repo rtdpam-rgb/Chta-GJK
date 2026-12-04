@@ -295,3 +295,21 @@ test('chat import preview tolerates malformed existing folder metadata', () => {
     { importableChats: 0, duplicateChats: 0, invalidChats: 0, newFolders: 1, limited: false }
   );
 });
+
+
+test('chat import preview respects the folder cap and existing folder ids', () => {
+  const existing = Array.from({ length: 99 }, (_, index) => ({ id: 'existing-' + index, name: 'Folder ' + index }));
+  const payload = {
+    format: 'chta-gjk-local-backup',
+    chats: [],
+    folders: [
+      { id: 'existing-0', name: 'Renamed in backup' },
+      { id: 'new-one', name: 'New One' },
+      { id: 'new-two', name: 'New Two' }
+    ]
+  };
+  assert.deepEqual(summarizeChatImport(payload, [], existing), {
+    importableChats: 0, duplicateChats: 0, invalidChats: 0, newFolders: 1, limited: false
+  });
+  assert.equal(summarizeChatImport(payload, [], [...existing, { id: 'last', name: 'Last' }]).newFolders, 0);
+});
