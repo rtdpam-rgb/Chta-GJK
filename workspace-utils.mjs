@@ -290,7 +290,8 @@ export function normalizeStoredChats(rawChats, maxChats = 500, maxChars = 2_000_
   let remainingChars = Number.isFinite(maxChars) ? Math.max(0, Math.floor(maxChars)) : 0;
   const ids = new Set();
   const chats = [];
-  for (const raw of rawChats.slice(0, chatLimit)) {
+  for (const raw of rawChats.slice(0, 500)) {
+    if (chats.length >= chatLimit) break;
     const chat = normalizeStoredChat(raw, 150, remainingChars);
     if (!chat || ids.has(chat.id)) continue;
     ids.add(chat.id);
