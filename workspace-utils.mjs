@@ -270,7 +270,7 @@ export function normalizeStoredFolders(rawFolders) {
   const ids = new Set();
   const names = new Set();
   const folders = [];
-  for (const raw of rawFolders.slice(0, 100)) {
+  for (const raw of rawFolders.slice(0, 5_000)) {
     const folder = normalizeImportedFolder(raw);
     if (!folder) continue;
     const nameKey = folder.name.toLocaleLowerCase();
@@ -278,6 +278,7 @@ export function normalizeStoredFolders(rawFolders) {
     ids.add(folder.id);
     names.add(nameKey);
     folders.push(folder);
+    if (folders.length >= 100) break;
   }
   return folders;
 }
@@ -288,7 +289,8 @@ export function normalizeStoredChats(rawChats, maxChats = 500, maxChars = 2_000_
   let remainingChars = Number.isFinite(maxChars) ? Math.max(0, Math.floor(maxChars)) : 0;
   const ids = new Set();
   const chats = [];
-  for (const raw of rawChats.slice(0, chatLimit)) {
+  for (const raw of rawChats.slice(0, 5_000)) {
+    if (chats.length >= chatLimit) break;
     const chat = normalizeStoredChat(raw, remainingChars);
     if (!chat || ids.has(chat.id)) continue;
     ids.add(chat.id);
