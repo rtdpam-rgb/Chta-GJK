@@ -119,13 +119,14 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
         tag.textContent = chat.tag;
         button.append(tag);
       }
-      if(chat.archived){ const restore=document.createElement('span'); restore.className='archived-restore'; restore.textContent='Restore'; restore.dataset.restoreChat=chat.id; button.append(restore); }
       const more = document.createElement('span');
       more.className = 'item-more';
       more.textContent = '···';
       more.setAttribute('aria-hidden','true');
       button.append(label, more);
-      row.append(button); target.append(row);
+      row.append(button);
+      if(chat.archived){ const restore=document.createElement('button'); restore.type='button'; restore.className='archived-restore'; restore.textContent='Restore'; restore.dataset.restoreChat=chat.id; restore.setAttribute('aria-label','Restore '+(chat.title||'chat')); row.append(restore); }
+      target.append(row);
     }
     addGrouped(activeChats, historyList);
     pinnedChats.forEach(c => addItem(c, pinnedList));
@@ -230,7 +231,13 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     if (!chat) return;
     const action = actionButton.dataset.action;
     document.querySelector('#contextMenu').classList.add('hidden');
-    if (action === 'rename') {
+    if (action === 'duplicate') {
+      const copy = {...chat,id:makeId(),title:((chat.title||'New chat')+' (copy)').slice(0,80),messages:chat.messages.map(message=>({...message})),pinned:false,archived:false,updated:Date.now()};
+      chats.unshift(copy); renderChat(copy); persist(); status.textContent='● Conversation duplicated';
+    } else if (action === 'exportTxt') {
+      const content=window.ChtaGJKHistory.exportChatText(chat.id).replace(new Date(chat.updated||Date.now()).toISOString(),new Date(chat.updated||Date.now()).toLocaleString());
+      const blob=new Blob([content],{type:'text/plain;charset=utf-8'}); const url=URL.createObjectURL(blob); const link=document.createElement('a'); link.href=url; link.download=(chat.title||'chta-gjk-chat').replace(/[^a-z0-9-_]+/gi,'-').slice(0,60)+'.txt'; document.body.append(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); status.textContent='● Chat exported as TXT';
+    } else if (action === 'rename') {
       const title = prompt('Rename conversation', chat.title);
       if (title?.trim()) { chat.title = title.trim().slice(0, 80); chat.updated=Date.now(); persist(); renderLists(); }
     } else if (action === 'pin') {
@@ -296,6 +303,16 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
       return searchChats(chats, query);
     },
     listArchived() { return chats.filter(chat=>chat.archived).sort((a,b)=>b.updated-a.updated).map(chat=>({...chat})); },
+    duplicateChat(chatId) {
+      const source=chats.find(chat=>chat.id===chatId); if(!source)return false;
+      const copy={...source,id:makeId(),title:((source.title||'New chat')+' (copy)').slice(0,80),messages:source.messages.map(message=>({...message})),pinned:false,archived:false,updated:Date.now()};
+      chats.unshift(copy); persist(); renderChat(copy); return copy.id;
+    },
+    exportChatText(chatId) {
+      const chat=chats.find(item=>item.id===chatId); if(!chat)return '';
+      return [chat.title||'Untitled conversation','Exported from Chta GJK',new Date(chat.updated||Date.now()).toISOString(),'',
+        ...chat.messages.map(message=>(message.role==='user'?'You':'Assistant')+':\\n'+message.text+'\\n')].join('\\n');
+    },
     restoreChat(chatId) { const chat=chats.find(item=>item.id===chatId&&item.archived); if(!chat)return false; chat.archived=false; chat.updated=Date.now(); persist(); renderLists(); return true; },
     listFolders() { return folders.map(folder => ({...folder, chatCount:chats.filter(chat=>!chat.archived&&chat.folderId===folder.id).length})); },
     createFolder(name) {
