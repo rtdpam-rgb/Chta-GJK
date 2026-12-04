@@ -34,7 +34,7 @@
     const latest = snapshots[snapshots.length - 1];
     if (!latest) { notify('No automatic backup is available yet'); return; }
     const date = new Date(latest.createdAt).toLocaleString();
-    if (!window.confirm('Restore latest automatic backup?\\n\\nCreated: ' + date + '\\nChats: ' + latest.chatCount + '\\n\\nYour current chat list will be replaced. A safety snapshot will be kept first.')) return;
+    if (!window.confirm('Restore latest automatic backup?\n\nCreated: ' + date + '\nChats: ' + latest.chatCount + '\n\nYour current chat list will be replaced. A safety snapshot will be kept first.')) return;
     const restored = api.restoreLatestAutoBackup();
     notify(restored ? restored + ' chat(s) restored from automatic backup' : 'Automatic backup could not be restored');
   });
