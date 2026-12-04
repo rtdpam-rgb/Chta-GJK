@@ -8,6 +8,8 @@ const REQUIRED_FILES = [
   'offline.html',
   'styles.css',
   'app.js',
+  'back-navigation.js',
+  'back-navigation-utils.mjs',
   'enhancements.js',
   'shortcuts.js',
   'persistence.js',
