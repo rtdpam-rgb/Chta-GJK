@@ -1,3 +1,7 @@
+## Version 2.5.3 progress
+- Extracted attachment validation and bounded prompt-context assembly into `attachment-utils.mjs`.
+- Added automated tests for supported formats, file-size/file-count limits, context truncation and filename line-break handling.
+
 ## Version 2.5.2 progress
 - Prevented duplicate submissions during asynchronous attachment reads.
 - Kept the composer send/busy state consistent across attachment reading, API requests and errors.
