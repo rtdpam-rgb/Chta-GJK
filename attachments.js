@@ -1,4 +1,4 @@
-import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext } from './attachment-utils.mjs';
+import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext, normalizeAttachmentText } from './attachment-utils.mjs';
 /* Chta GJK v2.5 — local text-file context for chat prompts. No binary uploads. */
 (() => {
   const input = document.querySelector('#fileInput');
@@ -88,7 +88,7 @@ import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext } fro
       let remaining = ATTACHMENT_LIMITS.maxTextChars;
       for (const file of files) {
         if (remaining <= 0) break;
-        const content = (await file.text()).slice(0, remaining);
+        let content;\n        try {\n          content = normalizeAttachmentText(await file.text());\n        } catch (error) {\n          throw new Error(file.name + ': ' + (error.message || 'Could not read this text file.'));\n        }\n        content = content.slice(0, remaining);
         entries.push({ name: file.name, content });
         remaining -= content.length;
       }
