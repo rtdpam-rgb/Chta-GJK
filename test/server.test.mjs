@@ -148,3 +148,37 @@ test('chat endpoint requires at least one user message', async () => {
     assert.match((await response.json()).error, /user message/i);
   });
 });
+
+test('chat endpoint returns a safe error when the AI provider fails', async () => {
+  const originalKey = process.env.AI_API_KEY;
+  const originalBase = process.env.AI_BASE_URL;
+  const originalFetch = globalThis.fetch;
+  process.env.AI_API_KEY = 'test-only-secret';
+  process.env.AI_BASE_URL = 'https://provider.example/v1';
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith('https://provider.example/')) {
+      return new Response(JSON.stringify({ error: { message: 'private provider diagnostic' } }), {
+        status: 500,
+        headers: { 'content-type': 'application/json' }
+      });
+    }
+    return originalFetch(url);
+  };
+  try {
+    await withServer(async base => {
+      const response = await originalFetch(base + '/api/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Hello' }] })
+      });
+      assert.equal(response.status, 502);
+      const body = await response.json();
+      assert.match(body.error, /provider could not complete/i);
+      assert.equal(JSON.stringify(body).includes('private provider diagnostic'), false);
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.AI_API_KEY; else process.env.AI_API_KEY = originalKey;
+    if (originalBase === undefined) delete process.env.AI_BASE_URL; else process.env.AI_BASE_URL = originalBase;
+  }
+});
