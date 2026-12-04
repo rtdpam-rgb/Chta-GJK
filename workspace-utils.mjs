@@ -112,3 +112,10 @@ export function restoreChatUndoSnapshot(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.chats)) return null;
   return { chats: snapshot.chats.filter(Boolean).map(chat => ({ ...chat, messages: Array.isArray(chat.messages) ? chat.messages.map(message => ({ ...message })) : [] })), activeId: typeof snapshot.activeId === 'string' ? snapshot.activeId : null };
 }
+
+
+export function filterChatFolders(folders, query = '') {
+  if (!Array.isArray(folders)) return [];
+  const normalized = String(query ?? '').trim().toLocaleLowerCase();
+  return folders.filter(folder => folder && typeof folder.id === 'string' && typeof folder.name === 'string' && (!normalized || folder.name.toLocaleLowerCase().includes(normalized))).slice(0, 100);
+}
