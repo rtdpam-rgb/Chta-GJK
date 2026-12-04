@@ -69,7 +69,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.
 function renderAssistantContent(container,source){
  container.replaceChildren();
  const addInline=(parent,value)=>{
-  const pattern=/(\x60[^\x60]+?\x60|\\*\\*[^*]+?\\*\\*|\\*[^*]+?\\*|\\[[^\\]]+\\]\\(https?:\\/\\/[^\\s)]+\\))/g;
+  const pattern=/(\x60[^\x60]+?\x60|\*\*[^*]+?\*\*|\*[^*]+?\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
   let last=0,match;
   while((match=pattern.exec(value))){
    if(match.index>last)parent.append(document.createTextNode(value.slice(last,match.index)));
