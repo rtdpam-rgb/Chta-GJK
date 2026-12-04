@@ -1,5 +1,6 @@
 /* Chta GJK — local history of user-message edits. */
 import { keepDialogFocus } from './dialog-utils.mjs';
+import { removeItemAfterSuccessfulWrite } from './storage-utils.mjs';
 
 (() => {
   'use strict';
@@ -48,8 +49,7 @@ import { keepDialogFocus } from './dialog-utils.mjs';
     const items=read(),index=items.findIndex(item=>item.id===id);if(index<0)return;
     const item=items[index];
     if(button.dataset.versionCopy){try{await navigator.clipboard.writeText(item.text);notify('Version copied');}catch{notify('Could not copy this version');}return;}
-    items.splice(index,1);
-    if(!write(items))return;
+    if(!removeItemAfterSuccessfulWrite(items,index,write))return;
     if(button.dataset.versionRestore){
       const row=document.createElement('div');row.className='message user';
       const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=item.text;row.append(bubble);
