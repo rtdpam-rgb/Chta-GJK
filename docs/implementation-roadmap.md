@@ -1,4 +1,4 @@
-## Version 2.3 progress
+## Version 2.5.0 progress\n- Added browser-local text attachment support for TXT, Markdown, CSV, JSON, XML and LOG files.\n- Added removable attachment chips, a 2 MB per-file limit, a 10-file limit and an 80,000-character combined context cap.\n- Included selected file text in the next chat request while explicitly keeping binary upload and PDF/DOC parsing out of scope.\n\n## Version 2.3 progress
 - Added an animated, accessible assistant response activity indicator instead of a plain static waiting message.
 - Improved the send button's disabled/active state and exposed response generation with `aria-busy`.
 - Respects reduced-motion preferences for the typing animation.
