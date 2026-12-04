@@ -4,6 +4,7 @@ import argparse
 import torch
 
 from src.model import TinyGPT
+from src.tokenizer import CharTokenizer
 
 
 def main():
@@ -20,9 +21,7 @@ def main():
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
-    vocab = checkpoint["vocab"]
-    stoi = {char: index for index, char in enumerate(vocab)}
-    itos = {index: char for index, char in enumerate(vocab)}
+    tokenizer = CharTokenizer(checkpoint["vocab"])
 
     model = TinyGPT(len(vocab), **checkpoint["config"]).to(device)
     model.load_state_dict(checkpoint["model"])
@@ -48,16 +47,11 @@ def main():
         )
         current_turn = f"User: {prompt}\nAssistant:"
         full_prompt = transcript + current_turn
-        unknown = sorted(set(char for char in full_prompt if char not in stoi))
-        if unknown:
-            print(
-                "Model vocabulary is missing character(s): "
-                + " ".join(repr(char) for char in unknown)
-                + ". Add examples containing them and retrain."
-            )
+        try:
+            prompt_ids = tokenizer.encode(full_prompt)
+        except ValueError as error:
+            print(f"{error}. Add examples containing them and retrain.")
             continue
-
-        prompt_ids = [stoi[char] for char in full_prompt]
         context_ids = prompt_ids[-model.block_size:]
         ids = torch.tensor([context_ids], dtype=torch.long, device=device)
         with torch.no_grad():
@@ -67,8 +61,8 @@ def main():
                 temperature=args.temperature,
                 top_k=args.top_k,
             )
-        generated = "".join(itos[int(index)] for index in output[0].tolist())
-        answer = generated[len("".join(itos[index] for index in context_ids)):]
+        generated = tokenizer.decode(output[0].tolist())
+        answer = generated[len(tokenizer.decode(context_ids)):]
         answer = answer.split("\nUser:", 1)[0].strip()
         if not answer:
             answer = "(Model did not generate a response. Try retraining or adjusting generation settings.)"
