@@ -205,9 +205,16 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     }
     restoring = false;
     activeId = chat?.id || null;
-    if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
-    renderLists();
-    status.textContent = '● Chat loaded locally';
+    try {
+      if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+      renderLists();
+      status.textContent = '● Chat loaded locally';
+    } catch (_) {
+      // Storage can be blocked in private/restricted browser contexts; keep the
+      // conversation usable in memory even when the active-chat marker fails.
+      renderLists();
+      status.textContent = '! Chat loaded, but browser storage is unavailable';
+    }
   }
   function createChat() {
     const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId:localStorage.getItem('chta-gjk-active-project-v1') || '',updated:Date.now()};
