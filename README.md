@@ -61,7 +61,8 @@ Install Python 3.10+ and PyTorch, then run:
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -r requirements.txt
-python data/generate_curriculum.py  # optional: regenerate the curriculum corpus\npython -m src.train --steps 1000
+python data/generate_curriculum.py  # optional: regenerate the curriculum corpus
+python -m src.train --steps 1000
 python -m src.chat --checkpoint checkpoints/model.pt
 ```
 
