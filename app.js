@@ -134,7 +134,8 @@ async function send(){
    input.value='';input.style.height='auto';attachmentApi?.clear();
   }
   let conversationRows=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true');
-  if(regenerateTarget){const cutoff=conversationRows.indexOf(regenerateTarget);if(cutoff>=0)conversationRows=conversationRows.slice(0,cutoff);}
+  if(editTarget){const cutoff=conversationRows.indexOf(editTarget);if(cutoff>=0)conversationRows=conversationRows.slice(0,cutoff+1);}
+  else if(regenerateTarget){const cutoff=conversationRows.indexOf(regenerateTarget);if(cutoff>=0)conversationRows=conversationRows.slice(0,cutoff);}
   const history=conversationRows.map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row===editTarget?submittedText:(row.querySelector('.bubble')?.textContent||'')})).filter(item=>item.content.trim()).slice(-20);
 
   loadingRow=addMessage('','assistant');
