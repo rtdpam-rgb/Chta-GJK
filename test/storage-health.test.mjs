@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRecoveryRecords, decideRecoverySnapshotSchedule, assessRecoveryMonitorStatus, assessRecoveryRestoreProtection, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
+import { analyzeRecoveryRecords, assessRecoverySnapshotQuality, decideRecoverySnapshotSchedule, assessRecoveryMonitorStatus, assessRecoveryRestoreProtection, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
 
 const backup = { format: 'chta-gjk-local-backup', version: 2, chats: [{ id: 'chat-1', messages: [] }] };
 
@@ -115,4 +115,35 @@ test('recovery scheduler debounces unchanged data and respects the minimum inter
   assert.deepEqual(decideRecoverySnapshotSchedule({lastSnapshotAt:1000,now:2000,contentChanged:true,minIntervalMs:60000}), {shouldSave:false,delayMs:59000});
   assert.deepEqual(decideRecoverySnapshotSchedule({lastSnapshotAt:1000,now:61000,contentChanged:true,minIntervalMs:60000}), {shouldSave:true,delayMs:0});
   assert.deepEqual(decideRecoverySnapshotSchedule({lastSnapshotAt:1000,now:61000,contentChanged:false,minIntervalMs:60000}), {shouldSave:false,delayMs:0});
+});
+
+test('scores verified recovery snapshots by integrity, content and freshness', () => {
+  const richBackup = {
+    format: 'chta-gjk-local-backup',
+    chats: Array.from({length:5}, (_, index) => ({
+      id: 'chat-' + index,
+      messages: Array.from({length:10}, () => ({text:'saved'}))
+    }))
+  };
+  const recent = assessRecoverySnapshotQuality({backup:richBackup,createdAt:900,integrityVerified:true},1000);
+  assert.equal(recent.score,100);
+  assert.equal(recent.grade,'excellent');
+  assert.equal(recent.messageCount,50);
+  const old = assessRecoverySnapshotQuality({backup:richBackup,createdAt:1,integrityVerified:true},3_000_000_000);
+  assert.equal(old.score,92);
+  assert.equal(old.grade,'excellent');
+  const invalid = assessRecoverySnapshotQuality({backup:richBackup,createdAt:900,integrityVerified:false},1000);
+  assert.equal(invalid.score,0);
+  assert.equal(invalid.grade,'invalid');
+});
+
+test('quality scoring handles empty but structurally valid recovery backups', () => {
+  const result = assessRecoverySnapshotQuality({
+    backup:{format:'chta-gjk-local-backup',chats:[]},
+    createdAt:100,
+    integrityVerified:true
+  },200);
+  assert.equal(result.grade,'fair');
+  assert.equal(result.chatCount,0);
+  assert.equal(result.messageCount,0);
 });
