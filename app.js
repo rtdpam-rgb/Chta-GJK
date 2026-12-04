@@ -174,6 +174,7 @@ messages.addEventListener('click',async event=>{
   return;
  }
  if(action==='edit'&&row.classList.contains('user')){
+  window.ChtaGJKVersions?.save(row);
   const value=bubble?.textContent||'';
   let next=row.nextElementSibling;
   while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
