@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { buildWeb } from '../scripts/build-web.mjs';
+
+test('web bundle contains every local script referenced by the app shell', async () => {
+  const output = await mkdtemp(path.join(os.tmpdir(), 'chta-gjk-web-build-'));
+
+  try {
+    await buildWeb(output);
+    const html = await readFile(path.join(output, 'index.html'), 'utf8');
+    const scriptPaths = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)]
+      .map(match => match[1])
+      .filter(src => !/^(?:[a-z]+:|\/\/|#)/i.test(src))
+      .map(src => src.split(/[?#]/, 1)[0].replace(/^\.\//, ''));
+
+    assert.ok(scriptPaths.length > 0, 'the app shell should reference local scripts');
+
+    for (const scriptPath of scriptPaths) {
+      await assert.doesNotReject(
+        () => access(path.join(output, scriptPath)),
+        'expected bundled script to exist: ' + scriptPath
+      );
+    }
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
+});
+
+test('web bundle contains every local file listed in the offline app shell', async () => {
+  const output = await mkdtemp(path.join(os.tmpdir(), 'chta-gjk-offline-build-'));
+
+  try {
+    await buildWeb(output);
+    const worker = await readFile(path.join(output, 'service-worker.js'), 'utf8');
+    const appShellBlock = worker.match(/const APP_SHELL = \[([\s\S]*?)\];/);
+
+    assert.ok(appShellBlock, 'service worker should declare APP_SHELL');
+
+    const shellPaths = [...appShellBlock[1].matchAll(/['"]\.\/([^'"]+)['"]/g)]
+      .map(match => match[1]);
+
+    for (const shellPath of shellPaths) {
+      await assert.doesNotReject(
+        () => access(path.join(output, shellPath)),
+        'expected offline shell asset to exist: ' + shellPath
+      );
+    }
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
+});
