@@ -1,4 +1,5 @@
 import { searchChats } from './search-utils.mjs';
+import { unassignProjectChats } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -222,6 +223,11 @@ import { searchChats } from './search-utils.mjs';
       chat.updated = Date.now();
       persist(); renderLists();
       return true;
+    },
+    removeProjectAssignments(projectId) {
+      const changed = unassignProjectChats(chats, projectId);
+      if (changed) { persist(); renderLists(); }
+      return changed;
     },
     selectChat(id) {
       const chat = chats.find(item => item.id === id);
