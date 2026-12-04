@@ -1,3 +1,10 @@
+## Version 3.22.0 progress
+- Added automatic local snapshots when conversation data is saved, with a 60-second minimum interval.
+- Retains up to three snapshots in browser storage and skips snapshots larger than 500 KB to avoid excessive local-storage use.
+- Added an Auto Restore control that previews the latest snapshot date/chat count and asks for confirmation before replacing the current chat list.
+- A safety snapshot of the current state is created before restoring when possible.
+- Snapshots remain local to this browser and are not uploaded or synced.
+
 ## Version 3.21.0 progress
 - Restore now shows backup type, format version, export date, and source chat/folder totals before import confirmation.
 - Unsupported future or invalid backup versions are rejected before any imported data is written.
