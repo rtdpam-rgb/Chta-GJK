@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext } from '../attachment-utils.mjs';
 
 test('accepts supported text formats case-insensitively', () => {
-  for (const name of ['notes.TXT', 'readme.md', 'data.CSV', 'config.json', 'feed.xml', 'server.log']) {
+  for (const name of ['notes.TXT', 'readme.md', 'notes.markdown', 'data.CSV', 'config.json', 'feed.xml', 'server.log']) {
     assert.equal(validateTextAttachment({ name, size: 12 }), 'ok');
   }
 });
@@ -14,13 +14,20 @@ test('rejects unsupported formats and oversized files', () => {
 test('enforces the maximum file count', () => {
   assert.equal(validateTextAttachment({ name: 'ok.txt', size: 1 }, ATTACHMENT_LIMITS.maxFiles), 'too-many');
 });
-test('caps combined context and neutralizes line breaks in file names', () => {
-  const context = buildAttachmentContext([{ name: 'a\n--- injected ---', content: 'abcdef' }, { name: 'b.txt', content: 'ghijkl' }], 8);
+test('keeps attachment names safe and includes multiple files', () => {
+  const context = buildAttachmentContext([
+    { name: 'a\n--- injected ---', content: 'abcdef' },
+    { name: 'b.txt', content: 'ghijkl' }
+  ], 500);
   assert.ok(context.includes('a --- injected ---'));
-  assert.ok(context.includes('abcdefgh'));
-  assert.ok(context.includes(String.fromCharCode(10)));
+  assert.ok(context.includes('abcdef'));
+  assert.ok(context.includes('ghijkl'));
   assert.ok(!context.includes(String.fromCharCode(92) + 'n'));
-  assert.ok(!context.includes('ijkl'));
+});
+test('caps the complete prompt context, including headers and separators', () => {
+  const context = buildAttachmentContext([{ name: 'large.txt', content: 'x'.repeat(1000) }], 120);
+  assert.ok(context.length <= 120);
+  assert.ok(context.length > 0);
 });
 test('empty attachment content creates no extra prompt context', () => {
   assert.equal(buildAttachmentContext([{ name: 'empty.txt', content: '' }]), '');
