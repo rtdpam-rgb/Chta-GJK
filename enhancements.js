@@ -76,6 +76,8 @@
         button.type = 'button';
         button.className = 'image-preview-thumb';
         button.title = file.name;
+        button.dataset.fileName = file.name;
+        button.dataset.fileSize = String(file.size);
         const image = document.createElement('img');
         image.src = reader.result;
         image.alt = file.name;
@@ -91,6 +93,22 @@
       reader.readAsDataURL(file);
     });
   }, true);
+
+  window.addEventListener('chta:attachment-removed', event => {
+    const {name, size} = event.detail || {};
+    const thumb = Array.from(previewTray.querySelectorAll('.image-preview-thumb')).find(item =>
+      item.dataset.fileName === name && item.dataset.fileSize === String(size));
+    if (thumb) thumb.remove();
+    if (!previewTray.querySelector('.image-preview-thumb')) previewTray.classList.add('hidden');
+  });
+  window.addEventListener('chta:attachments-cleared', () => {
+    previewTray.querySelectorAll('img').forEach(img => { img.removeAttribute('src'); });
+    previewTray.replaceChildren();
+    previewTray.classList.add('hidden');
+    previewImage.removeAttribute('src');
+    caption.textContent = '';
+    closeGallery();
+  });
 
   // Make image preview controls keyboard-accessible.
   previewTray.addEventListener('keydown', e => {
