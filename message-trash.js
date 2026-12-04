@@ -16,7 +16,8 @@
   dialog.setAttribute('aria-labelledby', 'messageTrashTitle');
   dialog.innerHTML = '<div class="message-trash-card"><header><div><h2 id="messageTrashTitle">Deleted messages</h2><p>Messages stay here on this device until restored or permanently removed.</p><label class="message-archive-search-label" for="messageTrashSearch">Search deleted messages</label><input id="messageTrashSearch" class="message-archive-search" type="search" placeholder="Search message text…" autocomplete="off"></div><button type="button" data-trash-close aria-label="Close recycle bin">×</button></header><div class="message-trash-list" aria-live="polite"></div><footer><button type="button" data-trash-empty class="trash-empty">Empty Recycle Bin</button><button type="button" data-trash-close>Close</button></footer></div>';
   document.body.append(dialog);
-  const list = dialog.querySelector('.message-trash-list');\n  const search = dialog.querySelector('#messageTrashSearch');
+  const list = dialog.querySelector('.message-trash-list');
+  const search = dialog.querySelector('#messageTrashSearch');
   const count = () => { const n = read().length; trigger.setAttribute('aria-label', 'Recycle Bin, ' + n + ' deleted messages'); trigger.title = 'Recycle Bin (' + n + ')'; trigger.dataset.trashCount = String(n); };
   function render() {
     const items = read();
@@ -41,7 +42,8 @@
   }
   function open() { render(); dialog.hidden = false; dialog.querySelector('[data-trash-close]').focus(); }
   function close() { dialog.hidden = true; trigger.focus(); }
-  trigger.addEventListener('click', open);\n  search.addEventListener('input', render);
+  trigger.addEventListener('click', open);
+  search.addEventListener('input', render);
   dialog.addEventListener('click', event => {
     if (event.target === dialog || event.target.closest('[data-trash-close]')) { close(); return; }
     if (event.target.closest('[data-trash-empty]')) {
