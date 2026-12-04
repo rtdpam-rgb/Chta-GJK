@@ -286,3 +286,12 @@ test('Library search ignores accents and combining marks', () => {
   assert.deepEqual(filterLibraryItems(items, 'naive cooperate').map(item => item.id), ['accented', 'plain']);
   assert.deepEqual(filterLibraryItems([{ id: 'decomposed', title: 'Cafe\u0301 notes', body: 'text' }], 'cafe notes').map(item => item.id), ['decomposed']);
 });
+
+
+test('chat import preview tolerates malformed existing folder metadata', () => {
+  const payload = { format: 'chta-gjk-local-backup', chats: [], folders: [{ id: 'new', name: 'Projects' }] };
+  assert.deepEqual(
+    summarizeChatImport(payload, [], [null, {}, { name: 42 }, { name: '  Work  ' }]),
+    { importableChats: 0, duplicateChats: 0, invalidChats: 0, newFolders: 1, limited: false }
+  );
+});
