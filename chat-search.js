@@ -24,7 +24,7 @@
     const text = String(value || '');
     const terms = query.trim().split(/\\s+/).filter(Boolean).sort((a,b) => b.length-a.length);
     if (!terms.length) { target.textContent = text; return; }
-    const escaped = terms.map(term => term.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&'));
+    const escaped = terms.map(term => term.replace(/[|\\\\{}()[\\]^$+*?.]/g, '\\const escaped = terms.map(term => term.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&'));'));
     let pattern;
     try { pattern = new RegExp('(' + escaped.join('|') + ')', 'giu'); }
     catch { target.textContent = text; return; }
