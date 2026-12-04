@@ -1,28 +1,37 @@
+function normalizeSearchText(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .toLocaleLowerCase()
+    .replace(/[\\p{P}\\p{S}]+/gu, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
+
 export function searchChats(chats, query) {
-  const terms = String(query || '').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const terms = normalizeSearchText(query).split(' ').filter(Boolean);
   if (!terms.length || !Array.isArray(chats)) return [];
 
   return chats.map(chat => {
     const title = typeof chat.title === 'string' && chat.title ? chat.title : 'New chat';
     const tag = typeof chat.tag === 'string' ? chat.tag : '';
     const messages = Array.isArray(chat.messages) ? chat.messages : [];
-    const titleText = title.toLocaleLowerCase();
-    const tagText = tag.toLocaleLowerCase();
+    const titleText = normalizeSearchText(title);
+    const tagText = normalizeSearchText(tag);
     const messageTexts = messages.map(item => typeof item?.text === 'string' ? item.text : '');
-    const allText = [titleText, tagText, ...messageTexts.map(value => value.toLocaleLowerCase())].join(' ');
+    const normalizedMessages = messageTexts.map(normalizeSearchText);
+    const allText = [titleText, tagText, ...normalizedMessages].join(' ');
     if (!terms.every(term => allText.includes(term))) return null;
 
     const matchingMessages = messages.map((item, index) => ({
       item,
-      index,
       text: messageTexts[index],
-      lower: messageTexts[index].toLocaleLowerCase()
-    })).filter(entry => terms.every(term => entry.lower.includes(term)));
+      normalized: normalizedMessages[index]
+    })).filter(entry => terms.every(term => entry.normalized.includes(term)));
     const bestMessage = matchingMessages[0];
     const tagMatches = terms.every(term => tagText.includes(term));
     const titleMatches = terms.every(term => titleText.includes(term));
     const sourceText = bestMessage?.text || (tagMatches ? 'Tag: ' + tag : title);
-    const sourceLower = sourceText.toLocaleLowerCase();
+    const sourceLower = normalizeSearchText(sourceText);
     const firstIndex = Math.max(0, sourceLower.indexOf(terms[0]));
     const snippet = sourceText.length > 140
       ? '…' + sourceText.slice(Math.max(0, firstIndex - 50), Math.min(sourceText.length, firstIndex + 90)) + '…'
