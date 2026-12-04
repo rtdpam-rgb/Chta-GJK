@@ -86,7 +86,7 @@ test('search treats invisible Unicode separators as word boundaries', () => {
     title: 'Weekend plans',
     messages: [{ role: 'user', text: 'Plan a weekend trip' }]
   }];
-  const results = searchChats(hiddenSeparatorChat, 'weekend\\u200Btrip');
+  const results = searchChats(hiddenSeparatorChat, 'weekend\u200Btrip');
   assert.equal(results.length, 1);
   assert.equal(results[0].id, 'hidden-separator');
 });
