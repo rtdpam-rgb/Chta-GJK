@@ -444,7 +444,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   window.ChtaGJKHistory = {
     previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },
     bulkAction(ids, action, folderId='') {
-      const chosen=new Set(Array.isArray(ids)?ids:[]); if(!chosen.size)return 0;
+      const chosen=new Set(Array.isArray(ids)?ids:[]); if(!chosen.size || !isBulkChatAction(action))return 0;
       if(action==='move' && folderId && !folders.some(folder=>folder.id===folderId))return 0;
       let changed=0; chats=chats.filter(chat=>{if(!chosen.has(chat.id))return true;changed++;if(action==='delete')return false;if(action==='archive'){chat.archived=true;chat.pinned=false;}else if(action==='pin')chat.pinned=true;else if(action==='unpin')chat.pinned=false;else if(action==='move')chat.folderId=folderId;else return true;chat.updated=Date.now();return true;});
       if(changed){persist();renderLists();} return changed;
