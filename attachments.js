@@ -62,7 +62,7 @@
   if (composer) {
     let dragDepth = 0;
     composer.addEventListener('dragenter', event => {
-      if (!event.dataTransfer?.types?.includes('Files')) return;
+      if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
       event.preventDefault();
       dragDepth++;
       composer.classList.add('is-file-drop-target');
