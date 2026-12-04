@@ -1,4 +1,6 @@
 /* Chta GJK — local history of user-message edits. */
+import { keepDialogFocus } from './dialog-utils.mjs';
+
 (() => {
   'use strict';
   const KEY = 'chta-gjk-message-versions-v1';
@@ -34,7 +36,7 @@
     });
     count();
   }
-  function open(){render();dialog.hidden=false;dialog.querySelector('[data-version-close]').focus();}
+  function open(){render();dialog.hidden=false;search.focus();}
   function close(){dialog.hidden=true;trigger.focus();}
   trigger.addEventListener('click',open);
   search.addEventListener('input',render);
@@ -56,7 +58,7 @@
     } else notify('Saved version removed');
     items.splice(index,1);write(items);render();
   });
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!dialog.hidden)close();});
+  document.addEventListener('keydown',event=>keepDialogFocus(event,dialog,close));
   window.ChtaGJKVersions={save(row){const text=row.querySelector('.bubble')?.textContent||'';if(!text.trim())return;const items=read();items.push({id:globalThis.crypto?.randomUUID?.()||'version-'+Date.now()+'-'+Math.random().toString(36).slice(2),text,position:Array.prototype.indexOf.call(messages.children,row),savedAt:new Date().toISOString()});if(write(items)){count();notify('Previous message version saved');}},refresh(){count();if(!dialog.hidden)render();}};
   count();
 })();
