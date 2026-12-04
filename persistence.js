@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, assessRecoveryRestoreProtection, assessRecoveryMonitorStatus, getRecoveryStorageHealth, repairRecoveryStorage, decideRecoverySnapshotSchedule } from './storage-recovery.mjs';
+import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot, readRecoverySnapshotById, compareRecoveryBackups, assessRecoveryRestoreProtection, assessRecoveryMonitorStatus, getRecoveryStorageHealth, repairRecoveryStorage, decideRecoverySnapshotSchedule, assessRecoverySnapshotQuality } from './storage-recovery.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
@@ -525,6 +525,13 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
     previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },
     inspectImportData(payload) { return inspectChatBackup(payload); },
     async listRecoverySnapshots() { return await listRecoverySnapshots(); },
+    async assessRecoverySnapshotQuality(snapshotId) {
+      const snapshots = await listRecoverySnapshots();
+      const metadata = snapshots.find(item => item.id === snapshotId);
+      if (!metadata) return null;
+      const backup = await readRecoverySnapshotById(snapshotId);
+      return assessRecoverySnapshotQuality({backup,createdAt:metadata.createdAt,integrityVerified:Boolean(backup)});
+    },
     async getStorageHealth() { return await getRecoveryStorageHealth(); },
     async runRecoveryMonitor() {
       const health = await getRecoveryStorageHealth();
