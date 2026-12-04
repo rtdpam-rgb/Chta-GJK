@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRecoveryRecords, createRecoveryEnvelope } from '../storage-recovery.mjs';
+import { analyzeRecoveryRecords, createRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
 
 const backup = { format: 'chta-gjk-local-backup', version: 2, chats: [{ id: 'chat-1', messages: [] }] };
 
@@ -28,4 +28,25 @@ test('handles empty and malformed record collections safely', () => {
     duplicateSnapshots: 0,
     latestSnapshotAt: null
   });
+});
+
+test('repair plan removes corruption and duplicate content but keeps newest valid snapshot', () => {
+  const older = createRecoveryEnvelope(backup, 100);
+  const newerDuplicate = createRecoveryEnvelope(backup, 200);
+  const distinct = createRecoveryEnvelope({ ...backup, chats: [{ id: 'chat-2', messages: [] }] }, 150);
+  const corrupted = { ...createRecoveryEnvelope(backup, 300), checksum: 'broken' };
+  const plan = planRecoveryRepair([older, newerDuplicate, distinct, corrupted]);
+  assert.deepEqual(plan.keepIds, [newerDuplicate.id, distinct.id]);
+  assert.deepEqual(plan.removeIds, [corrupted.id, older.id]);
+  assert.equal(plan.corruptedRemoved, 1);
+  assert.equal(plan.duplicatesRemoved, 1);
+  assert.equal(plan.excessRemoved, 0);
+});
+
+test('repair plan enforces snapshot retention limit', () => {
+  const records = Array.from({ length: 7 }, (_, index) =>
+    createRecoveryEnvelope({ ...backup, chats: [{ id: 'chat-' + index, messages: [] }] }, index + 1));
+  const plan = planRecoveryRepair(records, 5);
+  assert.equal(plan.keepIds.length, 5);
+  assert.equal(plan.excessRemoved, 2);
 });

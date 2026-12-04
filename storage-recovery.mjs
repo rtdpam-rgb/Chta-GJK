@@ -153,3 +153,61 @@ export async function getRecoveryStorageHealth(options = {}) {
     db?.close();
   }
 }
+
+export function planRecoveryRepair(records, limit = MAX_SNAPSHOTS) {
+  const items = Array.isArray(records) ? records : [];
+  const sorted = items.slice().sort((a, b) => (b?.createdAt || 0) - (a?.createdAt || 0));
+  const seenChecksums = new Set();
+  const keep = [];
+  const removeIds = [];
+  let corruptedRemoved = 0;
+  let duplicatesRemoved = 0;
+  let excessRemoved = 0;
+  for (const item of sorted) {
+    const valid = inspectRecoveryEnvelope(item);
+    if (!valid) {
+      if (typeof item?.id === 'string') removeIds.push(item.id);
+      corruptedRemoved++;
+      continue;
+    }
+    if (seenChecksums.has(item.checksum)) {
+      removeIds.push(item.id);
+      duplicatesRemoved++;
+      continue;
+    }
+    seenChecksums.add(item.checksum);
+    if (keep.length < limit) keep.push(item);
+    else {
+      removeIds.push(item.id);
+      excessRemoved++;
+    }
+  }
+  return { keepIds: keep.map(item => item.id), removeIds, corruptedRemoved, duplicatesRemoved, excessRemoved };
+}
+
+export async function repairRecoveryStorage(options = {}) {
+  let db;
+  try {
+    db = await openRecoveryDatabase(options.indexedDB);
+    const report = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.getAll();
+      let result;
+      request.onsuccess = () => {
+        const plan = planRecoveryRepair(request.result);
+        plan.removeIds.forEach(id => store.delete(id));
+        result = { available: true, removed: plan.removeIds.length, ...plan };
+      };
+      request.onerror = () => reject(request.error || new Error('Could not inspect recovery records'));
+      tx.oncomplete = () => resolve(result || { available: true, removed: 0, keepIds: [], removeIds: [], corruptedRemoved: 0, duplicatesRemoved: 0, excessRemoved: 0 });
+      tx.onerror = () => reject(tx.error || new Error('Recovery repair failed'));
+      tx.onabort = () => reject(tx.error || new Error('Recovery repair aborted'));
+    });
+    return report;
+  } catch (_) {
+    return { available: false, removed: 0, keepIds: [], removeIds: [], corruptedRemoved: 0, duplicatesRemoved: 0, excessRemoved: 0 };
+  } finally {
+    db?.close();
+  }
+}
