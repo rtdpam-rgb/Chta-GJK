@@ -14,6 +14,9 @@ test('accepts a version 2 full backup without profile data', () => {
     duplicateChats: 0,
     invalidChats: 0,
     newFolders: 0,
+    duplicateFolders: 0,
+    invalidFolders: 0,
+    folderLimitSkipped: 0,
     limited: false
   });
 });
@@ -39,4 +42,33 @@ test('counts duplicate and invalid chats without treating them as importable', (
   assert.equal(summary.importableChats, 1);
   assert.equal(summary.duplicateChats, 2);
   assert.equal(summary.invalidChats, 2);
+});
+
+test('reports duplicate and malformed folders in the restore preview', () => {
+  const summary = summarizeChatImport({
+    format: 'chta-gjk-local-backup',
+    chats: [],
+    folders: [
+      { id: 'existing-id', name: 'Other name' },
+      { id: 'new-id', name: 'Existing name' },
+      { id: 'new-id', name: 'Repeated id' },
+      { id: '', name: 'Invalid id' },
+      { id: 'new-folder', name: 'New folder' }
+    ]
+  }, [], [{ id: 'existing-id', name: 'Stored folder' }, { id: 'stored-name', name: 'Existing name' }]);
+  assert.equal(summary.newFolders, 1);
+  assert.equal(summary.duplicateFolders, 3);
+  assert.equal(summary.invalidFolders, 1);
+  assert.equal(summary.folderLimitSkipped, 0);
+});
+
+test('reports folders omitted by the 100-folder safety limit', () => {
+  const existing = Array.from({ length: 100 }, (_, index) => ({ id: 'f' + index, name: 'Folder ' + index }));
+  const summary = summarizeChatImport({
+    format: 'chta-gjk-local-backup',
+    chats: [],
+    folders: [{ id: 'extra', name: 'Extra folder' }]
+  }, [], existing);
+  assert.equal(summary.newFolders, 0);
+  assert.equal(summary.folderLimitSkipped, 1);
 });
