@@ -631,3 +631,14 @@ body.light .message.message-selected .bubble{outline-color:var(--accent)}
   .message-actions button[aria-pressed="true"]{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
   body.light .message-actions button{background:#fff;border-color:#e2e2e2}
 }
+
+
+/* Accessible inline history filter */
+.history-filter-wrap{display:flex;align-items:center;gap:8px;margin:8px 2px 4px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.history-filter-wrap[hidden]{display:none}
+.history-filter-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:12px}
+.history-filter-wrap input::placeholder{color:var(--muted)}
+.history-filter-count{flex:0 0 auto;color:var(--muted);font-size:10px}
+.history-item[hidden]{display:none!important}
+.history-filter-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 16%,transparent)}
+@media(max-width:760px){.history-filter-wrap{margin:7px 1px 4px;padding:9px 10px}.history-filter-wrap input{font-size:13px;min-height:24px}}
