@@ -252,7 +252,6 @@ export function normalizeStoredChat(raw, remainingChars = 2_000_000) {
   if (!id) return null;
   const safeMessages = sanitizeImportedMessages(raw.messages, remainingChars);
   return {
-    ...raw,
     id,
     title: raw.title.trim().slice(0, 80) || 'New chat',
     messages: safeMessages.messages,
@@ -266,6 +265,22 @@ export function normalizeStoredChat(raw, remainingChars = 2_000_000) {
   };
 }
 
+export function normalizeStoredFolders(rawFolders) {
+  if (!Array.isArray(rawFolders)) return [];
+  const ids = new Set();
+  const names = new Set();
+  const folders = [];
+  for (const raw of rawFolders.slice(0, 100)) {
+    const folder = normalizeImportedFolder(raw);
+    if (!folder) continue;
+    const nameKey = folder.name.toLocaleLowerCase();
+    if (ids.has(folder.id) || names.has(nameKey)) continue;
+    ids.add(folder.id);
+    names.add(nameKey);
+    folders.push(folder);
+  }
+  return folders;
+}
 
 export function sanitizeImportedMessages(messages, remainingChars = 2_000_000) {
   if (!Array.isArray(messages)) return { messages: [], consumedChars: 0 };
