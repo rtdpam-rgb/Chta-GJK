@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { normalizeStoredChat, normalizeStoredFolders } from '../workspace-utils.mjs';
+import { normalizeStoredChat, normalizeStoredFolders, normalizeStoredChats } from '../workspace-utils.mjs';
 
 const persistence = await readFile(new URL('../persistence.js', import.meta.url), 'utf8');
 
@@ -65,9 +65,14 @@ test('autosave flushes the active conversation on blur and app lifecycle changes
   assert.match(persistence, /window\.addEventListener\('beforeunload',\s*saveBeforeLeaving\)/);
 });
 
-test('history restore validates the active conversation and avoids duplicate ids', () => {
-  assert.match(persistence, /const knownIds = new Set\(\)/);
-  assert.match(persistence, /knownIds\.has\(chat\.id\)/);
+test('history restore validates the active conversation and avoids duplicate normalized ids', () => {
+  assert.match(persistence, /chats = normalizeStoredChats\(stored\)/);
   assert.match(persistence, /if \(!chats\.some\(c => c\.id === activeId && !c\.archived\)\)/);
-  assert.match(persistence, /chat\.draft = typeof chat\?\.draft === 'string' \? chat\.draft : ''/);
+  const restored = normalizeStoredChats([
+    { id: 'same', title: 'First', messages: [] },
+    { id: ' same ', title: 'Duplicate', messages: [] },
+    { id: 'next', title: 'Next', messages: [] }
+  ], 2);
+  assert.deepEqual(restored.map(chat => chat.title), ['First', 'Next']);
+  assert.equal(normalizeStoredChat({ id: 'draft', title: 'Draft', messages: [], draft: 'unsent' }).draft, 'unsent');
 });
