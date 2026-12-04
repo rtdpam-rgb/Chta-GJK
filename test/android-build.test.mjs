@@ -61,4 +61,8 @@ test('service worker routes reminder notification clicks back into the app', asy
   const worker = await readFile(new URL('../service-worker.js', import.meta.url), 'utf8');
   assert.ok(worker.includes("addEventListener('notificationclick'"));
   assert.ok(worker.includes('CHTA_GJK_OPEN_ENCRYPTED_BACKUP'));
+  assert.ok(worker.includes("openWindow('./?backupReminder=1')"));
+  const scheduler = await readFile(new URL('../backup-scheduler.js', import.meta.url), 'utf8');
+  assert.ok(scheduler.includes("searchParams.get('backupReminder') === '1'"));
+  assert.ok(scheduler.includes('window.setTimeout(openEncryptedBackup, 500)'));
 });
