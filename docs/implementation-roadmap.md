@@ -1,3 +1,9 @@
+## Version 3.17.0 progress
+- Added compact emoji reactions (👍, ❤️, 😂, 😮, 🎉) to user and assistant messages.
+- Added accessible reaction picker controls, pressed-state feedback and one active reaction per message; choosing the same reaction toggles it off.
+- Added unit tests for supported choices, toggling, replacement and invalid values.
+- Reactions are currently attached to the rendered conversation view and are not synced or persisted across reloads.
+
 ## Version 3.16.1 quality fixes
 - Fixed Unicode-safe transcript whitespace normalization so dictation no longer drops Latin characters or leaves repeated spaces.
 - Updated the offline-shell regression assertion to track the current cache version.
