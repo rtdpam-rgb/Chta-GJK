@@ -69,7 +69,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.
 function renderAssistantContent(container,source){
  container.replaceChildren();
  const addInline=(parent,value)=>{
-  const pattern=/(\x60[^\x60]+?\x60|\\*\\*[^*]+?\\*\\*|\\*[^*]+?\\*|\\[[^\\]]+\\]\\(https?:\\/\\/[^\\s)]+\\))/g;
+  const pattern=/(\x60[^\x60]+?\x60|\*\*[^*]+?\*\*|\*[^*]+?\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
   let last=0,match;
   while((match=pattern.exec(value))){
    if(match.index>last)parent.append(document.createTextNode(value.slice(last,match.index)));
@@ -82,15 +82,15 @@ function renderAssistantContent(container,source){
   }
   if(last<value.length)parent.append(document.createTextNode(value.slice(last)));
  };
- const lines=String(source||'').replace(/\\r\\n?/g,'\\n').split('\\n');let paragraph=[],list=null;
+ const lines=String(source||'').replace(/\r\n?/g,'\n').split('\n');let paragraph=[],list=null;
  const flushParagraph=()=>{if(!paragraph.length)return;const p=document.createElement('p');addInline(p,paragraph.join(' '));container.append(p);paragraph=[];};
  const flushList=()=>{if(!list)return;container.append(list);list=null;};
  for(let i=0;i<lines.length;i++){
-  const line=lines[i],fence=line.match(/^\\s*\x60\x60\x60([^\x60]*)$/);
-  if(fence){flushParagraph();flushList();const codeLines=[];i++;while(i<lines.length&&!/^\\s*\x60\x60\x60\\s*$/.test(lines[i]))codeLines.push(lines[i++]);const wrap=document.createElement('div');wrap.className='code-block';const head=document.createElement('div');head.className='code-block-head';const lang=document.createElement('span');lang.textContent=(fence[1]||'code').trim()||'code';const copy=document.createElement('button');copy.type='button';copy.className='code-copy';copy.textContent='Copy code';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(codeLines.join('\\n'));copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy code',1400);}catch{toast('Could not copy code');}});head.append(lang,copy);const pre=document.createElement('pre'),code=document.createElement('code');code.textContent=codeLines.join('\\n');pre.append(code);wrap.append(head,pre);container.append(wrap);continue;}
+  const line=lines[i],fence=line.match(/^\s*\x60\x60\x60([^\x60]*)$/);
+  if(fence){flushParagraph();flushList();const codeLines=[];i++;while(i<lines.length&&!/^\s*\x60\x60\x60\s*$/.test(lines[i]))codeLines.push(lines[i++]);const wrap=document.createElement('div');wrap.className='code-block';const head=document.createElement('div');head.className='code-block-head';const lang=document.createElement('span');lang.textContent=(fence[1]||'code').trim()||'code';const copy=document.createElement('button');copy.type='button';copy.className='code-copy';copy.textContent='Copy code';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(codeLines.join('\n'));copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy code',1400);}catch{toast('Could not copy code');}});head.append(lang,copy);const pre=document.createElement('pre'),code=document.createElement('code');code.textContent=codeLines.join('\n');pre.append(code);wrap.append(head,pre);container.append(wrap);continue;}
   if(!line.trim()){flushParagraph();flushList();continue;}
-  const heading=line.match(/^#{1,3}\\s+(.+)$/);if(heading){flushParagraph();flushList();const h=document.createElement('h'+Math.min(line.match(/^#+/)[0].length+1,4));addInline(h,heading[1]);container.append(h);continue;}
-  const item=line.match(/^\\s*[-*+]\\s+(.+)$/),numbered=line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+  const heading=line.match(/^#{1,3}\s+(.+)$/);if(heading){flushParagraph();flushList();const h=document.createElement('h'+Math.min(line.match(/^#+/)[0].length+1,4));addInline(h,heading[1]);container.append(h);continue;}
+  const item=line.match(/^\s*[-*+]\s+(.+)$/),numbered=line.match(/^\s*\d+[.)]\s+(.+)$/);
   if(item||numbered){flushParagraph();const tag=numbered?'ol':'ul';if(!list||list.tagName.toLowerCase()!==tag){flushList();list=document.createElement(tag);}const li=document.createElement('li');addInline(li,(item||numbered)[1]);list.append(li);continue;}
   flushList();paragraph.push(line.trim());
  }
