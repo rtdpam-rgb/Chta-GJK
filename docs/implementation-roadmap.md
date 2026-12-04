@@ -1,3 +1,7 @@
+## Version 2.5.2 progress
+- Prevented duplicate submissions during asynchronous attachment reads.
+- Kept the composer send/busy state consistent across attachment reading, API requests and errors.
+
 ## Version 2.5.1 progress
 - Added drag-and-drop of supported text files directly onto the message composer.
 - Added a visible drop-target state and clear feedback when unsupported file types are skipped.
