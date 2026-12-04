@@ -1,5 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
+import { saveRecoverySnapshot, listRecoverySnapshots, readLatestRecoverySnapshot } from './storage-recovery.mjs';
 import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
@@ -98,6 +99,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
     saveTimer = setTimeout(() => {
       try {
         saveAutoBackupSnapshot();
+        const recoveryBackup = {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
+        saveRecoverySnapshot(recoveryBackup);
         localStorage.setItem(KEY, JSON.stringify(chats));
         localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
         if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
@@ -489,6 +492,29 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
   window.ChtaGJKHistory = {
     previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },
     inspectImportData(payload) { return inspectChatBackup(payload); },
+    async listRecoverySnapshots() { return await listRecoverySnapshots(); },
+    async restoreFromIndexedDB() {
+      const backup = await readLatestRecoverySnapshot();
+      if (!backup || !inspectChatBackup(backup) || !Array.isArray(backup.chats)) return 0;
+      saveAutoBackupSnapshot(true);
+      const restoredFolders = (Array.isArray(backup.folders) ? backup.folders : []).slice(0,100).map(normalizeImportedFolder).filter(Boolean);
+      const seenIds = new Set();
+      const restoredChats = [];
+      let remainingChars = 2_000_000;
+      for (const raw of backup.chats.slice(0,500)) {
+        const chat = normalizeImportedChat(raw);
+        if (!chat || seenIds.has(chat.id)) continue;
+        seenIds.add(chat.id);
+        const clean = sanitizeImportedMessages(raw.messages, remainingChars);
+        remainingChars -= clean.consumedChars;
+        restoredChats.push({...chat,messages:clean.messages});
+      }
+      if (!restoredChats.length) return 0;
+      folders = restoredFolders; chats = restoredChats;
+      if (!chats.some(chat => chat.id === activeId && !chat.archived)) activeId = chats.find(chat => !chat.archived)?.id || chats[0].id;
+      persist(); renderLists(); renderChat(current());
+      return chats.length;
+    },
     listAutoBackups() {
       try {
         return JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]')
