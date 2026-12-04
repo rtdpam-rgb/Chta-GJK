@@ -96,3 +96,16 @@ test('recognizes folder references restored through a matching existing folder n
   assert.equal(summary.newFolders, 0);
   assert.equal(summary.chatsWithUnrestoredFolder, 0);
 });
+
+test('counts repeated imported folder names as a duplicate instead of creating two folders', () => {
+  const summary = summarizeChatImport({
+    format: 'chta-gjk-local-backup',
+    chats: [],
+    folders: [
+      { id: 'folder-a', name: 'Shared name' },
+      { id: 'folder-b', name: ' shared NAME ' }
+    ]
+  });
+  assert.equal(summary.newFolders, 1);
+  assert.equal(summary.duplicateFolders, 1);
+});
