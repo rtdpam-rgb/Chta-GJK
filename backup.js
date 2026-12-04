@@ -4,7 +4,7 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><button type="button" id="storageHealth" title="Check recovery snapshot integrity">Storage Health</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><button type="button" id="restoreIndexedDB" title="Recover a verified IndexedDB snapshot">Storage Recover</button><button type="button" id="storageHealth" title="Check recovery snapshot integrity">Storage Health</button><button type="button" id="storageRepair" title="Remove damaged or repeated recovery snapshots">Storage Repair</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const notify = message => {
@@ -57,6 +57,19 @@
       ? `Storage check: ${health.verifiedSnapshots} verified, ${health.corruptedSnapshots} corrupted, ${health.duplicateSnapshots} duplicate snapshot(s).`
       : `Storage check passed: ${health.verifiedSnapshots} verified snapshot(s), no corruption detected.`;
     notify(message);
+  });
+  controls.querySelector('#storageRepair').addEventListener('click', async () => {
+    const api = window.ChtaGJKHistory;
+    if (!api) { notify('Chat history is not ready yet'); return; }
+    const health = await api.getStorageHealth();
+    if (!health.available) { notify('Recovery storage is not available in this browser'); return; }
+    if (!health.corruptedSnapshots && !health.duplicateSnapshots && health.totalSnapshots <= 5) {
+      notify('Storage is already healthy; no repair is needed'); return;
+    }
+    if (!window.confirm('Repair recovery storage?\n\nThis removes corrupted, duplicate and excess recovery snapshots. Your chat list and verified unique snapshots are kept.')) return;
+    const report = await api.repairRecoveryStorage();
+    if (!report.available) { notify('Storage repair could not be completed'); return; }
+    notify('Storage repaired: ' + report.removed + ' snapshot(s) removed; ' + report.keepIds.length + ' kept');
   });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
