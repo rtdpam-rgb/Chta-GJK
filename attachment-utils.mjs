@@ -2,7 +2,7 @@ export const ATTACHMENT_LIMITS = Object.freeze({ maxFiles: 10, maxFileBytes: 2 *
 export const SUPPORTED_TEXT_EXTENSIONS = Object.freeze(['txt', 'md', 'markdown', 'csv', 'json', 'xml', 'log']);
 
 export function validateTextAttachment(file, currentCount = 0) {
-  if (!file || typeof file.name !== 'string' || !Number.isFinite(file.size)) return 'invalid';
+  if (!file || typeof file.name !== 'string' || !Number.isFinite(file.size) || file.size < 0 || !Number.isInteger(currentCount) || currentCount < 0) return 'invalid';
   const extension = file.name.split('.').pop()?.toLowerCase() || '';
   if (!SUPPORTED_TEXT_EXTENSIONS.includes(extension)) return 'unsupported';
   if (file.size > ATTACHMENT_LIMITS.maxFileBytes) return 'too-large';
