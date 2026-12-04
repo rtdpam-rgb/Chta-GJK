@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.2.0
+## Current build: v3.3.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -42,6 +42,25 @@ Requirements: Node.js 20 or newer.
 5. Run the automated checks with `npm test` (42 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.3.0 — native Android build pipeline
+
+- Added a dedicated web build step that copies only the required frontend assets into `www/`, keeping backend files and environment secrets out of the native app bundle.
+- Added Capacitor 8 configuration and Android platform dependencies.
+- Added an Android GitHub Actions workflow that creates the native Android project, syncs the web app, builds a debug APK and uploads it as a workflow artifact.
+- Added Android WebView CORS support for Capacitor's default `https://localhost` origin as well as `capacitor://localhost`.
+- The generated debug APK is unsigned for Play Store release; it can be installed for testing after enabling installation from the chosen source. A production release needs a securely managed signing key.
+
+### Build the Android debug APK
+
+1. Install Node.js 22 and Java 21.
+2. Run `npm install`.
+3. Run `npm run build:web` to create the clean `www/` frontend bundle.
+4. Run `npx cap add android` once, then `npm run android:sync`.
+5. Open the `android/` project in Android Studio or run `cd android && ./gradlew assembleDebug`.
+6. Find the APK at `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+You can also run the **Android debug APK** workflow from GitHub Actions and download its `chta-gjk-debug-apk` artifact. The workflow builds a debug APK; it is not a signed Play Store release.
 
 ## Version 3.2.0 — Android API connection groundwork
 
@@ -125,7 +144,7 @@ This PWA step does not create a signed APK. A native Android package still requi
 - Messages sent to `/api/chat` are forwarded to the configured AI provider. Review that provider's data-use and retention terms before sending sensitive information.
 - JSON backup files are user-managed; keep them private because they may contain conversation text.
 - Text attachments support TXT, MD, CSV, JSON, XML and LOG files up to 2 MB each (10 files maximum). Their text is read in the browser and included in the next chat prompt; files are not uploaded or stored by the app. PDF/DOC parsing, binary uploads, voice, connected apps and login are not connected. Profile preferences are saved locally on this browser only.
-- An installable Android-friendly PWA is available; a native signed APK is not yet available.
+- An installable Android-friendly PWA and automated native Android debug APK build pipeline are available; a signed release APK still requires release signing.
 
 ## Security direction
 
