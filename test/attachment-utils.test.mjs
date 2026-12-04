@@ -25,7 +25,7 @@ test('keeps attachment names safe and includes multiple files', () => {
   assert.ok(!context.includes(String.fromCharCode(92) + 'n'));
 });
 test('caps the complete prompt context, including headers and separators', () => {
-  const context = buildAttachmentContext([{ name: 'large.txt', content: 'x'.repeat(1000) }], 200;
+  const context = buildAttachmentContext([{ name: 'large.txt', content: 'x'.repeat(1000) }], 200);
   assert.ok(context.length <= 200);
   assert.ok(context.length > 0);
 });
