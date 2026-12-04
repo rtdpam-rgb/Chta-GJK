@@ -267,7 +267,7 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
 
-$('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));selectTab('general');
+$('#modelOpen').addEventListener('click',()=>{openModal('settingsModal');selectTab('connection');$('#apiServerUrl')?.focus();});selectTab('general');
 
 const collapseSidebarButton=$('#collapseSidebar');
 function setSidebarCollapsed(collapsed){
