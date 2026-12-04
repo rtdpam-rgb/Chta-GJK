@@ -71,3 +71,34 @@ test('null or non-object options do not crash context building', () => {
   assert.deepEqual(buildChatRequestHistory(rows, null), rows);
   assert.deepEqual(buildChatRequestHistory(rows, 'invalid'), rows);
 });
+
+test('edit target takes precedence and later conversation turns stay excluded', () => {
+  const result = buildChatRequestHistory(rows, {
+    editIndex: 2,
+    regenerateIndex: 3,
+    editedText: 'Corrected second question'
+  });
+  assert.deepEqual(result, [
+    { role: 'user', content: 'First question' },
+    { role: 'assistant', content: 'First answer' },
+    { role: 'user', content: 'Corrected second question' }
+  ]);
+});
+
+test('out-of-range action indexes leave the conversation unchanged', () => {
+  assert.deepEqual(
+    buildChatRequestHistory(rows, { editIndex: 99, regenerateIndex: -2 }),
+    rows
+  );
+});
+
+test('context limit is capped at 150 even when a larger value is requested', () => {
+  const many = Array.from({ length: 180 }, (_, index) => ({
+    role: index % 2 ? 'assistant' : 'user',
+    content: 'message ' + index
+  }));
+  const result = buildChatRequestHistory(many, { limit: 1000 });
+  assert.equal(result.length, 150);
+  assert.equal(result[0].content, 'message 30');
+  assert.equal(result.at(-1).content, 'message 179');
+});
