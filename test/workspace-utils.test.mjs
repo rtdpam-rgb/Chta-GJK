@@ -194,3 +194,20 @@ test('claims normalized imported chat ids and rejects collisions after truncatio
   assert.equal(claimImportedChatId(42, known), '');
   assert.equal(claimImportedChatId('valid', null), '');
 });
+
+test('summarizes selected export imports, duplicates, invalid chats and new folders', () => {
+  const payload = {
+    format: 'chta-gjk-chat-export',
+    conversations: [
+      { id: 'existing', messages: [] },
+      { id: 'fresh', messages: [{ role: 'user', text: 'Hi' }] },
+      { id: '', messages: [] },
+      null
+    ],
+    folders: [{ id: 'new', name: 'Projects' }, { id: 'old', name: 'Work' }]
+  };
+  assert.deepEqual(summarizeChatImport(payload, [{ id: 'existing' }], [{ id: 'w', name: 'Work' }]), {
+    importableChats: 1, duplicateChats: 1, invalidChats: 2, newFolders: 1, limited: false
+  });
+  assert.equal(summarizeChatImport({ format: 'unknown' }), null);
+});
