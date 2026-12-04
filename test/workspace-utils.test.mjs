@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction, setLibraryCategory } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -424,4 +424,13 @@ test('sanitizes only the newest 150 messages and handles invalid character budge
   assert.equal(result.messages[0].text, '1');
   assert.equal(result.messages.at(-1).text, '150');
   assert.deepEqual(sanitizeImportedMessages(messages, Number.NaN), { messages: [], consumedChars: 0 });
+});
+
+
+test('bulk updates Library categories only for selected notes and defaults blank categories',()=>{
+ const items=[{id:'a',category:'Work'},{id:'b',category:'Study'},{id:'c'}];
+ const count=setLibraryCategory(items,['a','c','missing'],' Reference ');
+ assert.equal(count,2);assert.equal(items[0].category,'Reference');assert.equal(items[1].category,'Study');assert.equal(items[2].category,'Reference');
+ assert.ok(items[0].updatedAt);assert.equal(setLibraryCategory(items,['b'],'   '),1);assert.equal(items[1].category,'General');
+ assert.equal(setLibraryCategory(null,['a'],'Work'),0);assert.equal(setLibraryCategory(items,[],'Work'),0);
 });
