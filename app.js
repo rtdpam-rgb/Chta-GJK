@@ -66,7 +66,7 @@ searchResults?.addEventListener('keydown',event=>{
  else focusSearchResult(current-1);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
-function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
+function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="bookmark" title="Bookmark response">☆ Bookmark</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 let activeChatRequest=null;
 let regeneratePending=false;
@@ -402,6 +402,42 @@ messages.addEventListener('click', event => {
    } catch {
      toast('Could not save: browser storage may be full');
    }
+ } else if (action === 'bookmark' && row.classList.contains('assistant')) {
+   const text = bubble?.textContent?.trim() || '';
+   if (!text) { toast('There is no response text to bookmark'); return; }
+   const key = 'chta-gjk-library-v1';
+   let items = [];
+   try {
+     const stored = JSON.parse(localStorage.getItem(key) || '[]');
+     if (Array.isArray(stored)) items = stored;
+   } catch {}
+   const existingIndex = items.findIndex(item => item && item.category === 'Bookmarks' && item.body === text);
+   if (existingIndex >= 0) {
+     items.splice(existingIndex, 1);
+     try {
+       localStorage.setItem(key, JSON.stringify(items));
+       button.classList.remove('active');
+       button.textContent = '☆ Bookmark';
+       button.setAttribute('aria-pressed', 'false');
+       toast('Bookmark removed from Library');
+     } catch { toast('Could not update bookmark'); }
+     return;
+   }
+   const title = text.split(/\\s+/).slice(0, 7).join(' ').slice(0, 76) || 'Bookmarked response';
+   items.push({
+     id: globalThis.crypto?.randomUUID?.() || 'bookmark-' + Date.now(),
+     title: title + (text.length > title.length ? '…' : ''),
+     body: text.slice(0, 6000),
+     category: 'Bookmarks',
+     createdAt: new Date().toISOString()
+   });
+   try {
+     localStorage.setItem(key, JSON.stringify(items));
+     button.classList.add('active');
+     button.textContent = '★ Bookmarked';
+     button.setAttribute('aria-pressed', 'true');
+     toast('Response added to Bookmarks in your Library');
+   } catch { toast('Could not bookmark: browser storage may be full'); }
  } else if (action === 'copy') {
    const text = bubble?.textContent || '';
    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
