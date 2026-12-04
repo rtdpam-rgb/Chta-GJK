@@ -201,6 +201,7 @@ test('static server serves the offline service worker as JavaScript', async () =
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /javascript/);
     assert.match(await response.text(), /chta-gjk-shell-v3\.8\.0/);
+    assert.match(await response.text(), /settings-polish\\.js/);
   });
 });
 
