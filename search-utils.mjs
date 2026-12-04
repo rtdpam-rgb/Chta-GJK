@@ -32,7 +32,10 @@ export function searchChats(chats, query) {
     const titleMatches = terms.every(term => titleText.includes(term));
     const sourceText = bestMessage?.text || (tagMatches ? 'Tag: ' + tag : title);
     const sourceLower = normalizeSearchText(sourceText);
-    const firstIndex = Math.max(0, sourceLower.indexOf(terms[0]));
+    // Prefer the original-text offset so punctuation/spacing normalization does
+    // not shift the snippet window away from the actual match.
+    const rawIndex = sourceText.toLocaleLowerCase().indexOf(terms[0]);
+    const firstIndex = Math.max(0, rawIndex >= 0 ? rawIndex : sourceLower.indexOf(terms[0]));
     const snippet = sourceText.length > 140
       ? '…' + sourceText.slice(Math.max(0, firstIndex - 50), Math.min(sourceText.length, firstIndex + 90)) + '…'
       : sourceText;
