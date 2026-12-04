@@ -475,9 +475,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
     } else if (action === 'moveFolder') {
       const choices = ['No folder', ...folders.map(folder => folder.name)];
-      const answer = prompt('Move chat to folder:
-' + choices.map((name,index)=>`${index}: ${name}`).join('
-'), '0');
+      const answer = prompt('Move chat to folder:\n' + choices.map((name,index)=>`${index}: ${name}`).join('\n'), '0');
       if (answer !== null) { const index=Number(answer); if(Number.isInteger(index)&&index>=0&&index<choices.length){ chat.folderId=index===0?'':folders[index-1].id; chat.updated=Date.now(); persist(); renderLists(); status.textContent=index===0?'● Chat removed from folder':'● Chat moved to folder'; } }
     } else if (action === 'tag') {
       const value = prompt('Add a short tag (leave empty to remove)', chat.tag || '');
