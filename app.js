@@ -113,9 +113,9 @@ async function send(){
   while(true){
    const {value,done}=await reader.read();if(done)break;
    buffer+=decoder.decode(value,{stream:true});
-   const events=buffer.split(/\\r?\\n\\r?\\n/);buffer=events.pop()||'';
+   const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';
    for(const eventText of events){
-    const dataLine=eventText.split(/\\r?\\n/).find(line=>line.startsWith('data:'));
+    const dataLine=eventText.split(/\r?\n/).find(line=>line.startsWith('data:'));
     if(!dataLine)continue;
     let event;try{event=JSON.parse(dataLine.slice(5).trim())}catch{continue;}
     if(event.error)throw new Error(event.error);
