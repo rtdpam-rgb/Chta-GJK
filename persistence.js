@@ -17,7 +17,7 @@
   document.querySelector('.composer-hint')?.prepend(status);
 
   const makeId = () => 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const readMessages = () => [...messages.querySelectorAll('.message')].map(row => ({
+  const readMessages = () => [...messages.querySelectorAll('.message')].filter(row => row.dataset.contextExclude !== 'true').map(row => ({
     role: row.classList.contains('user') ? 'user' : 'assistant',
     text: row.querySelector('.bubble')?.textContent || ''
   })).filter(m => m.text.trim()).slice(-150);
