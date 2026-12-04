@@ -1,6 +1,6 @@
 /* Chta GJK — local history of user-message edits. */
 import { keepDialogFocus } from './dialog-utils.mjs';
-import { removeItemAfterSuccessfulWrite } from './storage-utils.mjs';
+import { isRelevantStorageEvent, removeItemAfterSuccessfulWrite } from './storage-utils.mjs';
 
 (() => {
   'use strict';
@@ -62,5 +62,10 @@ import { removeItemAfterSuccessfulWrite } from './storage-utils.mjs';
   });
   document.addEventListener('keydown',event=>keepDialogFocus(event,dialog,close));
   window.ChtaGJKVersions={save(row){const text=row.querySelector('.bubble')?.textContent||'';if(!text.trim())return;const items=read();items.push({id:globalThis.crypto?.randomUUID?.()||'version-'+Date.now()+'-'+Math.random().toString(36).slice(2),text,position:Array.prototype.indexOf.call(messages.children,row),savedAt:new Date().toISOString()});if(write(items)){count();notify('Previous message version saved');}},refresh(){count();if(!dialog.hidden)render();}};
+  window.addEventListener('storage', event => {
+    if (!isRelevantStorageEvent(event, KEY)) return;
+    count();
+    if (!dialog.hidden) render();
+  });
   count();
 })();
