@@ -1,3 +1,8 @@
+## Version 3.16.1 quality fixes
+- Fixed Unicode-safe transcript whitespace normalization so dictation no longer drops Latin characters or leaves repeated spaces.
+- Updated the offline-shell regression assertion to track the current cache version.
+- Added a follow-up CI validation pass for the voice dictation release.
+
 ## Version 3.16.0 progress
 - Replaced the voice-interface placeholder with browser speech-recognition dictation for supported browsers.
 - Added Hindi, English (India) and English (US) recognition language choices, start/stop controls, live status feedback and graceful unsupported/permission error handling.
