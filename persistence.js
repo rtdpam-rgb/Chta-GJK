@@ -1,6 +1,6 @@
 import { normalizeReaction } from './reaction-utils.mjs';
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapshot, createChatExportBundle, createChatMarkdownExport, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, inspectChatBackup, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -16,6 +16,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
   const SORT_KEY = 'chta-gjk-history-sort-v1';
   const FOLDER_SORT_KEY = 'chta-gjk-folder-sort-v1';
+  const AUTO_BACKUP_KEY = 'chta-gjk-auto-backups-v1';
   const historySort = document.querySelector('#historySort');
   let folderSortPreferences = {};
   try {
@@ -77,15 +78,30 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   let restoring = false, creatingNew = false, saveTimer;
 
   const current = () => chats.find(c => c.id === activeId);
+  function saveAutoBackupSnapshot(force = false) {
+    try {
+      const backup = {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
+      const serialized = JSON.stringify(backup);
+      if (serialized.length > 500_000) return false;
+      const existing = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]');
+      const snapshot = {id:'auto-'+Date.now().toString(36),createdAt:Date.now(),backup};
+      const next = appendAutoBackupSnapshot(existing, snapshot, 3, force ? 0 : 60_000);
+      if (next.length !== (Array.isArray(existing) ? existing.length : 0) || next[next.length-1]?.id === snapshot.id) {
+        localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(next));
+      }
+      return true;
+    } catch (_) { return false; }
+  }
   function persist() {
     clearTimeout(saveTimer);
     status.textContent = '● Saving…';
     saveTimer = setTimeout(() => {
       try {
+        saveAutoBackupSnapshot();
         localStorage.setItem(KEY, JSON.stringify(chats));
         localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
         if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
-        status.textContent = '● All chats saved locally';
+        status.textContent = '● All chats saved locally · Auto-backup on';
       } catch (_) { status.textContent = '! Browser storage full'; }
     }, 180);
   }
@@ -473,6 +489,41 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   window.ChtaGJKHistory = {
     previewImportData(payload) { return summarizeChatImport(payload, chats, folders); },
     inspectImportData(payload) { return inspectChatBackup(payload); },
+    listAutoBackups() {
+      try {
+        return JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]')
+          .filter(item => item && item.backup && inspectChatBackup(item.backup))
+          .map(item => ({id:item.id,createdAt:item.createdAt,chatCount:item.backup.chats?.length || item.backup.conversations?.length || 0}));
+      } catch (_) { return []; }
+    },
+    restoreLatestAutoBackup() {
+      let snapshots = [];
+      try { snapshots = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]'); } catch (_) {}
+      const snapshot = Array.isArray(snapshots) ? snapshots[snapshots.length - 1] : null;
+      if (!snapshot?.backup || !inspectChatBackup(snapshot.backup) || !Array.isArray(snapshot.backup.chats)) return 0;
+      saveAutoBackupSnapshot(true);
+      const restoredFolders = (Array.isArray(snapshot.backup.folders) ? snapshot.backup.folders : [])
+        .slice(0,100).map(normalizeImportedFolder).filter(Boolean);
+      const seenIds = new Set();
+      const restoredChats = [];
+      let remainingChars = 2_000_000;
+      for (const raw of snapshot.backup.chats.slice(0,500)) {
+        const chat = normalizeImportedChat(raw);
+        if (!chat || seenIds.has(chat.id)) continue;
+        seenIds.add(chat.id);
+        const clean = sanitizeImportedMessages(raw.messages, remainingChars);
+        remainingChars -= clean.consumedChars;
+        restoredChats.push({...chat,messages:clean.messages});
+      }
+      if (!restoredChats.length) return 0;
+      folders = restoredFolders;
+      chats = restoredChats;
+      if (!chats.some(chat => chat.id === activeId && !chat.archived)) activeId = chats.find(chat => !chat.archived)?.id || chats[0].id;
+      persist();
+      renderLists();
+      renderChat(current());
+      return chats.length;
+    },
     bulkAction(ids, action, folderId='') {
       const chosen=new Set(Array.isArray(ids)?ids:[]); if(!chosen.size || !isBulkChatAction(action))return 0;
       if(action==='move' && folderId && !folders.some(folder=>folder.id===folderId))return 0;

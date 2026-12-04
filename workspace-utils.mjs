@@ -359,3 +359,12 @@ export function inspectChatBackup(payload) {
     folderCount: Array.isArray(payload.folders) ? payload.folders.length : 0
   };
 }
+
+export function appendAutoBackupSnapshot(snapshots, snapshot, limit = 3, minIntervalMs = 60_000) {
+  const current = Array.isArray(snapshots) ? snapshots.filter(item => item && typeof item === 'object') : [];
+  if (!snapshot || typeof snapshot !== 'object' || !snapshot.backup || !Number.isFinite(snapshot.createdAt)) return current.slice(-Math.max(1, limit));
+  const latest = current[current.length - 1];
+  if (latest && JSON.stringify(latest.backup) === JSON.stringify(snapshot.backup)) return current.slice(-Math.max(1, limit));
+  if (latest && snapshot.createdAt - latest.createdAt < minIntervalMs) return current.slice(-Math.max(1, limit));
+  return [...current, snapshot].slice(-Math.max(1, Math.floor(limit)));
+}
