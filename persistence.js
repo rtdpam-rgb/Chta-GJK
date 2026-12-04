@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createProjectChatRecord, filterProjectChats, unassignProjectChats } from './workspace-utils.mjs';
+import { createProjectChatRecord, deleteChatFolder, filterProjectChats, renameChatFolder, unassignProjectChats } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -73,7 +73,14 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
     if (!target) return;
     target.innerHTML = '';
     const all = document.createElement('button'); all.type='button'; all.className='folder-item' + (!selectedFolderId ? ' selected' : ''); all.textContent='All chats'; all.dataset.folderId=''; target.append(all);
-    folders.forEach(folder => { const button=document.createElement('button'); button.type='button'; button.className='folder-item' + (selectedFolderId===folder.id?' selected':''); button.dataset.folderId=folder.id; const count=chats.filter(c=>!c.archived&&c.folderId===folder.id).length; button.textContent='▰ '+folder.name+' · '+count; target.append(button); });
+    folders.forEach(folder => {
+      const row=document.createElement('div'); row.className='folder-row';
+      const button=document.createElement('button'); button.type='button'; button.className='folder-item' + (selectedFolderId===folder.id?' selected':''); button.dataset.folderId=folder.id;
+      const count=chats.filter(c=>!c.archived&&c.folderId===folder.id).length; button.textContent='▰ '+folder.name+' · '+count;
+      const rename=document.createElement('button'); rename.type='button'; rename.className='folder-action'; rename.dataset.folderAction='rename'; rename.dataset.folderId=folder.id; rename.textContent='✎'; rename.setAttribute('aria-label','Rename '+folder.name); rename.title='Rename folder';
+      const remove=document.createElement('button'); remove.type='button'; remove.className='folder-action folder-delete'; remove.dataset.folderAction='delete'; remove.dataset.folderId=folder.id; remove.textContent='×'; remove.setAttribute('aria-label','Delete '+folder.name); remove.title='Delete folder';
+      row.append(button,rename,remove); target.append(row);
+    });
   }
   function renderLists() {
     historyList.innerHTML = '';
@@ -199,6 +206,23 @@ import { createProjectChatRecord, filterProjectChats, unassignProjectChats } fro
       selectedChatIds.clear(); selectionMode=false; persist(); renderLists();
       if(removedActive){const next=chats.find(chat=>!chat.archived);if(next)renderChat(next);else createChat();}
       status.textContent=`● ${ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':'updated'}`; return;
+    }
+    const folderAction = event.target.closest('[data-folder-action][data-folder-id]');
+    if (folderAction) {
+      const folderId=folderAction.dataset.folderId, folder=folders.find(entry=>entry.id===folderId);
+      if (!folder) return;
+      if (folderAction.dataset.folderAction==='rename') {
+        const name=prompt('Rename folder',folder.name);
+        if(name===null)return;
+        if(!renameChatFolder(folders,folderId,name)){status.textContent='! Enter a unique folder name';return;}
+        persist();renderLists();status.textContent='● Folder renamed';
+      } else if(folderAction.dataset.folderAction==='delete') {
+        if(!confirm('Delete folder "'+folder.name+'"? Its chats will remain in All chats.'))return;
+        deleteChatFolder(folders,chats,folderId);
+        if(selectedFolderId===folderId)selectedFolderId='';
+        persist();renderLists();status.textContent='● Folder deleted; chats kept safely';
+      }
+      return;
     }
     const folder = event.target.closest('.folder-item[data-folder-id]');
     if (folder) { selectedFolderId = folder.dataset.folderId; renderLists(); return; }
