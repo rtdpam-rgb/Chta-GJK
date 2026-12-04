@@ -217,7 +217,10 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     }
   }
   function createChat() {
-    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId:localStorage.getItem('chta-gjk-active-project-v1') || '',updated:Date.now()};
+    // Creating a conversation should remain available even when browser storage is blocked.
+    let projectId = '';
+    try { projectId = localStorage.getItem('chta-gjk-active-project-v1') || ''; } catch (_) {}
+    const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId,updated:Date.now()};
     chats.unshift(chat);
     renderChat(chat);
     persist();
