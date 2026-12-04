@@ -38,7 +38,7 @@ Requirements: Node.js 20 or newer.
 2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
 3. Optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible provider.
 4. Run `npm start` and open `http://localhost:3000`.
-5. Run the automated checks with `npm test` (20 tests).
+5. Run the automated checks with `npm test` (25 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
 
