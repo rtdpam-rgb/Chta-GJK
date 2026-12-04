@@ -379,9 +379,9 @@ addMessage=function(text,who){
  else {const actions=messages.children[before+1];if(actions){const buttons=[...actions.querySelectorAll('button')];buttons[1]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Thanks for your feedback')});buttons[2]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Feedback noted')});buttons[3]?.addEventListener('click',()=>{toast('Regeneration needs an AI connection')});buttons[4]?.addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Response copied for sharing')})}}
 };
 const oldSend=send;
-send=function(){const value=input.value.trim();if(!value)return;if(!activeConversation||!activeHistoryButton())addHistory(value.length> thirty?value.slice(0,30)+'…':value);oldSend()};
+send=function(){const isRegeneration=regeneratePending;const value=input.value.trim();if(!value&&!isRegeneration)return;if(!isRegeneration&&(!activeConversation||!activeHistoryButton()))addHistory(value.length>thirty?value.slice(0,30)+'…':value);oldSend()};
 const thirty=30;
-newChat=function(){activeConversation=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
+newChat=function(){activeConversation=null;editingMessageRow=null;regeneratePending=false;regenerateTargetRow=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
 
 /* Rebind controls after wrapping the preview handlers above. */
 $('#sendBtn').removeEventListener('click', oldSend);
