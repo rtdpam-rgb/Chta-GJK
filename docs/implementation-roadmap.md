@@ -1,18 +1,18 @@
 # Chta GJK — Delivery Roadmap
 
-## What has been started (v1.6)
+## Implemented product foundation (v2.2)
 
 The repository now contains a responsive, interactive frontend prototype with:
 - Original Chta GJK chat-inspired brand mark based on the user-provided logo direction.
 - Desktop sidebar and mobile slide-out drawer.
 - Welcome screen and suggestion cards.
-- Chat message layout and local demo response.
+- Chat message layout connected to a server-side AI chat endpoint (provider key required).
 - Message composer, attachment menu, search modal, and light/dark theme toggle.
 - Responsive layout rules for phone and desktop widths.
 - Markdown table rendering and local image preview gallery.
 - Slash-command picker and keyboard shortcuts for common navigation actions.
 - Browser-local multi-chat history: create, switch, rename, pin, archive, delete and restore.
-- Search across locally saved chat titles and message text.
+- Multi-word search across local chat titles, tags and messages, with ranked results, context snippets and matching-message counts.
 - Download a portable JSON backup and restore/merge conversations from a backup file.
 - Browser-local profile editor for display name, preferred language and response-style preferences.
 - Persisted Light/Dark/System appearance preference.
@@ -20,9 +20,13 @@ The repository now contains a responsive, interactive frontend prototype with:
 - Message-level editing and local preview regeneration controls.
 - Response copy, share and feedback actions.
 
+## Version 2.2 interface polish
+- Refined the dark and light themes, navigation rail, welcome hero, suggestion cards, chat bubbles and message composer.
+- Improved responsive layout for smaller screens, button hover/focus feedback, and reduced-motion support.
+
 ## Important prototype limits
 
-This is a frontend UI prototype, not a connected AI product yet. Messages are not sent to an AI model. Conversations can be saved in local browser storage and exported/imported as JSON backups; they are not synced to an account or server. The attachment options are visual placeholders. Voice, account sign-in, history storage, connected apps, and settings still need implementation.
+This is a frontend UI prototype, not a connected AI product yet. Messages are not sent to an AI model. Conversations can be saved in local browser storage and exported/imported as JSON backups; they are not synced to an account or server. The attachment options are visual placeholders. Voice, account sign-in, cloud history sync and connected-app integrations still need implementation. Local settings and browser history are implemented.
 
 ## Delivery sequence
 
@@ -39,14 +43,50 @@ An APK is a compiled Android application package. GitHub source files alone are 
 
 ## Build status
 
-- UI prototype: started
-- Backend: not started
-- AI integration: not started
+- UI prototype: implemented as a browser-local frontend
+- Backend foundation: implemented on the `feature/ai-chat-backend-v1-7` branch; requires local configuration and testing
+- AI chat route: wired to the composer; requires a valid server-side provider key to return real responses
+- Conversation context: last 20 messages from the active local chat are sent with each request
+- Response preferences: locally saved language and response style are forwarded as bounded server-side prompt preferences
+- Cross-chat memory, account sync and server-side conversation storage: not implemented
+- Authentication and cloud sync: not started
 - Android packaging: not started
 - Release APK: not available yet
+
+## Version 1.7 progress
+- Added a Node.js server that serves the app and exposes `/api/health` and `/api/chat`.
+- Connected the chat composer to the same-origin AI endpoint.
+- Kept provider credentials server-side in `.env`; added `.env.example` and `.gitignore`.
+- Added request validation, payload limits, basic per-IP throttling, same-origin checks and provider timeouts.
+- Added automated server tests. Run `npm test` with Node.js 20+; browser/device and configured-provider tests are still required.
 
 
 ## Version 1.6 progress
 - Added full-text search with snippets across local conversation titles, messages and tags.
 - Added conversation tags and search navigation, including archived conversations.
 - Pinned conversations continue to act as favorites; tag metadata travels with local backups.
+
+
+## Version 2.1 progress
+- Reworked local chat search to support multi-word queries across titles, tags and messages.
+- Ranked exact title matches above weaker matches and surfaced snippets, match counts and match source.
+- Added five automated tests for search matching, archived chats, ranking and empty queries.
+
+## Version 2.0 progress
+- Connected the Regenerate response action to the configured AI backend so the preceding user prompt is sent again.
+- Marked failed AI response bubbles as non-context and excluded them from saved local conversation history.
+- Added a provider-failure test to ensure internal provider diagnostics are not exposed to the browser.
+- Expanded the automated server suite to 17 tests.
+
+## Version 1.9 progress
+- Added working language and response-style controls to General and Personalization settings.
+- Kept settings controls synchronized with the local profile used by AI requests.
+- Updated the About panel to identify the v1.8 AI backend foundation accurately.
+- Added tests for malformed JSON, oversized request bodies, and missing user messages.
+
+## Version 1.8 progress
+- Connected the active conversation's recent message history to each AI request (up to 20 messages).
+- Forwarded saved language and response-style preferences from the browser-local profile.
+- Validated and allowlisted preference values on the server before adding them to the system prompt.
+- Added a mocked provider integration test to verify the request payload and returned assistant reply.
+- Clarified that there is no cross-chat memory or server-side chat database yet, and that chat content is forwarded to the configured provider.

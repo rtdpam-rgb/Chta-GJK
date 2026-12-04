@@ -4,32 +4,45 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v1.6
+## Current build: v2.2
 
 The repository currently includes:
-- Responsive chat interface with desktop sidebar and mobile drawer.
+- Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
 - Dark/light theme and keyboard shortcuts.
-- Message composer, local demo responses, Markdown formatting and code-copy controls.
+- Message composer connected to the server-side AI chat route, Markdown formatting and code-copy controls.
+- Regenerate assistant responses through the configured AI provider; failed requests are excluded from future AI context and saved conversation history.
 - Local image preview gallery (preview only; files are not uploaded to a server).
 - Slash commands for common interface actions.
 - Multi-conversation history stored in the browser: create, switch, rename, pin, archive and delete.
-- Search across locally saved conversation titles and messages.
+- Multi-word local conversation search across titles, tags and message text, with ranked results, snippets and matching-message counts.
+- Refined dark/light visual themes, accessible focus states, improved message readability and mobile composer spacing.
 - JSON backup export and restore/merge for local conversations.
-- Editable local profile preferences (display name, language and response style).
+- Editable local profile preferences (display name, language and response style), also configurable in Settings.
+- Settings language and response-style controls stay synchronized with the local profile and affect AI requests.
 - Persistent Light, Dark and System theme preference.
 - Privacy data control to clear all locally saved conversations after confirmation.
 - Edit user messages, refresh preview responses, copy/share responses and provide local feedback.
-- Search conversation titles, message text and tags; open matching or archived chats from search results.
+- Search supports multi-word queries, ranks title matches, shows matching-message counts and snippets, and opens matching or archived chats.
 - Add or remove conversation tags; pin chats as favorites.
 
 ## Run locally
 
-Open `index.html` in a modern browser, or serve the repository with any static web server. No build step is required for the current frontend prototype.
+Requirements: Node.js 20 or newer.
+
+1. Copy `.env.example` to `.env`.
+2. Add your provider key as `AI_API_KEY` in `.env`. Keep this file private and never commit it.
+3. Optionally set `AI_BASE_URL` and `AI_MODEL` for an OpenAI-compatible provider.
+4. Run `npm start` and open `http://localhost:3000`.
+5. Run the automated checks with `npm test` (17 tests).
+
+The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
 
 ## Important limitations
 
-- The chat assistant is a local demo. Messages are not sent to an AI model.
-- History is stored in browser local storage on the current device. It is not an account-based cloud sync.
+- AI replies require a valid provider key and network access; provider usage may incur charges.
+- The starter server has basic request validation, a request-size limit, same-origin checks, a simple per-IP rate limit and a provider timeout. Add production-grade rate limiting, authentication, abuse monitoring and privacy controls before public deployment.
+- Conversation history is stored in browser local storage on the current device. Only the active chat's most recent 20 messages are included as context for a request; there is no cross-chat memory or server-side conversation database yet.
+- Messages sent to `/api/chat` are forwarded to the configured AI provider. Review that provider's data-use and retention terms before sending sensitive information.
 - JSON backup files are user-managed; keep them private because they may contain conversation text.
 - Attachments, voice, connected apps and login are currently interface previews, not production integrations. Profile preferences are saved locally on this browser only.
 - No installable Android APK is available yet.

@@ -2,22 +2,23 @@
 
 This project is an original AI chat product with familiar conversational UX patterns. It is **not a pixel-for-pixel copy** of ChatGPT, and it does not use OpenAI branding, assets, or proprietary source code. The goal is feature parity where practical, with Chta GJK's own visual identity.
 
-## Implemented in the current frontend prototype (v1.6)
-- Responsive desktop/mobile shell with slide-out mobile sidebar.
+## Implemented in the current frontend prototype (v2.2)
+- Refined responsive desktop/mobile shell with a glass-effect slide-out sidebar and improved navigation states.
 - Chta GJK brand mark, welcome view, prompt suggestions and chat composer.
 - Sidebar sections, recent conversation examples and chat search.
-- Dark/light theme switch.
+- Refined dark/light themes, message readability, interaction states and accessible focus indicators.
 - Attachment picker UI and browser file selection.
 - GitHub-style Markdown tables with horizontal scrolling.
 - Local image thumbnail previews and full-screen image gallery (preview only; no upload processing).
 - Slash-command picker for common actions and keyboard shortcuts.
 - Browser-local multi-conversation history with create, switch, rename, pin, archive, delete and restore.
-- Local chat search across conversation titles and message text.
+- Multi-word local chat search across titles, tags and message text, with ranked results, contextual snippets and matching-message counts.
 - Export all local conversations to a JSON backup file and restore/merge chats from a valid backup.
 - Editable browser-local profile with display name, preferred language and response-style preferences.
 - Persistent Light, Dark and System theme selection.
 - Data controls to clear all browser-local conversations after confirmation.
-- Assistant response action controls (copy/feedback/share visual affordances).
+- Assistant response actions for copy, feedback, share and backend-powered regeneration.
+- Failed AI request notices are excluded from subsequent provider context and local saved chat history.
 - Settings modal with General, Appearance, Personalization, Data Controls, Connected Apps and About panels.
 - Profile modal and voice conversation visual preview.
 - Keyboard shortcut for chat search.

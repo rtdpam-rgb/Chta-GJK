@@ -1,0 +1,166 @@
+import http from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 3000);
+const MAX_BODY = 32 * 1024;
+const MAX_MESSAGES = 20;
+const MAX_MESSAGE_CHARS = 8000;
+const WINDOW_MS = 60_000;
+const RATE_LIMIT = 20;
+const requests = new Map();
+
+async function loadEnvFile() {
+  try {
+    const contents = await readFile(path.join(ROOT, '.env'), 'utf8');
+    for (const line of contents.split(/\r?\n/)) {
+      const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+      if (!match || match[1] in process.env) continue;
+      let value = match[2];
+      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+      process.env[match[1]] = value;
+    }
+  } catch {}
+}
+
+function sendJson(res, status, data) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  res.end(JSON.stringify(data));
+}
+
+async function readJson(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw Object.assign(new Error('Request body too large.'), { status: 413 });
+    chunks.push(chunk);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  catch { throw Object.assign(new Error('Send a valid JSON request.'), { status: 400 }); }
+}
+
+function validateMessages(payload) {
+  if (!payload || !Array.isArray(payload.messages) || !payload.messages.length) return { error: 'Add at least one message before sending.' };
+  const messages = payload.messages.slice(-MAX_MESSAGES);
+  for (const message of messages) {
+    if (!message || !['user', 'assistant'].includes(message.role) || typeof message.content !== 'string' || !message.content.trim() || message.content.length > MAX_MESSAGE_CHARS) {
+      return { error: 'A message is invalid or too long.' };
+    }
+  }
+  if (!messages.some(message => message.role === 'user')) return { error: 'A user message is required.' };
+  const raw = payload.preferences && typeof payload.preferences === 'object' ? payload.preferences : {};
+  const preferences = {
+    language: ['Auto', 'English', 'हिन्दी'].includes(raw.language) ? raw.language : 'Auto',
+    style: ['Balanced', 'Concise', 'Detailed'].includes(raw.style) ? raw.style : 'Balanced'
+  };
+  return { messages, preferences };
+}
+
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try { return new URL(origin).host === req.headers.host; } catch { return false; }
+}
+
+function isRateLimited(req) {
+  const ip = req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const entry = requests.get(ip) || { start: now, count: 0 };
+  if (now - entry.start >= WINDOW_MS) { entry.start = now; entry.count = 0; }
+  entry.count += 1;
+  requests.set(ip, entry);
+  return entry.count > RATE_LIMIT;
+}
+
+async function handleChat(req, res) {
+  if (!sameOrigin(req)) return sendJson(res, 403, { error: 'This request origin is not allowed.' });
+  if (isRateLimited(req)) return sendJson(res, 429, { error: 'Too many requests. Please wait a minute and try again.' });
+  let payload;
+  try { payload = await readJson(req); }
+  catch (error) { return sendJson(res, error.status || 400, { error: error.message }); }
+  const validated = validateMessages(payload);
+  if (validated.error) return sendJson(res, 400, { error: validated.error });
+
+  const apiKey = process.env.AI_API_KEY;
+  if (!apiKey) return sendJson(res, 503, { error: 'AI is not configured. Add AI_API_KEY to the server .env file.' });
+
+  const baseUrl = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  let providerUrl;
+  try {
+    const base = new URL(baseUrl);
+    if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname)) throw new Error();
+    providerUrl = baseUrl + '/chat/completions';
+  } catch { return sendJson(res, 500, { error: 'The AI provider URL must be a valid HTTPS URL.' }); }
+
+  const { language, style } = validated.preferences;
+  const preferenceNotes = [
+    language === 'English' ? 'Prefer English unless the user explicitly uses another language.' : '',
+    language === 'हिन्दी' ? 'Prefer Hindi unless the user explicitly uses another language.' : '',
+    style === 'Concise' ? 'Keep answers concise and direct.' : '',
+    style === 'Detailed' ? 'Give thorough explanations with useful structure when appropriate.' : ''
+  ].filter(Boolean).join(' ');
+  const systemPrompt = 'You are Chta GJK, a helpful, clear, and thoughtful AI assistant. Reply in the language used by the user when practical.' + (preferenceNotes ? ' User response preferences: ' + preferenceNotes : '');
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45_000);
+  try {
+    const response = await fetch(providerUrl, {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + apiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.AI_MODEL || 'gpt-4o-mini',
+        messages: [{ role: 'system', content: systemPrompt }, ...validated.messages],
+        temperature: 0.7
+      }),
+      signal: controller.signal
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return sendJson(res, response.status === 429 ? 429 : 502, {
+      error: response.status === 429 ? 'The AI provider is busy or its usage limit was reached. Try again shortly.' : 'The AI provider could not complete the request. Check the server configuration.'
+    });
+    const reply = result.choices?.[0]?.message?.content;
+    if (typeof reply !== 'string' || !reply.trim()) return sendJson(res, 502, { error: 'The AI provider returned an empty response.' });
+    return sendJson(res, 200, { reply: reply.trim() });
+  } catch (error) {
+    return sendJson(res, 502, { error: error.name === 'AbortError' ? 'The AI response took too long. Please try again.' : 'Could not reach the AI provider. Check the server connection.' });
+  } finally { clearTimeout(timeout); }
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8' };
+
+async function serveStatic(res, pathname) {
+  let decoded;
+  try { decoded = decodeURIComponent(pathname); } catch { return sendJson(res, 400, { error: 'Invalid URL path.' }); }
+  const requested = decoded === '/' ? '/index.html' : decoded;
+  const filePath = path.resolve(ROOT, '.' + requested);
+  if (!filePath.startsWith(ROOT + path.sep)) return sendJson(res, 403, { error: 'Forbidden.' });
+  try {
+    const info = await stat(filePath);
+    if (!info.isFile()) return sendJson(res, 404, { error: 'Not found.' });
+    const body = await readFile(filePath);
+    res.writeHead(200, { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+    res.end(body);
+  } catch { sendJson(res, 404, { error: 'Not found.' }); }
+}
+
+export function createServer() {
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url || '/', 'http://' + (req.headers.host || 'localhost'));
+    if (url.pathname === '/api/health' && req.method === 'GET') return sendJson(res, 200, { ok: true, aiConfigured: Boolean(process.env.AI_API_KEY) });
+    if (url.pathname === '/api/chat') {
+      if (req.method !== 'POST') { res.setHeader('allow', 'POST'); return sendJson(res, 405, { error: 'Use POST for chat requests.' }); }
+      return handleChat(req, res);
+    }
+    if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'API route not found.' });
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('allow', 'GET, HEAD'); return sendJson(res, 405, { error: 'Method not allowed.' }); }
+    return serveStatic(res, url.pathname);
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await loadEnvFile();
+  createServer().listen(PORT, () => console.log('Chta GJK is running at http://localhost:' + PORT));
+}

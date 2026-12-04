@@ -1,3 +1,4 @@
+import { searchChats } from './search-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -17,7 +18,7 @@
   document.querySelector('.composer-hint')?.prepend(status);
 
   const makeId = () => 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const readMessages = () => [...messages.querySelectorAll('.message')].map(row => ({
+  const readMessages = () => [...messages.querySelectorAll('.message')].filter(row => row.dataset.contextExclude !== 'true').map(row => ({
     role: row.classList.contains('user') ? 'user' : 'assistant',
     text: row.querySelector('.bubble')?.textContent || ''
   })).filter(m => m.text.trim()).slice(-150);
@@ -209,18 +210,7 @@
       return {format:'chta-gjk-local-backup',version:1,exportedAt:new Date().toISOString(),chats:JSON.parse(JSON.stringify(chats))};
     },
     search(query) {
-      const q = String(query || '').trim().toLowerCase();
-      if (!q) return [];
-      return chats.map(chat => {
-        const title = chat.title || 'New chat';
-        const message = chat.messages.find(item => item.text.toLowerCase().includes(q));
-        const haystack = [title, chat.tag || '', ...chat.messages.map(item => item.text)].join(' ').toLowerCase();
-        if (!haystack.includes(q)) return null;
-        const matched = message?.text || (chat.tag?.toLowerCase().includes(q) ? 'Tag: ' + chat.tag : title);
-        const index = matched.toLowerCase().indexOf(q);
-        const snippet = matched.length > 120 ? '…' + matched.slice(Math.max(0,index-45),Math.min(matched.length,index+75)) + '…' : matched;
-        return {id:chat.id,title,tag:chat.tag || '',snippet,updated:chat.updated || 0,pinned:!!chat.pinned,archived:!!chat.archived};
-      }).filter(Boolean).sort((a,b)=>b.updated-a.updated);
+      return searchChats(chats, query);
     },
     selectChat(id) {
       const chat = chats.find(item => item.id === id);

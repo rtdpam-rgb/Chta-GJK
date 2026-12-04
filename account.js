@@ -29,6 +29,14 @@
     document.querySelectorAll('.user-avatar').forEach(el => { el.textContent = profile.name.trim().charAt(0).toUpperCase() || 'J'; });
   }
   render(read());
+  window.addEventListener('chta-profile-updated', event => {
+    const current = event.detail;
+    if (current && typeof current === 'object') render({
+      name: typeof current.name === 'string' && current.name.trim() ? current.name.slice(0,40) : 'Jay Shree Ram',
+      language: ['Auto','English','हिन्दी'].includes(current.language) ? current.language : 'Auto',
+      style: ['Balanced','Concise','Detailed'].includes(current.style) ? current.style : 'Balanced'
+    });
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     const name = nameInput.value.trim();
