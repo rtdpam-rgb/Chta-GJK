@@ -77,6 +77,10 @@
     content.setAttribute('aria-label', 'Settings details');
   }
   window.addEventListener('chta-profile-updated', updateSummary);
+  // Keep the overview current when the profile changes in another open tab.
+  window.addEventListener('storage', event => {
+    if (event.key === 'chta-gjk-local-profile-v1' || event.key === null) updateSummary();
+  });
   modal.addEventListener('click', event => {
     if (event.target.closest('.settings-nav button')) {
       const selected = event.target.closest('.settings-nav button');
