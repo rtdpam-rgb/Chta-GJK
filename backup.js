@@ -4,7 +4,7 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="restoreAutoBackup" title="Restore the latest automatic local snapshot">Auto Restore</button><input id="backupFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const notify = message => {
@@ -27,6 +27,17 @@
     } catch (_) { notify('Could not create backup'); }
   });
   controls.querySelector('#importChats').addEventListener('click', () => fileInput.click());
+  controls.querySelector('#restoreAutoBackup').addEventListener('click', () => {
+    const api = window.ChtaGJKHistory;
+    if (!api) { notify('Chat history is not ready yet'); return; }
+    const snapshots = api.listAutoBackups();
+    const latest = snapshots[snapshots.length - 1];
+    if (!latest) { notify('No automatic backup is available yet'); return; }
+    const date = new Date(latest.createdAt).toLocaleString();
+    if (!window.confirm('Restore latest automatic backup?\\n\\nCreated: ' + date + '\\nChats: ' + latest.chatCount + '\\n\\nYour current chat list will be replaced. A safety snapshot will be kept first.')) return;
+    const restored = api.restoreLatestAutoBackup();
+    notify(restored ? restored + ' chat(s) restored from automatic backup' : 'Automatic backup could not be restored');
+  });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     fileInput.value = '';
