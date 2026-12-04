@@ -63,6 +63,12 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Pinned conversations continue to act as favorites; tag metadata travels with local backups.
 
 
+## Version 2.0 progress
+- Connected the Regenerate response action to the configured AI backend so the preceding user prompt is sent again.
+- Marked failed AI response bubbles as non-context and excluded them from saved local conversation history.
+- Added a provider-failure test to ensure internal provider diagnostics are not exposed to the browser.
+- Expanded the automated server suite to 12 tests.
+
 ## Version 1.9 progress
 - Added working language and response-style controls to General and Personalization settings.
 - Kept settings controls synchronized with the local profile used by AI requests.
