@@ -98,6 +98,19 @@ test('search safely handles malformed chat collections and missing message array
   assert.equal(results[0].title, 'New chat');
 });
 
+test('search skips malformed chat records instead of throwing', () => {
+  const results = searchChats([
+    null,
+    undefined,
+    42,
+    'not a chat',
+    [],
+    { title: 'Missing id', messages: [{ role: 'user', text: 'needle' }] },
+    { id: 'valid', title: 'Valid chat', messages: [{ role: 'user', text: 'needle' }] }
+  ], 'needle');
+  assert.deepEqual(results.map(result => result.id), ['valid']);
+});
+
 test('search snippets map normalized offsets back across punctuation and compatibility characters', () => {
   const text = ('word!!!   '.repeat(60)) + 'ＴＡＲＧＥＴ ' + 'tail '.repeat(30);
   const results = searchChats([
