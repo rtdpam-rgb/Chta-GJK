@@ -12,13 +12,14 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
   const root = document.createElement('span');
   root.className = 'backup-scheduler';
   root.id = 'backupScheduler';
-  root.innerHTML = '<button type="button" id="backupScheduleToggle" aria-expanded="false">⏱ Backup schedule</button><section id="backupSchedulePanel" hidden aria-label="Backup reminder schedule"><label>Frequency<select id="backupScheduleFrequency"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label><label>Time<input id="backupScheduleTime" type="time" value="20:00"></label><label id="backupScheduleDayWrap">Day<select id="backupScheduleDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label><label class="backup-schedule-enabled"><input id="backupScheduleEnabled" type="checkbox"> Enable reminders</label><p id="backupScheduleStatus" role="status" aria-live="polite"></p><button type="button" id="backupScheduleNotifications">Enable device notifications</button><small>Reminders work only while Chta GJK is open. Your passphrase is never saved. Use Encrypted Backup when reminded.</small><button type="button" id="backupScheduleSave">Save schedule</button></section>';
+  root.innerHTML = '<button type="button" id="backupScheduleToggle" aria-expanded="false">⏱ Backup schedule</button><section id="backupSchedulePanel" hidden aria-label="Backup reminder schedule"><label>Frequency<select id="backupScheduleFrequency"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label><label>Time<input id="backupScheduleTime" type="time" value="20:00"></label><label id="backupScheduleDayWrap">Day<select id="backupScheduleDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label><label class="backup-schedule-enabled"><input id="backupScheduleEnabled" type="checkbox"> Enable reminders</label><p id="backupScheduleStatus" role="status" aria-live="polite"></p><button type="button" id="backupScheduleNotifications">Enable device notifications</button><button type="button" id="backupScheduleTestNotification" disabled>Send test notification</button><small>Reminders work only while Chta GJK is open. Your passphrase is never saved. Use Encrypted Backup when reminded.</small><button type="button" id="backupScheduleSave">Save schedule</button></section>';
   hint.append(root);
 
   const $ = selector => root.querySelector(selector);
   const panel = $('#backupSchedulePanel');
   const status = $('#backupScheduleStatus');
   const notificationButton = $('#backupScheduleNotifications');
+  const testNotificationButton = $('#backupScheduleTestNotification');
   let settings = load();
   let timer = null;
 
@@ -40,6 +41,8 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
       ? 'Device notifications enabled'
       : Notification.permission === 'denied' ? 'Notifications blocked in browser settings' : 'Enable device notifications';
     notificationButton.disabled = Notification.permission !== 'default';
+    testNotificationButton.disabled = Notification.permission !== 'granted';
+    testNotificationButton.textContent = Notification.permission === 'granted' ? 'Send test notification' : 'Enable notifications to test';
   }
 
   function updateForm() {
@@ -65,21 +68,21 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
     window.alert('Time to create your encrypted Chta GJK backup. Open Backup → Encrypted Backup.');
   }
 
-  async function showDeviceNotification(message) {
+  async function showDeviceNotification(message, title = 'Chta GJK backup reminder', tag = 'chta-gjk-backup-reminder') {
     if (!('Notification' in window) || Notification.permission !== 'granted') return false;
     try {
       if ('serviceWorker' in navigator) {
         const registration = await navigator.serviceWorker.ready;
         if (registration.showNotification) {
-          await registration.showNotification('Chta GJK backup reminder', {
-            body: message, tag: 'chta-gjk-backup-reminder',
+          await registration.showNotification(title, {
+            body: message, tag,
             icon: './assets/app-icon.svg', badge: './assets/brand-mark.svg',
             data: {action:'open-encrypted-backup'}
           });
           return true;
         }
       }
-      const notification = new Notification('Chta GJK backup reminder', {body:message,tag:'chta-gjk-backup-reminder'});
+      const notification = new Notification(title, {body:message,tag});
       notification.onclick = () => { window.focus(); openEncryptedBackup(); notification.close(); };
       return true;
     } catch (_) { return false; }
@@ -126,6 +129,20 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
         : permission === 'denied' ? 'Notifications were blocked. You can change this in browser or app settings.'
         : 'Notification permission was not changed.';
     } catch (_) { status.textContent = 'Could not request notification permission in this browser.'; }
+  });
+
+  testNotificationButton.addEventListener('click', async () => {
+    if (!('Notification' in window) || Notification.permission !== 'granted') {
+      status.textContent = 'Enable device notifications first, then send a test.';
+      updateNotificationControl();
+      return;
+    }
+    const delivered = await showDeviceNotification(
+      'Notifications are working. Tap this to open Encrypted Backup.',
+      'Chta GJK notification test',
+      'chta-gjk-backup-test'
+    );
+    status.textContent = delivered ? 'Test notification sent. Tap it to open Encrypted Backup.' : 'Could not send a test notification. Check your device notification settings.';
   });
 
   $('#backupScheduleSave').addEventListener('click', () => {
