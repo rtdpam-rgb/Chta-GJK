@@ -132,3 +132,18 @@ export function createChatExportBundle(chats, selectedIds) {
   if (!conversations.length) return null;
   return { format: 'chta-gjk-chat-export', version: 1, exportedAt: new Date().toISOString(), conversations };
 }
+
+
+export function restoreArchivedChats(chats, selectedIds) {
+  if (!Array.isArray(chats) || !Array.isArray(selectedIds)) return 0;
+  const ids = new Set(selectedIds.filter(id => typeof id === 'string' && id));
+  let restored = 0;
+  for (const chat of chats) {
+    if (chat && ids.has(chat.id) && chat.archived === true) {
+      chat.archived = false;
+      chat.updated = Date.now();
+      restored++;
+    }
+  }
+  return restored;
+}
