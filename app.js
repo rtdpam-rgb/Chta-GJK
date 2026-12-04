@@ -12,7 +12,31 @@ $('#closeSidebar').addEventListener('click',closeSidebar);overlay.addEventListen
 function openModal(id){closeModals();$('#'+id).classList.remove('hidden');overlay.classList.remove('hidden')}
 function closeModals(){document.querySelectorAll('.modal,.search-modal').forEach(x=>x.classList.add('hidden'));if(!sidebar.classList.contains('open'))overlay.classList.add('hidden')}
 document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',closeModals));
-$('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',closeModals);
+$('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',()=>{stopVoiceInput();closeModals();});
+let voiceRecognition=null,voiceListening=false;
+function stopVoiceInput(){
+ if(voiceRecognition){try{voiceRecognition.stop()}catch{}}
+ voiceListening=false;
+ const button=$('#startVoiceInput');if(button)button.textContent='Start voice input';
+}
+$('#startVoiceInput')?.addEventListener('click',()=>{
+ const status=$('#voiceStatus'),button=$('#startVoiceInput');
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){status.textContent='Voice typing is not supported in this browser. Try a Chromium-based browser with microphone permission.';return;}
+ if(voiceListening){stopVoiceInput();status.textContent='Voice input stopped.';return;}
+ voiceRecognition=new SpeechRecognition();voiceRecognition.continuous=true;voiceRecognition.interimResults=true;
+ voiceRecognition.lang=(localStorage.getItem('chta-gjk-local-profile-v1')||'').includes('हिन्दी')?'hi-IN':'en-US';
+ voiceRecognition.onstart=()=>{voiceListening=true;button.textContent='Stop voice input';status.textContent='Listening… speak naturally.';};
+ voiceRecognition.onresult=event=>{
+  let finalText='',interim='';
+  for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=part;else interim+=part;}
+  if(finalText){input.value+=(input.value.trim()?' ':'')+finalText.trim();input.dispatchEvent(new Event('input',{bubbles:true}));}
+  status.textContent=interim?'Hearing: '+interim:'Voice input added to your message.';
+ };
+ voiceRecognition.onerror=event=>{status.textContent=event.error==='not-allowed'?'Microphone permission was denied. Allow microphone access and try again.':'Voice input error: '+event.error;stopVoiceInput();};
+ voiceRecognition.onend=()=>{voiceListening=false;button.textContent='Start voice input';};
+ try{voiceRecognition.start();}catch(error){status.textContent='Could not start voice input: '+error.message;}
+});
 $('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()});
 const searchInput=$('#searchInput'),searchResults=$('#searchResults'),searchModal=$('#searchModal');
 searchModal?.setAttribute('role','dialog');searchModal?.setAttribute('aria-modal','true');searchModal?.setAttribute('aria-label','Search conversations');
@@ -131,6 +155,7 @@ async function send(){
   buffer+=decoder.decode();
   if(buffer.trim())applyStreamEvent(buffer);
   if(!reply.trim())throw new Error('The AI provider returned an empty response.');
+  if(loadingBubble&&typeof window.renderRichText==='function')loadingBubble.innerHTML=window.renderRichText(reply);
  }catch(error){
   if(loadingRow){
    const loadingBubble=loadingRow.querySelector('.bubble');
@@ -242,7 +267,7 @@ function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.que
 document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
 document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
 
-$('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));$('#chatMore').addEventListener('click',()=>toast('Conversation menu preview'));selectTab('general');
+$('#modelOpen').addEventListener('click',()=>{openModal('settingsModal');selectTab('connection');$('#apiServerUrl')?.focus();});selectTab('general');
 
 const collapseSidebarButton=$('#collapseSidebar');
 function setSidebarCollapsed(collapsed){
@@ -261,50 +286,17 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();setSidebarCollapsed(!sidebar.classList.contains('collapsed'));
  }
 });
-$('#shareTop').addEventListener('click',()=>toast('Share links will be available when chat sync is connected'));
+$('#shareTop').addEventListener('click',async()=>{const transcript=[...messages.querySelectorAll('.message')].map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||'')).filter(line=>!line.endsWith(': ')).join('\n\n');if(!transcript){toast('Start a conversation before sharing');return;}try{if(navigator.share){await navigator.share({title:'Chta GJK conversation',text:transcript});toast('Conversation shared');}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(transcript);toast('Conversation copied — ready to share');}else{throw new Error('Sharing is unavailable');}}catch(error){if(error.name!=='AbortError')toast('Could not share this conversation');}});
 $('#exportChat').addEventListener('click',()=>{const rows=[...messages.querySelectorAll('.message')];if(!rows.length){toast('There are no messages to export yet');return;}const lines=rows.map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||''));const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chta-gjk-conversation.txt';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);toast('Conversation exported as a text file')});
 $('#chatMore').addEventListener('click',e=>{e.stopPropagation();$('#contextMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#contextMenu')&&!e.target.closest('#chatMore'))$('#contextMenu').classList.add('hidden')});
-$('#contextMenu').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{toast(b.textContent.trim()+' · preview');$('#contextMenu').classList.add('hidden')}));
+
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':b.dataset.panel==='projects'?'projects':b.dataset.panel==='gpts'?'gpts':b.dataset.panel==='saved'?'saved':'general')}));
 tabContent.projects=['Projects','Organize related chats and files into focused workspaces.'];
 tabContent.gpts=['My assistants','Discover and manage custom AI assistants.'];
 tabContent.saved=['Saved items','Your bookmarked answers and useful conversations will appear here.'];
 
 /* Conversation controls and local-only history interactions */
-let activeConversation=null, pendingDelete=null;
-const historyStore=[];
-function makeHistoryItem(title){const btn=document.createElement('button');btn.className='history-item';btn.textContent=title;btn.addEventListener('click',()=>{activeConversation=title;document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');toast('Selected: '+title);closeSidebar()});const more=document.createElement('button');more.className='item-more';more.textContent='···';more.setAttribute('aria-label','Conversation options');more.addEventListener('click',e=>{e.stopPropagation();activeConversation=title;$('#contextMenu').classList.remove('hidden')});btn.append(more);return btn}
-function addHistory(title){const list=$('#historyList');const first=list.querySelector('.history-item');if(first&&first.textContent.trim()===title)return;const item=makeHistoryItem(title);list.prepend(item);activeConversation=title;document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected')}
-function activeHistoryButton(){return [...document.querySelectorAll('.history-item')].find(x=>x.classList.contains('selected'))}
-function showConfirm(title,desc,action){$('#confirmTitle').textContent=title;$('#confirmText').textContent=desc;pendingDelete=action;$('#confirmModal').classList.remove('hidden')}
-$('#confirmCancel').addEventListener('click',()=>$('#confirmModal').classList.add('hidden'));
-$('#confirmOk').addEventListener('click',()=>{pendingDelete?.();pendingDelete=null;$('#confirmModal').classList.add('hidden')});
-$('#contextMenu').querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{
- const action=b.dataset.action, item=activeHistoryButton();$('#contextMenu').classList.add('hidden');
- if(action==='rename'){const old=item?.childNodes[0]?.textContent?.trim()||activeConversation||'Conversation';const next=prompt('Rename conversation',old);if(next?.trim()){item.childNodes[0].textContent=next.trim();activeConversation=next.trim();toast('Conversation renamed')}}
- if(action==='pin'&&item){const pin=$('#pinnedList');const clone=makeHistoryItem(item.childNodes[0].textContent.trim());clone.classList.add('pinned');pin.querySelector('.empty-pinned')?.remove();pin.prepend(clone);toast('Conversation pinned')}
- if(action==='archive'&&item){item.remove();toast('Conversation archived')}
- if(action==='delete'&&item){showConfirm('Delete conversation?','This will remove the conversation from this local preview.',()=>{item.remove();if(!$('#historyList').children.length)$('#historyList').innerHTML='<span class="empty-pinned">No conversations yet</span>';toast('Conversation deleted')})}
-}));
-const originalAddMessage=addMessage;
-addMessage=function(text,who){
- const before=messages.children.length;originalAddMessage(text,who);const row=messages.children[before];if(!row)return;
- const bubble=row.querySelector('.bubble');
- if(who==='user'){const actions=document.createElement('div');actions.className='message-actions user-actions';actions.innerHTML='<button data-act="edit" title="Edit message">✎ Edit</button><button data-act="copy" title="Copy message">Copy</button>';messages.insertBefore(actions,row.nextSibling);actions.querySelector('[data-act="edit"]').addEventListener('click',()=>{input.value=bubble.textContent;input.focus();bubble.parentElement.remove();actions.remove()});actions.querySelector('[data-act="copy"]').addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Message copied')})}
- else {const actions=messages.children[before+1];if(actions){const buttons=[...actions.querySelectorAll('button')];buttons[1]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Thanks for your feedback')});buttons[2]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Feedback noted')});buttons[3]?.addEventListener('click',()=>{toast('Regeneration needs an AI connection')});buttons[4]?.addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Response copied for sharing')})}}
-};
-const oldSend=send;
-send=function(){const value=input.value.trim();if(!value)return;if(!activeConversation||!activeHistoryButton())addHistory(value.length> thirty?value.slice(0,30)+'…':value);oldSend()};
-const thirty=30;
-newChat=function(){activeConversation=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
-
-/* Rebind controls after wrapping the preview handlers above. */
-$('#sendBtn').removeEventListener('click', oldSend);
-$('#sendBtn').addEventListener('click', send);
-$('#newChat').removeEventListener('click', newChat);
-$('#newChat').addEventListener('click', newChat);
-
 /* Rich visual panels for the workspace destinations. */
 tabContent.explore=['Explore assistants','Discover purpose-built AI helpers for different kinds of work.'];
 tabContent.library=['Library','A home for files, images and saved material you choose to keep.'];
@@ -343,8 +335,8 @@ $('#fileInput').addEventListener('change',e=>{
  e.target.value='';
 });
 const themeToggle=$('#themeToggle');
-if(localStorage.getItem('cgjk-theme')==='light')document.body.classList.add('light');
-themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');localStorage.setItem('cgjk-theme',light?'light':'dark');const sel=$('#themeSelect');if(sel)sel.value=light?'Light':'Dark'});
+if(!localStorage.getItem('chta-gjk-theme-v1')&&localStorage.getItem('cgjk-theme')==='light')localStorage.setItem('chta-gjk-theme-v1','Light');
+themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');const theme=light?'Light':'Dark';localStorage.setItem('chta-gjk-theme-v1',theme);localStorage.setItem('cgjk-theme',light?'light':'dark');const sel=$('#themeSelect');if(sel)sel.value=theme});
 const themeSelectNow=$('#themeSelect');
 if(themeSelectNow)themeSelectNow.value=document.body.classList.contains('light')?'Light':'Dark';
 
@@ -378,119 +370,35 @@ const previousRichAdd=addMessage;
 addMessage=function(text,who){const before=messages.children.length;previousRichAdd(text,who);const bubble=messages.children[before]?.querySelector('.bubble');if(bubble)bubble.innerHTML=who==='assistant'?renderRichText(text):escapeMarkup(text).replace(/\n/g,'<br>');};
 messages.addEventListener('click',e=>{const button=e.target.closest('.copy-code');if(!button)return;const code=button.closest('.code-card')?.querySelector('code')?.textContent||'';navigator.clipboard?.writeText(code);button.textContent='Copied';setTimeout(()=>button.textContent='Copy code',1500);});
 const countEl=$('#composerCount');function updateComposerCount(){if(countEl)countEl.textContent=input.value.length?input.value.length+' chars':'';}input.addEventListener('input',updateComposerCount);updateComposerCount();
-/* v1.5 — message-level edit and regenerate controls (local preview only). */
+/* Extra assistant-only actions. Core copy/save/edit/delete/regenerate are handled once above. */
 messages.addEventListener('click', event => {
- const button = event.target.closest('[data-message-action]');
- if (!button) return;
- const action = button.dataset.messageAction;
- const row = button.closest('.message');
- if (!row) return;
- const bubble = row.querySelector('.bubble');
- if (action === 'save' && row.classList.contains('assistant')) {
-   const text = bubble?.textContent?.trim() || '';
-   if (!text) { toast('There is no response text to save'); return; }
-   const key = 'chta-gjk-library-v1';
-   let items = [];
-   try {
-     const stored = JSON.parse(localStorage.getItem(key) || '[]');
-     if (Array.isArray(stored)) items = stored;
-   } catch {}
-   const title = text.split(/\\s+/).slice(0, 7).join(' ').slice(0, 76) || 'Saved response';
-   const duplicate = items.some(item => item && item.body === text);
-   if (duplicate) { toast('This response is already in your Library'); return; }
-   items.push({
-     id: globalThis.crypto?.randomUUID?.() || 'note-' + Date.now(),
-     title: title + (text.length > title.length ? '…' : ''),
-     body: text.slice(0, 6000),
-     category: 'General',
-     createdAt: new Date().toISOString()
-   });
-   try {
-     localStorage.setItem(key, JSON.stringify(items));
-     button.classList.add('active');
-     button.textContent = '✓ Saved';
-     button.disabled = true;
-     toast('Response saved to your Library');
-   } catch {
-     toast('Could not save: browser storage may be full');
-   }
- } else if (action === 'bookmark' && row.classList.contains('assistant')) {
-   const text = bubble?.textContent?.trim() || '';
-   if (!text) { toast('There is no response text to bookmark'); return; }
-   const key = 'chta-gjk-library-v1';
-   let items = [];
-   try {
-     const stored = JSON.parse(localStorage.getItem(key) || '[]');
-     if (Array.isArray(stored)) items = stored;
-   } catch {}
-   const bookmarkText = text.slice(0, 6000);
-   const existingIndex = items.findIndex(item => item && item.category === 'Bookmarks' && item.body === bookmarkText);
-   if (existingIndex >= 0) {
-     items.splice(existingIndex, 1);
-     try {
-       localStorage.setItem(key, JSON.stringify(items));
-       button.classList.remove('active');
-       button.textContent = '☆ Bookmark';
-       button.setAttribute('aria-pressed', 'false');
-       toast('Bookmark removed from Library');
-     } catch { toast('Could not update bookmark'); }
-     return;
-   }
-   const title = text.split(/\\s+/).slice(0, 7).join(' ').slice(0, 76) || 'Bookmarked response';
-   items.push({
-     id: globalThis.crypto?.randomUUID?.() || 'bookmark-' + Date.now(),
-     title: title + (text.length > title.length ? '…' : ''),
-     body: bookmarkText,
-     category: 'Bookmarks',
-     createdAt: new Date().toISOString()
-   });
-   try {
-     localStorage.setItem(key, JSON.stringify(items));
-     button.classList.add('active');
-     button.textContent = '★ Bookmarked';
-     button.setAttribute('aria-pressed', 'true');
-     toast('Response added to Bookmarks in your Library');
-   } catch { toast('Could not bookmark: browser storage may be full'); }
- } else if (action === 'copy') {
-   const text = bubble?.textContent || '';
-   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
-   else toast('Clipboard is unavailable in this browser');
- } else if (action === 'edit' && row.classList.contains('user')) {
-   const edited = window.prompt('Edit your message', bubble?.textContent || '');
-   if (edited === null || !edited.trim()) return;
-   bubble.textContent = edited.trim();
-   let next = row.nextElementSibling;
-   while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
-   toast('Message updated. Send it again to continue.');
-   input.value = edited.trim();
-   input.focus();
-   input.dispatchEvent(new Event('input', {bubbles:true}));
- } else if (action === 'regenerate' && row.classList.contains('assistant')) {
-   const rows = [...messages.querySelectorAll('.message')];
-   const index = rows.indexOf(row);
-   const previousUser = rows.slice(0,index).reverse().find(item=>item.classList.contains('user'));
-   if (!previousUser) { toast('No prompt found to regenerate from'); return; }
-   let next = row;
-   while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
-   input.value = previousUser.querySelector('.bubble')?.textContent || '';
-   input.dispatchEvent(new Event('input', {bubbles:true}));
-   input.focus();
-   document.querySelector('#sendBtn')?.click();
-   toast('Generating a fresh AI response…');
- } else if (action === 'helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Thanks for the feedback' : 'Feedback cleared');
- } else if (action === 'not-helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Feedback noted' : 'Feedback cleared');
- } else if (action === 'share') {
-   const text = bubble?.textContent || '';
-   if (navigator.share) navigator.share({title:'Chta GJK response',text}).catch(()=>{});
-   else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied to share'));
-   else toast('Sharing is not available in this browser');
+ const button=event.target.closest('[data-message-action]');
+ if(!button)return;
+ const action=button.dataset.messageAction;
+ const row=button.closest('.message');
+ if(!row?.classList.contains('assistant'))return;
+ const bubble=row.querySelector('.bubble');
+ if(action==='bookmark'){
+  const text=bubble?.textContent?.trim()||'';
+  if(!text){toast('There is no response text to bookmark');return;}
+  const key='chta-gjk-library-v1';let items=[];
+  try{const stored=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(stored))items=stored;}catch{}
+  const index=items.findIndex(item=>item&&item.category==='Bookmarks'&&item.body===text.slice(0,6000));
+  if(index>=0){items.splice(index,1);try{localStorage.setItem(key,JSON.stringify(items));button.classList.remove('active');button.textContent='☆ Bookmark';button.setAttribute('aria-pressed','false');toast('Bookmark removed from Library');}catch{toast('Could not update bookmark');}return;}
+  const title=text.slice(0,76)+(text.length>76?'…':'');
+  items.push({id:globalThis.crypto?.randomUUID?.()||'bookmark-'+Date.now(),title:title||'Bookmarked response',body:text.slice(0,6000),category:'Bookmarks',createdAt:new Date().toISOString()});
+  try{localStorage.setItem(key,JSON.stringify(items));button.classList.add('active');button.textContent='★ Bookmarked';button.setAttribute('aria-pressed','true');toast('Response added to Bookmarks');}catch{toast('Could not bookmark: browser storage may be full');}
+ }else if(action==='helpful'||action==='not-helpful'){
+  const group=row.querySelectorAll('[data-message-action="helpful"],[data-message-action="not-helpful"]');
+  group.forEach(item=>{item.classList.toggle('feedback-selected',item===button&&!item.classList.contains('feedback-selected'));});
+  toast(button.classList.contains('feedback-selected')?'Thanks for the feedback':'Feedback cleared');
+ }else if(action==='share'){
+  const text=bubble?.textContent||'';
+  if(navigator.share)navigator.share({title:'Chta GJK response',text}).catch(()=>{});
+  else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>toast('Response copied to share')).catch(()=>toast('Could not copy response'));
+  else toast('Sharing is not available in this browser');
  }
 });
-
 
 /* v1.6 — select multiple messages for quick bulk actions. */
 (() => {
