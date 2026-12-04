@@ -1,35 +1,79 @@
 """Run an interactive local chat loop using a trained checkpoint."""
 import argparse
+
 import torch
+
 from src.model import TinyGPT
 
 
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--checkpoint", default="checkpoints/model.pt")
-    p.add_argument("--max-new-tokens", type=int, default=250)
-    args = p.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--checkpoint", default="checkpoints/model.pt")
+    parser.add_argument("--max-new-tokens", type=int, default=250)
+    parser.add_argument("--temperature", type=float, default=0.8)
+    parser.add_argument("--top-k", type=int, default=40)
+    parser.add_argument("--history-turns", type=int, default=4)
+    args = parser.parse_args()
+
+    if args.max_new_tokens < 1 or args.history_turns < 0:
+        parser.error("--max-new-tokens must be positive and --history-turns non-negative")
+
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    ckpt = torch.load(args.checkpoint, map_location=device, weights_only=False)
-    vocab = ckpt["vocab"]
-    stoi = {ch: i for i, ch in enumerate(vocab)}
-    itos = {i: ch for i, ch in enumerate(vocab)}
-    model = TinyGPT(len(vocab), **ckpt["config"]).to(device)
-    model.load_state_dict(ckpt["model"])
+    checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
+    vocab = checkpoint["vocab"]
+    stoi = {char: index for index, char in enumerate(vocab)}
+    itos = {index: char for index, char in enumerate(vocab)}
+
+    model = TinyGPT(len(vocab), **checkpoint["config"]).to(device)
+    model.load_state_dict(checkpoint["model"])
     model.eval()
-    print("Chta-GJK local model. Type /exit to stop.")
+
+    history = []
+    print("Chta-GJK local model. Type /exit to stop; /reset clears chat context.")
     while True:
         prompt = input("You: ").strip()
         if prompt.lower() in {"/exit", "/quit"}:
             break
-        unknown = [ch for ch in prompt if ch not in stoi]
-        if unknown:
-            print("Model vocabulary does not include some characters. Add them to training data and retrain.")
+        if prompt.lower() == "/reset":
+            history.clear()
+            print("Conversation context cleared.")
             continue
-        ids = torch.tensor([[stoi[ch] for ch in ("\nUser: " + prompt + "\nAssistant: ")]], device=device)
-        out = model.generate(ids, max_new_tokens=args.max_new_tokens)
-        answer = "".join(itos[int(i)] for i in out[0].tolist())
-        print(answer.split("\nAssistant: ", 1)[-1])
+        if not prompt:
+            continue
+
+        conversation = history[-args.history_turns:] if args.history_turns else []
+        transcript = "".join(
+            f"User: {user_text}\nAssistant: {assistant_text}\n"
+            for user_text, assistant_text in conversation
+        )
+        current_turn = f"User: {prompt}\nAssistant:"
+        full_prompt = transcript + current_turn
+        unknown = sorted(set(char for char in full_prompt if char not in stoi))
+        if unknown:
+            print(
+                "Model vocabulary is missing character(s): "
+                + " ".join(repr(char) for char in unknown)
+                + ". Add examples containing them and retrain."
+            )
+            continue
+
+        prompt_ids = [stoi[char] for char in full_prompt]
+        context_ids = prompt_ids[-model.block_size:]
+        ids = torch.tensor([context_ids], dtype=torch.long, device=device)
+        with torch.no_grad():
+            output = model.generate(
+                ids,
+                max_new_tokens=args.max_new_tokens,
+                temperature=args.temperature,
+                top_k=args.top_k,
+            )
+        generated = "".join(itos[int(index)] for index in output[0].tolist())
+        answer = generated[len("".join(itos[index] for index in context_ids)):]
+        answer = answer.split("\nUser:", 1)[0].strip()
+        if not answer:
+            answer = "(Model did not generate a response. Try retraining or adjusting generation settings.)"
+        print("Assistant:", answer)
+        history.append((prompt, answer))
 
 
 if __name__ == "__main__":
