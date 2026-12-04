@@ -1,3 +1,10 @@
+## Version 3.16.0 progress
+- Extracted edit/regenerate AI request-history construction into a pure, independently tested utility.
+- Editing now sends the revised user turn with earlier context and excludes all later turns; regeneration excludes the selected assistant response and all following turns.
+- Request history is bounded, empty entries are removed, and unsupported roles are rejected rather than coerced into user messages.
+- Hardened invalid utility options and added regression tests for unsupported roles, null options, source immutability and history limits.
+- CI and Android emulator validation are pending for this branch update.
+
 ## Version 3.5.0 progress
 - Added Capacitor Keyboard and Status Bar plugins, configured for Android keyboard resizing and light status-bar icons.
 - Enabled viewport-fit=cover and safe-area-aware layout padding to prevent content overlapping display cutouts and system navigation areas.
