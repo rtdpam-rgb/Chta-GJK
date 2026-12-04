@@ -15,17 +15,26 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
   const SORT_KEY = 'chta-gjk-history-sort-v1';
   const FOLDER_SORT_KEY = 'chta-gjk-folder-sort-v1';
+  // Guard every storage access: some privacy modes block localStorage entirely.
+  const storageGet = (key, fallback = null) => {
+    try { const value = window.localStorage.getItem(key); return value === null ? fallback : value; }
+    catch (_) { return fallback; }
+  };
+  const storageSet = (key, value) => {
+    try { window.localStorage.setItem(key, value); return true; }
+    catch (_) { return false; }
+  };
   const historySort = document.querySelector('#historySort');
   let folderSortPreferences = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(FOLDER_SORT_KEY) || '{}');
+    const saved = JSON.parse(storageGet(FOLDER_SORT_KEY, '{}'));
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) folderSortPreferences = saved;
   } catch (_) {}
-  const savedSort = localStorage.getItem(SORT_KEY);
+  const savedSort = storageGet(SORT_KEY);
   const defaultSort = ['newest','oldest','title'].includes(savedSort) ? savedSort : 'newest';
   if (historySort) historySort.value = getFolderSortMode(folderSortPreferences, '', defaultSort);
   let folders = [];
-  try { const saved = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]'); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
+  try { const saved = JSON.parse(storageGet(FOLDERS_KEY, '[]')); if (Array.isArray(saved)) folders = saved.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string').slice(0,100); } catch (_) {}
   let selectedFolderId = '';
   let selectionMode = false;
   const selectedChatIds = new Set();
@@ -66,14 +75,14 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
 
   let chats = [];
   try {
-    const stored = JSON.parse(localStorage.getItem(KEY) || '[]');
+    const stored = JSON.parse(storageGet(KEY, '[]'));
     if (Array.isArray(stored)) chats = stored.filter(c => c && typeof c.id === 'string' && typeof c.title === 'string' && Array.isArray(c.messages));
   } catch (_) {}
   if (!chats.length) {
     chats = [{id:makeId(),title:'A fresh start with Chta GJK',messages:[],pinned:false,archived:false,updated:Date.now()}];
     ['Ideas for a weekend project','Explain quantum computing','A simple study plan'].forEach(title => chats.push({id:makeId(),title,messages:[],pinned:false,archived:false,updated:Date.now()-1000}));
   }
-  let activeId = localStorage.getItem(ACTIVE_KEY);
+  let activeId = storageGet(ACTIVE_KEY);
   if (!chats.some(c => c.id === activeId && !c.archived)) activeId = chats.find(c => !c.archived)?.id || null;
   let restoring = false, creatingNew = false, saveTimer;
 
@@ -81,9 +90,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   function flushPersist() {
     clearTimeout(saveTimer);
     try {
-      localStorage.setItem(KEY, JSON.stringify(chats));
-      localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
-      if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+      if (!storageSet(KEY, JSON.stringify(chats))) throw new Error('Storage unavailable');
+      if (!storageSet(FOLDERS_KEY, JSON.stringify(folders))) throw new Error('Storage unavailable');
+      if (activeId) storageSet(ACTIVE_KEY, activeId);
       status.textContent = '● All chats saved locally';
       return true;
     } catch (_) {
@@ -219,7 +228,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   function createChat() {
     // Creating a conversation should remain available even when browser storage is blocked.
     let projectId = '';
-    try { projectId = localStorage.getItem('chta-gjk-active-project-v1') || ''; } catch (_) {}
+    try { projectId = storageGet('chta-gjk-active-project-v1', ''); } catch (_) {}
     const chat = {id:makeId(),title:'New chat',messages:[],pinned:false,archived:false,projectId,updated:Date.now()};
     chats.unshift(chat);
     renderChat(chat);
@@ -228,8 +237,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
 
   historySort?.addEventListener('change', () => {
     folderSortPreferences = updateFolderSortPreference(folderSortPreferences, selectedFolderId, historySort.value) || folderSortPreferences;
-    localStorage.setItem(FOLDER_SORT_KEY, JSON.stringify(folderSortPreferences));
-    if (!selectedFolderId) localStorage.setItem(SORT_KEY, historySort.value);
+    storageSet(FOLDER_SORT_KEY, JSON.stringify(folderSortPreferences));
+    if (!selectedFolderId) storageSet(SORT_KEY, historySort.value);
     renderLists();
   });
 
