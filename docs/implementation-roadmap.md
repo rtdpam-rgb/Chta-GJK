@@ -1,6 +1,6 @@
 # Chta GJK — Delivery Roadmap
 
-## Implemented product foundation (v2.1)
+## Implemented product foundation (v2.2)
 
 The repository now contains a responsive, interactive frontend prototype with:
 - Original Chta GJK chat-inspired brand mark based on the user-provided logo direction.
@@ -19,6 +19,10 @@ The repository now contains a responsive, interactive frontend prototype with:
 - Confirmed clear-all control for local conversation history.
 - Message-level editing and local preview regeneration controls.
 - Response copy, share and feedback actions.
+
+## Version 2.2 interface polish
+- Refined the dark and light themes, navigation rail, welcome hero, suggestion cards, chat bubbles and message composer.
+- Improved responsive layout for smaller screens, button hover/focus feedback, and reduced-motion support.
 
 ## Important prototype limits
 
