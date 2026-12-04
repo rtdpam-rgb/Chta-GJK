@@ -30,3 +30,9 @@ export function buildAttachmentContext(entries, maxChars = ATTACHMENT_LIMITS.max
   }
   return context === prefix ? '' : context;
 }
+
+export function normalizeAttachmentText(value) {
+  const text = String(value ?? '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (text.includes('\u0000')) throw new Error('This file appears to contain binary data, not plain text.');
+  return text;
+}
