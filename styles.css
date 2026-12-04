@@ -340,3 +340,5 @@ body.light .inline-code{background:#eee;color:#222}
 .folder-row:hover .folder-action,.folder-action:focus-visible{opacity:1;background:var(--surface);color:var(--text);outline:none}
 .folder-action.folder-delete:hover,.folder-action.folder-delete:focus-visible{color:#ff777f}
 @media(hover:none){.folder-action{opacity:.8}}
+
+.send-btn.is-stop{background:linear-gradient(135deg,#e36b78,#c8455c);font-size:14px;box-shadow:0 4px 15px #d34c6655}.send-btn.is-stop:hover{filter:brightness(1.08)}
