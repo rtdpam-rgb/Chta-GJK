@@ -8,7 +8,9 @@
   const readStore = () => {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      feedback = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      feedback = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? Object.fromEntries(Object.entries(parsed).filter(([key, value]) => typeof key === 'string' && ACTIONS.includes(value)).slice(-500))
+        : {};
     } catch {
       feedback = {};
     }
@@ -73,7 +75,10 @@
     const key = messageKey(row);
     if (!key) return;
     const action = button.dataset.messageAction;
-    feedback[key] = feedback[key] === action ? '' : action;
+    const nextValue = feedback[key] === action ? '' : action;
+    // Reinsert changed entries so the 500-item cap retains the most recently used votes.
+    delete feedback[key];
+    if (nextValue) feedback[key] = nextValue;
     if (!feedback[key]) delete feedback[key];
 
     if (!writeStore()) {
@@ -107,7 +112,12 @@
     observer.observe(messages, { childList: true, subtree: true });
   }
 
-  document.addEventListener('chta:chat-restored', () => {
-    document.querySelectorAll('#messages .message.assistant').forEach(render);
+  const renderAll = () => document.querySelectorAll('#messages .message.assistant').forEach(render);
+
+  document.addEventListener('chta:chat-restored', renderAll);
+  window.addEventListener('storage', event => {
+    if (event.key !== STORAGE_KEY) return;
+    readStore();
+    renderAll();
   });
 })();
