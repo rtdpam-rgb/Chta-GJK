@@ -291,7 +291,8 @@ test('streaming chat endpoint returns server-sent events from provider deltas', 
       assert.match(response.headers.get('content-type'), /text\\/event-stream/);
       const body = await response.text();
       assert.match(body, /"delta":"Hello "/);
-      assert.match(body, /"delta":"world!"/);
+      assert.match(body, /"delta":"world"/);
+      assert.match(body, /"delta":"!"/);
       assert.match(body, /"done":true/);
       assert.equal(providerPayload.stream, true);
     });
