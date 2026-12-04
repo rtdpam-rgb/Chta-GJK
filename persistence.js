@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -587,22 +587,19 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       let added = 0;
       let remainingImportChars = 2_000_000;
       incomingChats.slice(0,500).forEach(raw => {
-        if (!raw || typeof raw !== 'object' || !Array.isArray(raw.messages)) return;
-        const importedId = claimImportedChatId(raw.id, known);
+        const imported = normalizeImportedChat(raw);
+        if (!imported) return;
+        const importedId = claimImportedChatId(imported.id, known);
         if (!importedId) return;
         const sanitized = sanitizeImportedMessages(raw.messages, remainingImportChars);
-        const safeMessages = sanitized.messages;
         remainingImportChars -= sanitized.consumedChars;
         chats.push({
-          id:importedId,
-          title:(typeof raw.title === 'string' ? raw.title : 'Imported chat').slice(0,80),
-          messages:safeMessages,
-          pinned:raw.pinned === true,
-          archived:raw.archived === true,
-          tag:typeof raw.tag === 'string' ? raw.tag.slice(0,24) : '',
-          projectId:typeof raw.projectId === 'string' ? raw.projectId.slice(0,100) : '',
-          folderId:typeof raw.folderId === 'string' ? (folderMap.get(raw.folderId) || (folders.some(folder=>folder.id===raw.folderId)?raw.folderId:'')) : '',
-          updated:Number.isFinite(raw.updated) ? raw.updated : Date.now()
+          ...imported,
+          id: importedId,
+          messages: sanitized.messages,
+          folderId: imported.folderId
+            ? (folderMap.get(imported.folderId) || (folders.some(folder=>folder.id===imported.folderId) ? imported.folderId : ''))
+            : ''
         });
         added++;
       });
