@@ -51,6 +51,12 @@ export function getDueBackupReminderAt(value, now = new Date()) {
 export function shouldShowBackupReminder(value, now = new Date()) {
   const schedule = normalizeBackupSchedule(value);
   if (!schedule.enabled) return false;
-  const dueAt = getDueBackupReminderAt(schedule, now).getTime();
-  return dueAt <= now.getTime() && dueAt > schedule.lastReminderAt;
+  const dueAt = getDueBackupReminderAt(schedule, now);
+  if (dueAt.getTime() > now.getTime()) return false;
+  if (schedule.lastReminderAt === 0) {
+    return dueAt.getFullYear() === now.getFullYear()
+      && dueAt.getMonth() === now.getMonth()
+      && dueAt.getDate() === now.getDate();
+  }
+  return dueAt.getTime() > schedule.lastReminderAt;
 }
