@@ -29,6 +29,9 @@
     document.querySelectorAll('.user-avatar').forEach(el => { el.textContent = profile.name.trim().charAt(0).toUpperCase() || 'J'; });
   }
   render(read());
+  window.addEventListener('storage', event => {
+    if (event.key === KEY || event.key === null) render(read());
+  });
   window.addEventListener('chta-profile-updated', event => {
     const current = event.detail;
     if (current && typeof current === 'object') render({
