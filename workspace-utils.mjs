@@ -187,3 +187,20 @@ export function summarizeChatImport(payload, existingChats = [], existingFolders
   }
   return { importableChats, duplicateChats, invalidChats, newFolders, limited: (isFullBackup ? payload.chats : payload.conversations).length > 500 };
 }
+
+
+export function sanitizeImportedMessages(messages, remainingChars = 2_000_000) {
+  if (!Array.isArray(messages)) return { messages: [], consumedChars: 0 };
+  let remaining = Number.isFinite(remainingChars) ? Math.max(0, Math.floor(remainingChars)) : 0;
+  const clean = [];
+  for (const message of messages.slice(-150).reverse()) {
+    if (!remaining) break;
+    if (!message || (message.role !== 'user' && message.role !== 'assistant') || typeof message.text !== 'string') continue;
+    const text = message.text.slice(0, Math.min(20_000, remaining));
+    if (!text) continue;
+    clean.push({ role: message.role, text });
+    remaining -= text.length;
+  }
+  clean.reverse();
+  return { messages: clean, consumedChars: clean.reduce((total, message) => total + message.text.length, 0) };
+}
