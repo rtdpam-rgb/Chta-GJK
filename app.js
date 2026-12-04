@@ -36,7 +36,7 @@ searchResults?.addEventListener('click',event=>{
  if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
-function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
+function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="save" title="Save response to Library">☆ Save</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
 let sendingMessage=false;
 async function send(){
  if(sendingMessage)return;
@@ -259,7 +259,35 @@ messages.addEventListener('click', event => {
  const row = button.closest('.message');
  if (!row) return;
  const bubble = row.querySelector('.bubble');
- if (action === 'copy') {
+ if (action === 'save' && row.classList.contains('assistant')) {
+   const text = bubble?.textContent?.trim() || '';
+   if (!text) { toast('There is no response text to save'); return; }
+   const key = 'chta-gjk-library-v1';
+   let items = [];
+   try {
+     const stored = JSON.parse(localStorage.getItem(key) || '[]');
+     if (Array.isArray(stored)) items = stored;
+   } catch {}
+   const title = text.split(/\\s+/).slice(0, 7).join(' ').slice(0, 76) || 'Saved response';
+   const duplicate = items.some(item => item && item.body === text);
+   if (duplicate) { toast('This response is already in your Library'); return; }
+   items.push({
+     id: globalThis.crypto?.randomUUID?.() || 'note-' + Date.now(),
+     title: title + (text.length > title.length ? '…' : ''),
+     body: text.slice(0, 6000),
+     category: 'General',
+     createdAt: new Date().toISOString()
+   });
+   try {
+     localStorage.setItem(key, JSON.stringify(items));
+     button.classList.add('active');
+     button.textContent = '✓ Saved';
+     button.disabled = true;
+     toast('Response saved to your Library');
+   } catch {
+     toast('Could not save: browser storage may be full');
+   }
+ } else if (action === 'copy') {
    const text = bubble?.textContent || '';
    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
    else toast('Clipboard is unavailable in this browser');
