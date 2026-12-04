@@ -46,6 +46,21 @@ self.addEventListener('activate', event => {
   )).then(() => self.clients.claim()));
 });
 
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const clientsList = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    for (const client of clientsList) {
+      if ('focus' in client) {
+        await client.focus();
+        client.postMessage({type:'CHTA_GJK_OPEN_ENCRYPTED_BACKUP'});
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow('./');
+  })());
+});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
