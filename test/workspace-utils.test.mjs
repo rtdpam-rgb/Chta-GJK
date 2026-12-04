@@ -521,3 +521,10 @@ test('flushes the outgoing conversation before rendering a newly selected chat',
   const persistence = await readFile(new URL('../persistence.js', import.meta.url), 'utf8');
   assert.match(persistence, /function renderChat\(chat\)\s*\{\s*\/\/ Persist the outgoing conversation synchronously before changing activeId\.\s*\/\/ This closes the debounce window when users switch chats immediately\s*\/\/ after typing or while a draft save is still pending\.\s*if \(!restoring && current\(\)\)\s*\{\s*updateCurrent\(\);\s*flushPersist\(\);\s*\}/);
 });
+
+test('chat switching aborts an in-flight stream before replacing the message surface', async () => {
+  const persistence = await readFile(new URL('../persistence.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(persistence, /window\.dispatchEvent\(new CustomEvent\('chta:before-chat-switch'/);
+  assert.match(app, /window\.addEventListener\('chta:before-chat-switch',\s*\(\)\s*=>\s*activeChatRequest\?\.abort\(\)\)/);
+});
