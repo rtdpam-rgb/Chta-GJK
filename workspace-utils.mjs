@@ -129,9 +129,9 @@ export function filterChatFolders(folders, query = '') {
   const normalize = value => String(value ?? '')
     .normalize('NFKC')
     .normalize('NFKD')
-    .replace(/\\p{M}/gu, '')
+    .replace(/\p{M}/gu, '')
     .toLocaleLowerCase()
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
   const normalized = normalize(query);
   return folders.filter(folder =>
