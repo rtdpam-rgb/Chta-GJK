@@ -542,6 +542,8 @@ test('chat-switch cancellation removes an empty placeholder or marks a partial r
   const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /let activeChatLoadingRow=null/);
   assert.match(app, /if\(reason==='chat-switch'&&activeChatLoadingRow\?\.isConnected\)/);
+  assert.match(app, /const partial=activeChatStreamedReply\.trim\(\)/);
+  assert.match(app, /activeChatStreamedReply=streamedReply/);
   assert.match(app, /if\(partial\)[\s\S]*?textContent='Generation stopped'[\s\S]*?else\{\s*row\.remove\(\)/);
   assert.match(app, /activeChatLoadingRow=loadingRow/);
 });
