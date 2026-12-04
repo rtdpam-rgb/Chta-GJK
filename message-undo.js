@@ -28,7 +28,7 @@
     button.type = 'button';
     button.dataset.messageUndo = 'true';
     button.textContent = 'Undo';
-    button.setAttribute('aria-label', 'Undo message edit');
+    button.setAttribute('aria-label', 'Undo message action');
     button.className = 'message-undo-button';
     button.addEventListener('click', () => {
       const undo = pendingUndo;
@@ -41,7 +41,7 @@
 
   document.addEventListener('click', event => {
     const action = event.target.closest('[data-message-action="edit"], [data-message-action="delete"], [data-message-bulk="delete"]');
-    if (!action || !messages.contains(action)) return;
+    if (!action || (!messages.contains(action) && !action.closest('.message-bulk-toolbar'))) return;
     const snapshot = Array.from(messages.children, node => node.cloneNode(true));
     const previousDraft = composer.value;
     // app.js performs the edit or deletion after this capture-phase listener.
