@@ -20,7 +20,7 @@ export async function extractDocumentText(file, parsers) {
   if (extension === 'pdf' && typeof parsers?.pdf === 'function') text = await parsers.pdf(buffer);
   else if (extension === 'docx' && typeof parsers?.docx === 'function') text = await parsers.docx(buffer);
   else throw new Error('The document text extractor could not be loaded.');
-  const normalized = String(text ?? '').replace(/^\\uFEFF/, '').replace(/\\r\\n?/g, '\\n').trim();
+  const normalized = String(text ?? '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
   if (!normalized) throw new Error('No selectable text was found. Scanned PDFs may need OCR before they can be read.');
   return normalized;
 }
