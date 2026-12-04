@@ -282,6 +282,22 @@ export function normalizeStoredFolders(rawFolders) {
   return folders;
 }
 
+export function normalizeStoredChats(rawChats, maxChats = 500, maxChars = 2_000_000) {
+  if (!Array.isArray(rawChats)) return [];
+  const chatLimit = Number.isFinite(maxChats) ? Math.max(0, Math.min(500, Math.floor(maxChats))) : 500;
+  let remainingChars = Number.isFinite(maxChars) ? Math.max(0, Math.floor(maxChars)) : 0;
+  const ids = new Set();
+  const chats = [];
+  for (const raw of rawChats.slice(0, chatLimit)) {
+    const chat = normalizeStoredChat(raw, remainingChars);
+    if (!chat || ids.has(chat.id)) continue;
+    ids.add(chat.id);
+    chats.push(chat);
+    remainingChars -= chat.messages.reduce((total, message) => total + message.text.length, 0);
+  }
+  return chats;
+}
+
 export function sanitizeImportedMessages(messages, remainingChars = 2_000_000) {
   if (!Array.isArray(messages)) return { messages: [], consumedChars: 0 };
   let remaining = Number.isFinite(remainingChars) ? Math.max(0, Math.floor(remainingChars)) : 0;
