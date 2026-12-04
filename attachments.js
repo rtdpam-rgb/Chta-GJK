@@ -6,30 +6,37 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
   const tray = document.querySelector('#attachmentTray');
   if (!input || !tray) return;
   let files = [];
-  let documentParsersPromise;
-  const getDocumentParsers = () => documentParsersPromise ||= Promise.all([
-    import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs'),
-    import('https://esm.sh/mammoth@1.9.0?bundle')
-  ]).then(([pdfjs, mammothModule]) => {
-    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
-    const mammoth = mammothModule.default || mammothModule;
-    return {
-      async pdf(buffer) {
-        const document = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
-        const pages = [];
-        for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-          const page = await document.getPage(pageNumber);
-          const content = await page.getTextContent();
-          pages.push(content.items.map(item => item.str || '').join(' '));
-        }
-        return pages.join('\n\n');
-      },
-      async docx(buffer) {
-        const result = await mammoth.extractRawText({ arrayBuffer: buffer });
-        return result.value;
-      }
-    };
-  });
+  let pdfParserPromise;
+  let docxParserPromise;
+  const getDocumentParsers = file => {
+    if (/\\.pdf$/i.test(file?.name || '')) {
+      return pdfParserPromise ||= import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs')
+        .then(pdfjs => {
+          pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+          return {
+            async pdf(buffer) {
+              const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
+              try {
+                const pages = [];
+                for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber++) {
+                  const page = await pdfDocument.getPage(pageNumber);
+                  const content = await page.getTextContent();
+                  pages.push(content.items.map(item => item.str || '').join(' '));
+                }
+                return pages.join('\\n\\n');
+              } finally {
+                await pdfDocument.destroy();
+              }
+            }
+          };
+        }).catch(error => { pdfParserPromise = null; throw error; });
+    }
+    return docxParserPromise ||= import('https://esm.sh/mammoth@1.9.0?bundle')
+      .then(module => {
+        const mammoth = module.default || module;
+        return { async docx(buffer) { return (await mammoth.extractRawText({ arrayBuffer: buffer })).value; } };
+      }).catch(error => { docxParserPromise = null; throw error; });
+  };
   const isDocument = file => /\.(pdf|docx)$/i.test(file?.name || '');
   const notify = message => {
     const toast = document.querySelector('#toast');
@@ -119,7 +126,7 @@ import { DOCUMENT_ATTACHMENT_LIMITS, validateDocumentAttachment, extractDocument
         let content;
         try {
           content = isDocument(file)
-            ? await extractDocumentText(file, await getDocumentParsers())
+            ? await extractDocumentText(file, await getDocumentParsers(file))
             : normalizeAttachmentText(await file.text());
         } catch (error) {
           throw new Error(file.name + ': ' + (error.message || 'Could not extract this file.'));
