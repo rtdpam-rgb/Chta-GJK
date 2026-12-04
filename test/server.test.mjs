@@ -330,3 +330,23 @@ test('chat endpoint forwards bounded custom assistant instructions to the system
  try{await withServer(async base=>{const r=await oldFetch(base+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'Teach me'}],preferences:{assistantInstructions:'Use short examples.'}})});assert.equal(r.status,200);assert.match(sent.messages[0].content,/Use short examples/)});}
  finally{globalThis.fetch=oldFetch;if(key===undefined)delete process.env.AI_API_KEY;else process.env.AI_API_KEY=key;if(baseUrl===undefined)delete process.env.AI_BASE_URL;else process.env.AI_BASE_URL=baseUrl}
 });
+
+test('static server serves profile modules with cross-tab synchronization hooks', async () => {
+  await withServer(async base => {
+    const [settingsResponse, accountResponse] = await Promise.all([
+      fetch(base + '/settings-polish.js'),
+      fetch(base + '/account.js')
+    ]);
+    assert.equal(settingsResponse.status, 200);
+    assert.equal(accountResponse.status, 200);
+    assert.match(settingsResponse.headers.get('content-type'), /javascript/);
+    assert.match(accountResponse.headers.get('content-type'), /javascript/);
+    const [settingsScript, accountScript] = await Promise.all([
+      settingsResponse.text(),
+      accountResponse.text()
+    ]);
+    assert.match(settingsScript, /addEventListener\('storage'/);
+    assert.match(accountScript, /addEventListener\('storage'/);
+    assert.match(accountScript, /chta-profile-updated/);
+  });
+});
