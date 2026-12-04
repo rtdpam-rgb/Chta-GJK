@@ -460,8 +460,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       const printWindow = window.open('', '_blank');
       if (!printWindow) { status.textContent='! Allow pop-ups to print this conversation'; return; }
       const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-      const transcript = chat.messages.map(message => '<article class="message"><h2>'+escapeHtml(message.role==='user'?'You':'Chta GJK')+'</h2><p>'+escapeHtml(message.text).replace(/
-/g,'<br>')+'</p></article>').join('');
+      const transcript = chat.messages.map(message => '<article class="message"><h2>'+escapeHtml(message.role==='user'?'You':'Chta GJK')+'</h2><p>'+escapeHtml(message.text).replace(/\n/g,'<br>')+'</p></article>').join('');
       printWindow.document.open();
       printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHtml(chat.title||'Chta GJK conversation')+'</title><style>body{font:14px/1.6 Arial,sans-serif;color:#182033;max-width:760px;margin:40px auto;padding:0 24px}h1{font-size:24px;border-bottom:1px solid #ddd;padding-bottom:14px}.meta{color:#687086;font-size:11px}.message{break-inside:avoid;border-bottom:1px solid #eee;padding:12px 0}.message h2{font-size:12px;color:#59627a;margin:0 0 6px}.message p{margin:0;overflow-wrap:anywhere}@media print{body{margin:16mm auto;padding:0}}</style></head><body><h1>'+escapeHtml(chat.title||'Untitled conversation')+'</h1><p class="meta">Exported from Chta GJK · '+escapeHtml(new Date(chat.updated||Date.now()).toLocaleString())+'</p>'+transcript+'</body></html>');
       printWindow.document.close();
