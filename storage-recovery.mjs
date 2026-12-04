@@ -11,6 +11,15 @@ function stableStringify(value) {
   return JSON.stringify(value);
 }
 
+export function decideRecoverySnapshotSchedule({ lastSnapshotAt = null, now = Date.now(), contentChanged = true, minIntervalMs = 60_000 } = {}) {
+  if (!contentChanged || !Number.isFinite(now) || !Number.isFinite(minIntervalMs) || minIntervalMs < 0) {
+    return { shouldSave: false, delayMs: 0 };
+  }
+  if (!Number.isFinite(lastSnapshotAt)) return { shouldSave: true, delayMs: 0 };
+  const delayMs = Math.max(0, minIntervalMs - Math.max(0, now - lastSnapshotAt));
+  return { shouldSave: delayMs === 0, delayMs };
+}
+
 export function checksumRecoveryData(data) {
   const input = stableStringify(data);
   let hash = 2166136261;
@@ -19,6 +28,11 @@ export function checksumRecoveryData(data) {
     hash = Math.imul(hash, 16777619);
   }
   return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function recoveryContentChecksum(data) {
+  const { exportedAt, ...content } = data || {};
+  return checksumRecoveryData(content);
 }
 
 export function createRecoveryEnvelope(backup, createdAt = Date.now()) {
@@ -58,21 +72,28 @@ export async function saveRecoverySnapshot(backup, options = {}) {
   let db;
   try {
     db = await openRecoveryDatabase(options.indexedDB);
-    await new Promise((resolve, reject) => {
+    const saved = await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      store.put(envelope);
+      let saved = false;
       const all = store.getAll();
       all.onsuccess = () => {
-        const valid = all.result.filter(item => inspectRecoveryEnvelope(item))
+        const records = all.result;
+        const duplicate = records.some(item => inspectRecoveryEnvelope(item) && recoveryContentChecksum(item.data) === recoveryContentChecksum(envelope.data));
+        if (!duplicate) {
+          store.put(envelope);
+          saved = true;
+        }
+        const valid = (duplicate ? records : [...records, envelope])
+          .filter(item => inspectRecoveryEnvelope(item))
           .sort((a, b) => b.createdAt - a.createdAt);
         valid.slice(MAX_SNAPSHOTS).forEach(item => store.delete(item.id));
       };
-      tx.oncomplete = resolve;
+      tx.oncomplete = () => resolve(saved);
       tx.onerror = () => reject(tx.error || new Error('Could not save recovery snapshot'));
       tx.onabort = () => reject(tx.error || new Error('Recovery snapshot save aborted'));
     });
-    return true;
+    return saved;
   } catch (_) {
     return false;
   } finally {
