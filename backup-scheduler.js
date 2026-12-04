@@ -122,7 +122,8 @@ import { normalizeBackupSchedule, getNextBackupReminderAt, getDueBackupReminderA
       lastReminderAt: settings.lastReminderAt
     });
     const changed = next.frequency !== settings.frequency || next.time !== settings.time || next.day !== settings.day;
-    if (changed) next.lastReminderAt = 0;
+    const newlyEnabled = next.enabled && !settings.enabled;
+    if (changed || newlyEnabled) next.lastReminderAt = Date.now();
     settings = next;
     if (!persist()) return;
     updateForm();
