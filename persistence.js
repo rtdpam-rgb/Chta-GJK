@@ -290,7 +290,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       const undoSnapshot=createChatUndoSnapshot(chats, activeId);
       if(!ids.length){status.textContent='! Select at least one chat';return;}
       if(action==='export'){
-        const bundle=createChatExportBundle(chats,ids);
+        const bundle=createChatExportBundle(chats,ids,folders);
         if(!bundle){status.textContent='! No selected chats could be exported';return;}
         const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json;charset=utf-8'});
         const url=URL.createObjectURL(blob); const link=document.createElement('a');
@@ -526,9 +526,12 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       return true;
     },
     importData(payload) {
-      if (!payload || payload.format !== 'chta-gjk-local-backup' || !Array.isArray(payload.chats)) {
+      const isFullBackup = payload?.format === 'chta-gjk-local-backup' && Array.isArray(payload.chats);
+      const isSelectedExport = payload?.format === 'chta-gjk-chat-export' && Array.isArray(payload.conversations);
+      if (!isFullBackup && !isSelectedExport) {
         throw new Error('This file is not a valid Chta GJK backup.');
       }
+      const incomingChats = isFullBackup ? payload.chats : payload.conversations;
       const known = new Set(chats.map(chat => chat.id));
       const folderMap = new Map();
       let importedFolders = 0;
@@ -548,7 +551,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         });
       }
       let added = 0;
-      payload.chats.slice(0,500).forEach(raw => {
+      incomingChats.slice(0,500).forEach(raw => {
         if (!raw || typeof raw.id !== 'string' || known.has(raw.id) || !Array.isArray(raw.messages)) return;
         const safeMessages = raw.messages.slice(-150).filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').map(m => ({role:m.role,text:m.text.slice(0,20000)}));
         chats.push({
