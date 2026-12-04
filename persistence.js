@@ -15,13 +15,33 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
   const FOLDERS_KEY = 'chta-gjk-chat-folders-v1';
   const SORT_KEY = 'chta-gjk-history-sort-v1';
   const FOLDER_SORT_KEY = 'chta-gjk-folder-sort-v1';
-  // Guard every storage access: some privacy modes block localStorage entirely.
+  // Prefer localStorage, but fall back to sessionStorage when browser privacy
+  // settings block it or its quota is exhausted. The fallback keeps data
+  // available for this tab's session without falsely promising durable saves.
+  let storageBackend = 'local';
   const storageGet = (key, fallback = null) => {
-    try { const value = window.localStorage.getItem(key); return value === null ? fallback : value; }
-    catch (_) { return fallback; }
+    try {
+      if (storageBackend === 'session') {
+        const value = window.sessionStorage.getItem(key);
+        return value === null ? fallback : value;
+      }
+      const value = window.localStorage.getItem(key);
+      if (value !== null) return value;
+    } catch (_) {
+      storageBackend = 'session';
+    }
+    try {
+      const value = window.sessionStorage.getItem(key);
+      if (value !== null) return value;
+    } catch (_) {}
+    return fallback;
   };
   const storageSet = (key, value) => {
-    try { window.localStorage.setItem(key, value); return true; }
+    if (storageBackend === 'local') {
+      try { window.localStorage.setItem(key, value); return true; }
+      catch (_) { storageBackend = 'session'; }
+    }
+    try { window.sessionStorage.setItem(key, value); return true; }
     catch (_) { return false; }
   };
   const historySort = document.querySelector('#historySort');
@@ -109,7 +129,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
       return false;
     }
 
-    status.textContent = '● All chats and folders saved locally';
+    status.textContent = storageBackend === 'session'\n      ? '● Chats saved for this browser session only'\n      : '● All chats and folders saved locally';
     return true;
   }
   function persist() {
