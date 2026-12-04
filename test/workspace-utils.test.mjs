@@ -220,7 +220,7 @@ test('bounds total imported message text while prioritizing the newest valid mes
     { role: 'assistant', text: 'newest message' }
   ];
   const result = sanitizeImportedMessages(input, 10);
-  assert.deepEqual(result.messages, [{ role: 'assistant', text: 'newest me' }]);
+  assert.deepEqual(result.messages, [{ role: 'assistant', text: 'newest mes' }]);
   assert.equal(result.consumedChars, 10);
   const capped = sanitizeImportedMessages([{ role: 'user', text: 'x'.repeat(30_000) }], 50_000);
   assert.equal(capped.messages[0].text.length, 20_000);
