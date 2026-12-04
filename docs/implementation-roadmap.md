@@ -1,3 +1,9 @@
+## Version 3.18.0 progress
+- Persist each message's supported emoji reaction in the existing browser-local conversation record.
+- Restore reactions when a conversation is reopened or the page is reloaded; keep reactions scoped to their message and conversation.
+- Preserve backward compatibility with v3.17.0 conversation records that do not contain reaction metadata.
+- Keep reaction data local to the current browser; cross-device/account sync is not implemented.
+
 ## Version 3.17.0 progress
 - Added compact emoji reactions (👍, ❤️, 😂, 😮, 🎉) to user and assistant messages.
 - Added accessible reaction picker controls, pressed-state feedback and one active reaction per message; choosing the same reaction toggles it off.
