@@ -23,7 +23,7 @@ def main():
     checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
     tokenizer = CharTokenizer(checkpoint["vocab"])
 
-    model = TinyGPT(len(vocab), **checkpoint["config"]).to(device)
+    model = TinyGPT(tokenizer.vocab_size, **checkpoint["config"]).to(device)
     model.load_state_dict(checkpoint["model"])
     model.eval()
 
