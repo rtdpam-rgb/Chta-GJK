@@ -155,7 +155,8 @@ async function serveStatic(res, pathname) {
     const info = await stat(filePath);
     if (!info.isFile()) return sendJson(res, 404, { error: 'Not found.' });
     const body = await readFile(filePath);
-    res.writeHead(200, { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+    res.writeHead(200, { 'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream', 'content-length': body.length, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+    if (res.req?.method === 'HEAD') return res.end();
     res.end(body);
   } catch { sendJson(res, 404, { error: 'Not found.' }); }
 }
