@@ -517,11 +517,15 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         status.textContent = chat.tag ? '● Tag saved' : '● Tag removed';
       }
     } else if (action === 'archive') {
+      const undoSnapshot = createChatUndoSnapshot(chats, activeId);
       chat.archived = true;
       persist();
       const next = chats.find(c => !c.archived);
       if (next) renderChat(next); else createChat();
+      offerBulkUndo(undoSnapshot);
+      status.textContent = '● Conversation archived · Undo available';
     } else if (action === 'delete') {
+      const undoSnapshot = createChatUndoSnapshot(chats, activeId);
       const confirmModal = document.querySelector('#confirmModal');
       document.querySelector('#confirmTitle').textContent = 'Delete conversation?';
       document.querySelector('#confirmText').textContent = 'This permanently removes this chat from this browser.';
@@ -534,6 +538,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
         finish(); persist();
         const next = chats.find(c => !c.archived);
         if (next) renderChat(next); else createChat();
+        offerBulkUndo(undoSnapshot);
+        status.textContent = '● Conversation deleted · Undo available';
       };
       const no = finish;
       ok?.addEventListener('click', yes);
