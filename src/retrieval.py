@@ -69,10 +69,10 @@ class TfidfRetriever:
             raise ValueError("word_weight must be between 0 and 1")
         self.pairs = list(pairs)
         self.word_weight = word_weight
-        self.word_vectors = self._build_vectors(
+        self.word_vectors, self.word_idf = self._build_vectors(
             [Counter(tokenize(question)) for question, _ in self.pairs]
         )
-        self.char_vectors = self._build_vectors(
+        self.char_vectors, self.char_idf = self._build_vectors(
             [Counter(character_ngrams(question)) for question, _ in self.pairs]
         )
 
@@ -80,14 +80,14 @@ class TfidfRetriever:
         document_frequency = Counter()
         for document in documents:
             document_frequency.update(document.keys())
-        self._idf = {
+        idf = {
             feature: math.log(1 + len(documents) / (1 + count)) + 1
             for feature, count in document_frequency.items()
         }
         vectors = []
         for document in documents:
             weighted = {
-                feature: count * self._idf[feature]
+                feature: count * idf[feature]
                 for feature, count in document.items()
             }
             norm = math.sqrt(sum(value * value for value in weighted.values()))
@@ -95,7 +95,7 @@ class TfidfRetriever:
                 {feature: value / norm for feature, value in weighted.items()}
                 if norm else {}
             )
-        return vectors
+        return vectors, idf
 
     @staticmethod
     def _cosine(query_vector, document_vector):
@@ -104,7 +104,7 @@ class TfidfRetriever:
             for feature, weight in query_vector.items()
         )
 
-    def _query_vector(self, text, features):
+    def _query_vector(self, text, features, idf):
         counts = Counter(features(text))
         if not counts:
             return {}
@@ -112,7 +112,7 @@ class TfidfRetriever:
         # unless the same feature occurs in a stored question.
         unknown_idf = math.log(1 + len(self.pairs)) + 1
         weighted = {
-            feature: count * getattr(self, "_idf", {}).get(feature, unknown_idf)
+            feature: count * idf.get(feature, unknown_idf)
             for feature, count in counts.items()
         }
         norm = math.sqrt(sum(value * value for value in weighted.values()))
@@ -123,8 +123,8 @@ class TfidfRetriever:
             raise ValueError("limit must be positive")
         if not self.pairs:
             return []
-        word_query = self._query_vector(query, tokenize)
-        char_query = self._query_vector(query, character_ngrams)
+        word_query = self._query_vector(query, tokenize, self.word_idf)
+        char_query = self._query_vector(query, character_ngrams, self.char_idf)
         if not word_query and not char_query:
             return []
         scored = []
