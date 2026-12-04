@@ -384,13 +384,6 @@ $('#contextMenu').querySelectorAll('[data-action]').forEach(b=>b.addEventListene
  if(action==='archive'&&item){item.remove();toast('Conversation archived')}
  if(action==='delete'&&item){showConfirm('Delete conversation?','This will remove the conversation from this local preview.',()=>{item.remove();if(!$('#historyList').children.length)$('#historyList').innerHTML='<span class="empty-pinned">No conversations yet</span>';toast('Conversation deleted')})}
 }));
-const originalAddMessage=addMessage;
-addMessage=function(text,who){
- const before=messages.children.length;originalAddMessage(text,who);const row=messages.children[before];if(!row)return;
- const bubble=row.querySelector('.bubble');
- if(who==='user'){const actions=document.createElement('div');actions.className='message-actions user-actions';actions.innerHTML='<button data-act="edit" title="Edit message">✎ Edit</button><button data-act="copy" title="Copy message">Copy</button>';messages.insertBefore(actions,row.nextSibling);actions.querySelector('[data-act="edit"]').addEventListener('click',()=>{input.value=bubble.textContent;input.focus();bubble.parentElement.remove();actions.remove()});actions.querySelector('[data-act="copy"]').addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Message copied')})}
- else {const actions=messages.children[before+1];if(actions){const buttons=[...actions.querySelectorAll('button')];buttons[1]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Thanks for your feedback')});buttons[2]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Feedback noted')});buttons[3]?.addEventListener('click',()=>{toast('Regeneration needs an AI connection')});buttons[4]?.addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Response copied for sharing')})}}
-};
 const oldSend=send;
 send=function(){const isRegeneration=regeneratePending;const value=input.value.trim();if(!value&&!isRegeneration)return;if(!isRegeneration&&(!activeConversation||!activeHistoryButton()))addHistory(value.length>thirty?value.slice(0,30)+'…':value);oldSend()};
 const thirty=30;
