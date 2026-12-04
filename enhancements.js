@@ -72,6 +72,8 @@
     selected.forEach(file => {
       const reader = new FileReader();
       reader.onload = () => {
+        // A user may remove an attachment while its thumbnail is still decoding.
+        if (!window.ChtaGJKAttachments?.hasFile(file)) return;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'image-preview-thumb';
