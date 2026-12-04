@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, deleteChatFolder, filterLibraryItems, getFolderSortMode, filterProjectChats, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, updateLibraryItem, claimImportedChatId, normalizeImportedChat, normalizeImportedFolder, sanitizeImportedMessages, summarizeChatImport, setChatTag, duplicateSelectedChats, isBulkChatAction } from '../workspace-utils.mjs';
 
 test('unassigns every chat belonging to a deleted project', () => {
   const chats = [
@@ -364,4 +364,34 @@ test('chat import preview ignores blank folder ids and deduplicates normalized i
     ]
   };
   assert.equal(summarizeChatImport(payload).newFolders, 2);
+});
+
+
+test('normalizes imported chat metadata and rejects malformed chat records', () => {
+  assert.deepEqual(normalizeImportedChat({
+    id: '  chat-1  ', title: '  Project notes  ', messages: [],
+    pinned: 1, archived: true, tag: '  work  ', projectId: ' project-2 ',
+    folderId: ' folder-1 ', updated: 123
+  }), {
+    id: 'chat-1', title: 'Project notes', pinned: false, archived: true,
+    tag: 'work', projectId: 'project-2', folderId: 'folder-1', updated: 123
+  });
+  assert.equal(normalizeImportedChat({ id: ' ', messages: [] }), null);
+  assert.equal(normalizeImportedChat({ id: 'chat-1', messages: {} }), null);
+  assert.equal(normalizeImportedChat(['chat-1']), null);
+  assert.equal(normalizeImportedChat({ id: 'chat-1', messages: [], title: ' '.repeat(2) }).title, 'Imported chat');
+});
+
+test('chat import preview counts malformed chat shapes as invalid', () => {
+  const preview = summarizeChatImport({
+    format: 'chta-gjk-chat-export',
+    conversations: [
+      { id: ' chat-1 ', messages: [] },
+      { id: '   ', messages: [] },
+      { id: 'chat-2', messages: {} },
+      { id: 'chat-3', messages: [] }
+    ]
+  });
+  assert.equal(preview.importableChats, 2);
+  assert.equal(preview.invalidChats, 2);
 });
