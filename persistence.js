@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle, restoreArchivedChats, filterChatFolders, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference, claimImportedChatId, summarizeChatImport, sanitizeImportedMessages, setChatTag, duplicateSelectedChats, isBulkChatAction } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -287,6 +287,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, createChatExportBundle
     const bulkAction=event.target.closest('[data-bulk-action]');
     if(bulkAction){
       const ids=[...selectedChatIds]; const action=bulkAction.dataset.bulkAction;
+      // Keep the five state-changing bulk actions allowlisted, while preserving
+      // the separately implemented export/duplicate/tag/restore toolbar actions.
+      if(!isBulkChatAction(action) && !['export','duplicate','tag','restore'].includes(action)){status.textContent='! Unsupported bulk action';return;}
       const undoSnapshot=createChatUndoSnapshot(chats, activeId);
       if(!ids.length){status.textContent='! Select at least one chat';return;}
       if(action==='export'){
