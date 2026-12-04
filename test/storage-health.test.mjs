@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRecoveryRecords, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
+import { analyzeRecoveryRecords, assessRecoveryRestoreProtection, compareRecoveryBackups, createRecoveryEnvelope, inspectRecoveryEnvelope, planRecoveryRepair } from '../storage-recovery.mjs';
 
 const backup = { format: 'chta-gjk-local-backup', version: 2, chats: [{ id: 'chat-1', messages: [] }] };
 
@@ -79,4 +79,21 @@ test('recovery preview compares chat identity, folders and message totals withou
     currentMessages: 3, recoveryMessages: 4
   });
   assert.equal(current.chats.length, 2);
+});
+
+\ntest('older recovery snapshots require an explicit typed confirmation', () => {
+  const snapshots = [
+    { id: 'newest', createdAt: 300, chatCount: 2 },
+    { id: 'older', createdAt: 100, chatCount: 1 }
+  ];
+  assert.deepEqual(assessRecoveryRestoreProtection(snapshots[1], snapshots), {
+    selectedSnapshotAt: 100,
+    latestSnapshotAt: 300,
+    isLatest: false,
+    isOlderThanLatest: true,
+    requiresTypedConfirmation: true,
+    confirmationPhrase: 'RESTORE'
+  });
+  assert.equal(assessRecoveryRestoreProtection(snapshots[0], snapshots).requiresTypedConfirmation, false);
+  assert.equal(assessRecoveryRestoreProtection(null, snapshots).isLatest, false);
 });
