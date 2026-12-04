@@ -77,7 +77,10 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
   }
   let activeId = localStorage.getItem(ACTIVE_KEY);
   if (!chats.some(c => c.id === activeId && !c.archived)) activeId = chats.find(c => !c.archived)?.id || null;
-  let restoring = false, creatingNew = false, saveTimer, recoverySnapshotTimer;\n  const RECOVERY_SNAPSHOT_DEBOUNCE_MS = 1500;\n  const RECOVERY_SNAPSHOT_MIN_INTERVAL_MS = 60_000;\n  const RECOVERY_SNAPSHOT_CHECK_INTERVAL_MS = 5 * 60_000;
+  let restoring = false, creatingNew = false, saveTimer, recoverySnapshotTimer;
+  const RECOVERY_SNAPSHOT_DEBOUNCE_MS = 1500;
+  const RECOVERY_SNAPSHOT_MIN_INTERVAL_MS = 60_000;
+  const RECOVERY_SNAPSHOT_CHECK_INTERVAL_MS = 5 * 60_000;
 
   const current = () => chats.find(c => c.id === activeId);
   function saveAutoBackupSnapshot(force = false) {
@@ -94,17 +97,41 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       return true;
     } catch (_) { return false; }
   }
+  function scheduleRecoverySnapshot(delayMs = RECOVERY_SNAPSHOT_DEBOUNCE_MS) {
+    clearTimeout(recoverySnapshotTimer);
+    recoverySnapshotTimer = setTimeout(async () => {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const snapshots = await listRecoverySnapshots();
+        const decision = decideRecoverySnapshotSchedule({
+          lastSnapshotAt: snapshots[0]?.createdAt ?? null,
+          now: Date.now(),
+          contentChanged: true,
+          minIntervalMs: RECOVERY_SNAPSHOT_MIN_INTERVAL_MS
+        });
+        if (!decision.shouldSave) {
+          if (decision.delayMs > 0) scheduleRecoverySnapshot(decision.delayMs);
+          return;
+        }
+        const backup = {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
+        await saveRecoverySnapshot(backup);
+      } catch (_) {}
+    }, Math.max(0, delayMs));
+  }
+  const recoverySnapshotInterval = setInterval(() => {
+    if (document.visibilityState === 'visible') scheduleRecoverySnapshot();
+  }, RECOVERY_SNAPSHOT_CHECK_INTERVAL_MS);
+
   function persist() {
     clearTimeout(saveTimer);
     status.textContent = '● Saving…';
     saveTimer = setTimeout(() => {
       try {
         saveAutoBackupSnapshot();
-        const recoveryBackup = {format:'chta-gjk-local-backup',version:2,exportedAt:new Date().toISOString(),folders:JSON.parse(JSON.stringify(folders)),chats:JSON.parse(JSON.stringify(chats))};
-        saveRecoverySnapshot(recoveryBackup);
         localStorage.setItem(KEY, JSON.stringify(chats));
         localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
         if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+        scheduleRecoverySnapshot();
         status.textContent = '● All chats saved locally · Auto-backup on';
       } catch (_) { status.textContent = '! Browser storage full'; }
     }, 180);
@@ -433,7 +460,8 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       const printWindow = window.open('', '_blank');
       if (!printWindow) { status.textContent='! Allow pop-ups to print this conversation'; return; }
       const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-      const transcript = chat.messages.map(message => '<article class="message"><h2>'+escapeHtml(message.role==='user'?'You':'Chta GJK')+'</h2><p>'+escapeHtml(message.text).replace(/\n/g,'<br>')+'</p></article>').join('');
+      const transcript = chat.messages.map(message => '<article class="message"><h2>'+escapeHtml(message.role==='user'?'You':'Chta GJK')+'</h2><p>'+escapeHtml(message.text).replace(/
+/g,'<br>')+'</p></article>').join('');
       printWindow.document.open();
       printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHtml(chat.title||'Chta GJK conversation')+'</title><style>body{font:14px/1.6 Arial,sans-serif;color:#182033;max-width:760px;margin:40px auto;padding:0 24px}h1{font-size:24px;border-bottom:1px solid #ddd;padding-bottom:14px}.meta{color:#687086;font-size:11px}.message{break-inside:avoid;border-bottom:1px solid #eee;padding:12px 0}.message h2{font-size:12px;color:#59627a;margin:0 0 6px}.message p{margin:0;overflow-wrap:anywhere}@media print{body{margin:16mm auto;padding:0}}</style></head><body><h1>'+escapeHtml(chat.title||'Untitled conversation')+'</h1><p class="meta">Exported from Chta GJK · '+escapeHtml(new Date(chat.updated||Date.now()).toLocaleString())+'</p>'+transcript+'</body></html>');
       printWindow.document.close();
@@ -448,7 +476,9 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
       status.textContent = chat.pinned ? '● Chat pinned' : '● Chat unpinned';
     } else if (action === 'moveFolder') {
       const choices = ['No folder', ...folders.map(folder => folder.name)];
-      const answer = prompt('Move chat to folder:\n' + choices.map((name,index)=>`${index}: ${name}`).join('\n'), '0');
+      const answer = prompt('Move chat to folder:
+' + choices.map((name,index)=>`${index}: ${name}`).join('
+'), '0');
       if (answer !== null) { const index=Number(answer); if(Number.isInteger(index)&&index>=0&&index<choices.length){ chat.folderId=index===0?'':folders[index-1].id; chat.updated=Date.now(); persist(); renderLists(); status.textContent=index===0?'● Chat removed from folder':'● Chat moved to folder'; } }
     } else if (action === 'tag') {
       const value = prompt('Add a short tag (leave empty to remove)', chat.tag || '');
@@ -484,6 +514,7 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
   }, true);
 
   document.querySelector('#searchInput')?.addEventListener('input', () => renderLists());
+  window.addEventListener('pagehide', () => { clearTimeout(recoverySnapshotTimer); clearInterval(recoverySnapshotInterval); });
   window.addEventListener('beforeunload', () => {
     const chat = current();
     if (chat) chat.messages = readMessages();
@@ -606,7 +637,10 @@ import { createChatUndoSnapshot, restoreChatUndoSnapshot, appendAutoBackupSnapsh
     exportChatText(chatId) {
       const chat=chats.find(item=>item.id===chatId); if(!chat)return '';
       return [chat.title||'Untitled conversation','Exported from Chta GJK',new Date(chat.updated||Date.now()).toISOString(),'',
-        ...chat.messages.map(message=>(message.role==='user'?'You':'Assistant')+':\\n'+message.text+'\\n')].join('\\n');
+        ...chat.messages.map(message=>(message.role==='user'?'You':'Assistant')+':\
+'+message.text+'\
+')].join('\
+');
     },
     restoreChat(chatId) { const chat=chats.find(item=>item.id===chatId&&item.archived); if(!chat)return false; chat.archived=false; chat.updated=Date.now(); persist(); renderLists(); return true; },
     listFolders() { return folders.map(folder => ({...folder, chatCount:chats.filter(chat=>!chat.archived&&chat.folderId===folder.id).length})); },
