@@ -516,3 +516,8 @@ test('startup restores conversations and folders through their safe normalizers'
   assert.match(persistence, /chats = normalizeStoredChats\(stored\)/);
   assert.match(persistence, /folders = normalizeStoredFolders\(saved\)/);
 });
+
+test('flushes the outgoing conversation before rendering a newly selected chat', async () => {
+  const persistence = await readFile(new URL('../persistence.js', import.meta.url), 'utf8');
+  assert.match(persistence, /function renderChat\(chat\)\s*\{\s*\/\/ Persist the outgoing conversation synchronously before changing activeId\.\s*\/\/ This closes the debounce window when users switch chats immediately\s*\/\/ after typing or while a draft save is still pending\.\s*if \(!restoring && current\(\)\)\s*\{\s*updateCurrent\(\);\s*flushPersist\(\);\s*\}/);
+});
