@@ -1,4 +1,4 @@
-import test from'node:test';import assert from'node:assert/strict';import{BUILTIN_ASSISTANTS,normalizeAssistant,saveAssistant,removeAssistant,filterAssistants,duplicateAssistant}from'../assistant-utils.mjs';
+import test from'node:test';import assert from'node:assert/strict';import{BUILTIN_ASSISTANTS,normalizeAssistant,saveAssistant,removeAssistant,filterAssistants,duplicateAssistant,importAssistants}from'../assistant-utils.mjs';
 test('built-ins are unique and contain instructions',()=>{assert.ok(BUILTIN_ASSISTANTS.length>=6);assert.equal(new Set(BUILTIN_ASSISTANTS.map(x=>x.id)).size,BUILTIN_ASSISTANTS.length);assert.ok(BUILTIN_ASSISTANTS.every(x=>x.instructions))});
 test('normalizes and validates custom assistants',()=>{const x=normalizeAssistant({name:' A ',instructions:' B ',category:' Dev '});assert.equal(x.name,'A');assert.equal(x.category,'Dev');assert.equal(normalizeAssistant({name:'x'}),null);assert.equal(normalizeAssistant({name:'x',instructions:'y',builtin:true}),null);assert.equal(normalizeAssistant({name:'x',instructions:'z'.repeat(3000)}).instructions.length,2000)});
 test('saves and updates by stable id',()=>{const a=[],x=saveAssistant(a,{name:'Study buddy',instructions:'Teach'});assert.ok(x.id);saveAssistant(a,{id:x.id,name:'Study coach',instructions:'Teach clearly'});assert.equal(a.length,1);assert.equal(a[0].name,'Study coach')});
@@ -15,4 +15,19 @@ test('sorts assistants by favorites, recent usage, and name without mutating inp
  assert.deepEqual(sortAssistants(items,{mode:'name'}).map(x=>x.id),['a','b','c']);
  assert.deepEqual(items.map(x=>x.id),['b','a','c']);
  assert.deepEqual(sortAssistants(null),[]);
+});
+
+
+test('imports valid assistants while preserving existing records on ID collisions',()=>{
+ const existing=[{id:'same',name:'Keep me',instructions:'Original'}];
+ const result=importAssistants(existing,[{id:'same',name:'Backup copy',instructions:'Imported'},{id:'fresh',name:'Fresh',instructions:'New'},{id:'fresh',name:'Second fresh',instructions:'Also new'},{name:'Invalid'}],456);
+ assert.equal(result.imported,3);assert.equal(result.skipped,1);assert.equal(result.items.length,4);
+ assert.equal(result.items[0].name,'Keep me');assert.equal(result.items[1].id,'assistant-import-456-1');
+ assert.equal(result.items[2].id,'fresh');assert.equal(result.items[3].id,'assistant-import-456-2');
+ assert.equal(existing.length,1);
+});
+
+test('import rejects malformed collections without mutating existing assistants',()=>{
+ const existing=[{id:'one'}];const result=importAssistants(existing,null,1);
+ assert.equal(result.imported,0);assert.equal(result.skipped,0);assert.deepEqual(result.items,existing);
 });
