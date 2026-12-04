@@ -3,7 +3,10 @@ export const SUPPORTED_TEXT_EXTENSIONS = Object.freeze(['txt', 'md', 'markdown',
 
 export function validateTextAttachment(file, currentCount = 0) {
   if (!file || typeof file.name !== 'string' || !Number.isFinite(file.size) || file.size < 0 || !Number.isInteger(currentCount) || currentCount < 0) return 'invalid';
-  const extension = file.name.split('.').pop()?.toLowerCase() || '';
+  if (!file.name || /[\\/\u0000-\u001F\u007F]/u.test(file.name)) return 'invalid';
+  const dot = file.name.lastIndexOf('.');
+  if (dot <= 0 || dot === file.name.length - 1) return 'invalid';
+  const extension = file.name.slice(dot + 1).toLowerCase();
   if (!SUPPORTED_TEXT_EXTENSIONS.includes(extension)) return 'unsupported';
   if (file.size > ATTACHMENT_LIMITS.maxFileBytes) return 'too-large';
   if (currentCount >= ATTACHMENT_LIMITS.maxFiles) return 'too-many';
