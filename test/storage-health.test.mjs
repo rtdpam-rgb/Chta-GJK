@@ -81,7 +81,8 @@ test('recovery preview compares chat identity, folders and message totals withou
   assert.equal(current.chats.length, 2);
 });
 
-\ntest('older recovery snapshots require an explicit typed confirmation', () => {
+
+test('older recovery snapshots require an explicit typed confirmation', () => {
   const snapshots = [
     { id: 'newest', createdAt: 300, chatCount: 2 },
     { id: 'older', createdAt: 100, chatCount: 1 }
