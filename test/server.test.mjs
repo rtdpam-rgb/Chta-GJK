@@ -203,3 +203,33 @@ test('static server serves the offline service worker as JavaScript', async () =
     assert.match(await response.text(), /chta-gjk-shell-v3\.1\.0/);
   });
 });
+
+
+test('Android Capacitor origin can call the health endpoint with CORS headers', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/health', { headers: { origin: 'capacitor://localhost' } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), 'capacitor://localhost');
+    assert.equal((await response.json()).ok, true);
+  });
+});
+
+test('API preflight permits the Android app origin and requested JSON headers', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat', {
+      method: 'OPTIONS',
+      headers: { origin: 'capacitor://localhost', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' }
+    });
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('access-control-allow-origin'), 'capacitor://localhost');
+    assert.match(response.headers.get('access-control-allow-methods'), /POST/);
+    assert.match(response.headers.get('access-control-allow-headers'), /content-type/);
+  });
+});
+
+test('API preflight rejects an unconfigured external app origin', async () => {
+  await withServer(async base => {
+    const response = await fetch(base + '/api/chat', { method: 'OPTIONS', headers: { origin: 'https://untrusted.example' } });
+    assert.equal(response.status, 403);
+  });
+});
