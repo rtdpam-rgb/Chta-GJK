@@ -1,0 +1,120 @@
+const DB_NAME = 'chta-gjk-recovery';
+const DB_VERSION = 1;
+const STORE_NAME = 'snapshots';
+const MAX_SNAPSHOTS = 5;
+
+function stableStringify(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stableStringify(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+export function checksumRecoveryData(data) {
+  const input = stableStringify(data);
+  let hash = 2166136261;
+  for (let index = 0; index < input.length; index++) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+export function createRecoveryEnvelope(backup, createdAt = Date.now()) {
+  if (!backup || typeof backup !== 'object' || Array.isArray(backup) ||
+      backup.format !== 'chta-gjk-local-backup' || !Array.isArray(backup.chats) ||
+      !Number.isFinite(createdAt)) return null;
+  const data = JSON.parse(JSON.stringify(backup));
+  return { id: 'recovery-' + createdAt.toString(36), createdAt, checksum: checksumRecoveryData(data), data };
+}
+
+export function inspectRecoveryEnvelope(envelope) {
+  if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope) ||
+      typeof envelope.id !== 'string' || !Number.isFinite(envelope.createdAt) ||
+      typeof envelope.checksum !== 'string' || !envelope.data ||
+      envelope.data.format !== 'chta-gjk-local-backup' || !Array.isArray(envelope.data.chats)) return null;
+  if (checksumRecoveryData(envelope.data) !== envelope.checksum) return null;
+  return { id: envelope.id, createdAt: envelope.createdAt, chatCount: envelope.data.chats.length };
+}
+
+function openRecoveryDatabase(indexedDB = globalThis.indexedDB) {
+  if (!indexedDB || typeof indexedDB.open !== 'function') return Promise.reject(new Error('IndexedDB unavailable'));
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Could not open recovery storage'));
+    request.onblocked = () => reject(new Error('Recovery storage upgrade is blocked'));
+  });
+}
+
+export async function saveRecoverySnapshot(backup, options = {}) {
+  const envelope = createRecoveryEnvelope(backup, options.createdAt ?? Date.now());
+  if (!envelope) return false;
+  let db;
+  try {
+    db = await openRecoveryDatabase(options.indexedDB);
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.put(envelope);
+      const all = store.getAll();
+      all.onsuccess = () => {
+        const valid = all.result.filter(item => inspectRecoveryEnvelope(item))
+          .sort((a, b) => b.createdAt - a.createdAt);
+        valid.slice(MAX_SNAPSHOTS).forEach(item => store.delete(item.id));
+      };
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('Could not save recovery snapshot'));
+      tx.onabort = () => reject(tx.error || new Error('Recovery snapshot save aborted'));
+    });
+    return true;
+  } catch (_) {
+    return false;
+  } finally {
+    db?.close();
+  }
+}
+
+export async function listRecoverySnapshots(options = {}) {
+  let db;
+  try {
+    db = await openRecoveryDatabase(options.indexedDB);
+    const records = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const request = tx.objectStore(STORE_NAME).getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not read recovery snapshots'));
+    });
+    return records.filter(item => inspectRecoveryEnvelope(item))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map(item => inspectRecoveryEnvelope(item));
+  } catch (_) {
+    return [];
+  } finally {
+    db?.close();
+  }
+}
+
+export async function readLatestRecoverySnapshot(options = {}) {
+  let db;
+  try {
+    db = await openRecoveryDatabase(options.indexedDB);
+    const records = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const request = tx.objectStore(STORE_NAME).getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not read recovery snapshots'));
+    });
+    return records.filter(item => inspectRecoveryEnvelope(item))
+      .sort((a, b) => b.createdAt - a.createdAt)[0]?.data || null;
+  } catch (_) {
+    return null;
+  } finally {
+    db?.close();
+  }
+}
