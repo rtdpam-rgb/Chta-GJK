@@ -45,6 +45,7 @@
         preview.invalidChats + ' invalid chat(s) skipped'
       ];
       if (preview.limited) details.push('Only the first 500 chats can be imported');
+      if (preview.profileIncluded) details.push('Profile preferences will also be restored');
       if (!preview.importableChats && !preview.newFolders) { notify('No new chats or folders found in this backup'); return; }
       if (!window.confirm('Import preview\\n\\n' + details.join('\\n') + '\\n\\nContinue?')) return;
       const added = api.importData(payload);
