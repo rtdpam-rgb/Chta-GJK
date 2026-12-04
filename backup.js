@@ -107,9 +107,12 @@
     if (!api) { notify('Chat history is not ready yet'); return; }
     const snapshots = await api.listRecoverySnapshots();
     if (!snapshots.length) { notify('No verified recovery history is available'); return; }
-    const options = snapshots.map((snapshot, index) =>
-      (index + 1) + '. ' + new Date(snapshot.createdAt).toLocaleString() + ' — ' + snapshot.chatCount + ' chat(s)'
-    );
+    const qualityResults = await Promise.all(snapshots.map(snapshot => api.assessRecoverySnapshotQuality(snapshot.id)));
+    const options = snapshots.map((snapshot, index) => {
+      const quality = qualityResults[index];
+      const rating = quality ? quality.score + '/100 · ' + quality.label : 'Quality unavailable';
+      return (index + 1) + '. ' + new Date(snapshot.createdAt).toLocaleString() + ' — ' + snapshot.chatCount + ' chat(s) — ' + rating;
+    });
     const choice = window.prompt('Verified Recovery History\n\n' + options.join('\n') + '\n\nEnter the number to restore (Cancel to keep current chats):', '1');
     if (choice === null) return;
     const selectedIndex = Number.parseInt(choice, 10) - 1;

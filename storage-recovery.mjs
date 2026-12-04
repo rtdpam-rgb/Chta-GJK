@@ -20,6 +20,33 @@ export function decideRecoverySnapshotSchedule({ lastSnapshotAt = null, now = Da
   return { shouldSave: delayMs === 0, delayMs };
 }
 
+export function assessRecoverySnapshotQuality({ backup, createdAt, integrityVerified = true } = {}, now = Date.now()) {
+  const validDate = Number.isFinite(createdAt) && Number.isFinite(now);
+  const validBackup = backup && typeof backup === 'object' &&
+    backup.format === 'chta-gjk-local-backup' && Array.isArray(backup.chats);
+  if (!integrityVerified || !validDate || !validBackup) {
+    return { score: 0, grade: 'invalid', label: 'Not verified', chatCount: 0, messageCount: 0, reasons: ['Integrity or backup structure could not be verified.'] };
+  }
+  const chats = backup.chats;
+  const chatCount = chats.filter(chat => chat && typeof chat === 'object' && typeof chat.id === 'string').length;
+  const messageCount = chats.reduce((total, chat) => total + (Array.isArray(chat?.messages) ? chat.messages.length : 0), 0);
+  const ageMs = Math.max(0, now - createdAt);
+  const integrityPoints = 40;
+  const structurePoints = 20;
+  const chatPoints = Math.round(Math.min(chatCount, 5) / 5 * 15);
+  const messagePoints = Math.round(Math.min(messageCount, 50) / 50 * 15);
+  const freshnessPoints = ageMs <= 86_400_000 ? 10 : ageMs <= 604_800_000 ? 8 : ageMs <= 2_592_000_000 ? 5 : 2;
+  const score = integrityPoints + structurePoints + chatPoints + messagePoints + freshnessPoints;
+  const grade = score >= 90 ? 'excellent' : score >= 80 ? 'good' : score >= 60 ? 'fair' : 'low';
+  const reasons = [
+    'Checksum verified.',
+    chatCount ? chatCount + ' valid chat record(s).' : 'No valid chat records found.',
+    messageCount ? messageCount + ' saved message(s).' : 'No saved messages in this snapshot.',
+    freshnessPoints === 10 ? 'Snapshot is recent (within 24 hours).' : freshnessPoints >= 5 ? 'Snapshot is older; a newer recovery point may be preferable.' : 'Snapshot is more than 30 days old.'
+  ];
+  return { score, grade, label: grade[0].toUpperCase() + grade.slice(1), chatCount, messageCount, createdAt, reasons };
+}
+
 export function checksumRecoveryData(data) {
   const input = stableStringify(data);
   let hash = 2166136261;
