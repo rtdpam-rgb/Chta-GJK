@@ -1,5 +1,5 @@
 import { searchChats } from './search-utils.mjs';
-import { createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
+import { createChatUndoSnapshot, restoreChatUndoSnapshot, createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolderSortMode, renameChatFolder, sortConversationChats, unassignProjectChats, updateFolderSortPreference } from './workspace-utils.mjs';
 /* Chta GJK v1.1 — multi-conversation local history.
    Data stays in this browser; there is no account or server sync. */
 (() => {
@@ -29,6 +29,26 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolde
   let selectedFolderId = '';
   let selectionMode = false;
   const selectedChatIds = new Set();
+  let pendingBulkUndo = null, bulkUndoTimer = null;
+  const undoButton = document.createElement('button');
+  undoButton.type = 'button'; undoButton.className = 'bulk-undo-button'; undoButton.textContent = 'Undo'; undoButton.hidden = true;
+  undoButton.setAttribute('aria-label', 'Undo last bulk chat action');
+  document.querySelector('.composer-hint')?.prepend(undoButton);
+  function offerBulkUndo(snapshot) {
+    pendingBulkUndo = snapshot; undoButton.hidden = false;
+    clearTimeout(bulkUndoTimer);
+    bulkUndoTimer = setTimeout(() => { pendingBulkUndo = null; undoButton.hidden = true; }, 8000);
+  }
+  undoButton.addEventListener('click', () => {
+    if (!pendingBulkUndo) return;
+    const restored = restoreChatUndoSnapshot(pendingBulkUndo);
+    if (!restored) return;
+    chats = restored.chats; activeId = restored.activeId;
+    if (!chats.some(chat => chat.id === activeId && !chat.archived)) activeId = chats.find(chat => !chat.archived)?.id || null;
+    pendingBulkUndo = null; clearTimeout(bulkUndoTimer); undoButton.hidden = true;
+    persist(); renderChat(current()); status.textContent = '● Bulk action undone';
+  });
+
   const status = document.createElement('span');
   status.className = 'autosave-status';
   status.textContent = '● Local history on';
@@ -255,6 +275,7 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolde
     const bulkAction=event.target.closest('[data-bulk-action]');
     if(bulkAction){
       const ids=[...selectedChatIds]; const action=bulkAction.dataset.bulkAction;
+      const undoSnapshot=createChatUndoSnapshot(chats, activeId);
       if(!ids.length){status.textContent='! Select at least one chat';return;}
       if(action==='delete' && !confirm(`Permanently delete ${ids.length} selected chat(s)?`)) return;
       if(action==='move'){
@@ -267,7 +288,8 @@ import { createProjectChatRecord, deleteChatFolder, filterProjectChats, getFolde
       const removedActive=ids.includes(activeId) && (action==='delete'||action==='archive');
       selectedChatIds.clear(); selectionMode=false; persist(); renderLists();
       if(removedActive){const next=chats.find(chat=>!chat.archived);if(next)renderChat(next);else createChat();}
-      status.textContent=`● ${ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':'updated'}`; return;
+      offerBulkUndo(undoSnapshot);
+      status.textContent=`● ${ids.length} chat(s) ${action==='delete'?'deleted':action==='move'?'moved':action==='archive'?'archived':action==='pin'?'pinned':'updated'} · Undo available`; return;
     }
     const folderAction = event.target.closest('[data-folder-action][data-folder-id]');
     if (folderAction) {
