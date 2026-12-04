@@ -200,8 +200,9 @@ test('static server serves the offline service worker as JavaScript', async () =
     const response = await fetch(base + '/service-worker.js');
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /javascript/);
-    assert.match(await response.text(), /chta-gjk-shell-v3\.8\.0/);
-    assert.match(await response.text(), /settings-polish\\.js/);
+    const serviceWorker = await response.text();
+    assert.match(serviceWorker, /chta-gjk-shell-v3\.8\.0/);
+    assert.match(serviceWorker, /settings-polish\\.js/);
   });
 });
 
