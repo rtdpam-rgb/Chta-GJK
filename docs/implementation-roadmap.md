@@ -22,7 +22,7 @@ The repository now contains a responsive, interactive frontend prototype with:
 
 ## Important prototype limits
 
-This is a frontend UI prototype, not a connected AI product yet. Messages are not sent to an AI model. Conversations can be saved in local browser storage and exported/imported as JSON backups; they are not synced to an account or server. The attachment options are visual placeholders. Voice, account sign-in, history storage, connected apps, and settings still need implementation.
+This is a frontend UI prototype, not a connected AI product yet. Messages are not sent to an AI model. Conversations can be saved in local browser storage and exported/imported as JSON backups; they are not synced to an account or server. The attachment options are visual placeholders. Voice, account sign-in, cloud history sync and connected-app integrations still need implementation. Local settings and browser history are implemented.
 
 ## Delivery sequence
 
@@ -62,6 +62,12 @@ An APK is a compiled Android application package. GitHub source files alone are 
 - Added conversation tags and search navigation, including archived conversations.
 - Pinned conversations continue to act as favorites; tag metadata travels with local backups.
 
+
+## Version 1.9 progress
+- Added working language and response-style controls to General and Personalization settings.
+- Kept settings controls synchronized with the local profile used by AI requests.
+- Updated the About panel to identify the v1.8 AI backend foundation accurately.
+- Added tests for malformed JSON, oversized request bodies, and missing user messages.
 
 ## Version 1.8 progress
 - Connected the active conversation's recent message history to each AI request (up to 20 messages).
