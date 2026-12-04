@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext } from '../attachment-utils.mjs';
+import { ATTACHMENT_LIMITS, validateTextAttachment, buildAttachmentContext, normalizeAttachmentText } from '../attachment-utils.mjs';
 
 test('accepts supported text formats case-insensitively', () => {
   for (const name of ['notes.TXT', 'readme.md', 'notes.markdown', 'data.CSV', 'config.json', 'feed.xml', 'server.log']) {
@@ -31,4 +31,11 @@ test('caps the complete prompt context, including headers and separators', () =>
 });
 test('empty attachment content creates no extra prompt context', () => {
   assert.equal(buildAttachmentContext([{ name: 'empty.txt', content: '' }]), '');
+});
+
+test('normalizes UTF-8 BOM and Windows line endings', () => {
+  assert.equal(normalizeAttachmentText('\uFEFFfirst\r\nsecond\rthird'), 'first\nsecond\nthird');
+});
+test('rejects binary-looking content with null bytes', () => {
+  assert.throws(() => normalizeAttachmentText('plain\u0000binary'), /binary data/);
 });
