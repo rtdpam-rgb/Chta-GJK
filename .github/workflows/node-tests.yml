@@ -1,0 +1,27 @@
+name: Node.js checks
+
+on:
+  push:
+    branches:
+      - main
+      - feature/ai-chat-backend-v1-7
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run server tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run automated tests
+        run: npm test
