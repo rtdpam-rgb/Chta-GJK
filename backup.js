@@ -4,7 +4,7 @@
   if (!hint) return;
   const controls = document.createElement('span');
   controls.className = 'backup-controls';
-  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="showAutoBackups" title="Browse, download, restore, and delete local snapshots">Backup History</button><button type="button" id="deviceTransfer" title="Create a verified file to move chats to another device">Device Transfer ⇄</button><div id="autoBackupHistory" class="auto-backup-history" hidden></div><input id="backupFile" type="file" accept="application/json,.json" hidden><input id="transferFile" type="file" accept="application/json,.json" hidden>';
+  controls.innerHTML = '<button type="button" id="exportChats" title="Download a backup of all local chats">Backup ↓</button><button type="button" id="importChats" title="Restore chats from a Chta GJK backup">Restore ↑</button><button type="button" id="showAutoBackups" title="Browse, download, restore, and delete local snapshots">Backup History</button><button type="button" id="deviceTransfer" title="Create a verified file to move chats to another device">Export Transfer ⇄</button><button type="button" id="importTransfer" title="Import a transfer pack received from another device">Import Transfer ↑</button><div id="autoBackupHistory" class="auto-backup-history" hidden></div><input id="backupFile" type="file" accept="application/json,.json" hidden><input id="transferFile" type="file" accept="application/json,.json" hidden>';
   hint.append(controls);
   const fileInput = controls.querySelector('#backupFile');
   const transferInput = controls.querySelector('#transferFile');
@@ -105,6 +105,5 @@
       await importPayload(pack.backup,'transfer pack');
     } catch(error) { notify(error.message||'Could not read this transfer pack'); }
   });
-  controls.querySelector('#deviceTransfer').addEventListener('contextmenu', event => { event.preventDefault(); transferInput.click(); });
-  controls.querySelector('#deviceTransfer').title='Click to export a transfer pack; right-click to import one on this device';
+  controls.querySelector('#importTransfer').addEventListener('click', () => transferInput.click());
 })();
