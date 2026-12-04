@@ -4,7 +4,7 @@
 
 Chta GJK is an independent frontend project with its own visual identity and familiar conversational workflows. It is not affiliated with OpenAI and does not copy proprietary ChatGPT assets or source code.
 
-## Current build: v3.4.0
+## Current build: v3.5.0
 
 The repository currently includes:
 - Refined responsive chat interface with a glass-effect navigation rail, polished welcome screen, suggestion cards, and a more focused composer.
@@ -42,6 +42,13 @@ Requirements: Node.js 20 or newer.
 5. Run the automated checks with `npm test` (45 tests).
 
 The browser sends the last 20 messages from the active conversation to the same-origin `/api/chat` route. It also sends the locally saved language and response-style preferences. The Node server forwards this context to the configured provider; the API key stays on the server. Without a configured key, the interface loads but chat requests show a setup message.
+
+## Version 3.5.0 — native Android keyboard and safe-area polish
+
+- Added Capacitor Keyboard and Status Bar plugins with Android-friendly configuration: body resize when the keyboard opens, full-screen resize workaround, and light status-bar icons for the dark app shell.
+- Enabled viewport cutout support and CSS safe-area padding for the top/bottom system insets and navigation gesture area.
+- Switched the native app shell to dynamic viewport height where supported, improving layout behavior when Android browser/system chrome or the keyboard changes the available height.
+- Added regression tests for native plugin configuration, viewport metadata and safe-area CSS.
 
 ## Version 3.4.0 — Android emulator launch verification
 
