@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay');
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2300)}
-function newChat(){messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
+function newChat(){editingMessageRow=null;regeneratePending=false;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';window.ChtaGJKAttachments?.clear();input.focus();updateSendButtonState();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
 $('#newChat').addEventListener('click',newChat);
 $('#attachToggle').addEventListener('click',e=>{e.stopPropagation();$('#attachMenu').classList.toggle('hidden')});
 document.addEventListener('click',e=>{if(!e.target.closest('#attachMenu')&&!e.target.closest('#attachToggle'))$('#attachMenu').classList.add('hidden')});
@@ -100,6 +100,7 @@ function addMessage(text,who){const row=document.createElement('div');row.classN
 let sendingMessage=false;
 let activeChatRequest=null;
 let regeneratePending=false;
+let editingMessageRow=null;
 async function send(){
  if(sendingMessage)return;
  sendingMessage=true;
@@ -122,7 +123,17 @@ async function send(){
    if(context)text=[text,context].filter(Boolean).join('\n\n');
   }
   if(!text&&!regenerate)return;
-  if(!regenerate){welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';attachmentApi?.clear();}
+  if(!regenerate){
+   welcome.classList.add('hidden');
+   if(editingMessageRow&&editingMessageRow.isConnected){
+    let next=editingMessageRow.nextElementSibling;
+    while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
+    const editedBubble=editingMessageRow.querySelector('.bubble');
+    if(editedBubble)editedBubble.textContent=text;
+    editingMessageRow=null;
+   }else addMessage(text,'user');
+   input.value='';input.style.height='auto';attachmentApi?.clear();
+  }
   const history=[...messages.querySelectorAll('.message')].filter(row=>row.dataset.contextExclude!=='true').map(row=>({role:row.classList.contains('user')?'user':'assistant',content:row.querySelector('.bubble')?.textContent||''})).filter(item=>item.content.trim()).slice(-20);
 
   loadingRow=addMessage('','assistant');
@@ -233,9 +244,7 @@ messages.addEventListener('click',async event=>{
  if(action==='edit'&&row.classList.contains('user')){
   window.ChtaGJKVersions?.save(row);
   const value=getMessagePlainText(bubble);
-  let next=row.nextElementSibling;
-  while(next){const remove=next;next=next.nextElementSibling;remove.remove();}
-  row.remove();
+  editingMessageRow=row;
   input.value=value;
   input.style.height='auto';
   input.style.height=Math.min(input.scrollHeight,150)+'px';
