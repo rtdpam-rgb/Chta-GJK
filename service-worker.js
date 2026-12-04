@@ -57,7 +57,7 @@ self.addEventListener('notificationclick', event => {
         return;
       }
     }
-    if (self.clients.openWindow) await self.clients.openWindow('./');
+    if (self.clients.openWindow) await self.clients.openWindow('./?backupReminder=1');
   })());
 });
 
