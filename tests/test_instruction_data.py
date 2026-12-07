@@ -73,6 +73,19 @@ class InstructionDataTests(unittest.TestCase):
         self.assertEqual(val_a, val_b)
         self.assertFalse(set(map(id, train_a)) & set(map(id, val_a)))
 
+
+    def test_long_completion_is_covered_across_multiple_windows(self):
+        prompt = "<|user|>\nSay a long test string.\n<|assistant|>\n"
+        completion = ("answer " * 30) + "\n"
+        tokenizer = BPETokenizer.train([prompt + completion], vocab_size=300, min_frequency=1)
+        windows = build_instruction_windows(
+            [{"prompt": prompt, "completion": completion}], tokenizer, block_size=8
+        )
+        predicted_targets = sum(int((y != -100).sum().item()) for _, y in windows)
+        expected_targets = len(tokenizer.encode(prompt + completion)) - len(tokenizer.encode(prompt))
+        self.assertGreater(len(windows), 1)
+        self.assertEqual(predicted_targets, expected_targets)
+
     def test_masked_prompt_targets_are_ignored_by_model_loss(self):
         model = TinyGPT(vocab_size=300, block_size=8, n_embd=16, n_head=4, n_layer=1, dropout=0)
         x = torch.randint(0, 300, (2, 8))
