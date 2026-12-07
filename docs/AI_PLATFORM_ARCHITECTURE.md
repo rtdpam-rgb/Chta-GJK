@@ -76,3 +76,8 @@ The run-preparation command creates a timestamped manifest under `runs/`. It rec
 ## Versioning rule
 
 Every candidate model should have a unique version and an associated run manifest, dataset fingerprints, config, code revision, evaluation report and approval status. A model update is a new candidate—not an in-place mutation of the last known-good model.
+
+
+## Model registry lifecycle
+
+The local model registry is implemented in `ai_platform/registry.py`. It records candidates with checkpoint and evaluation SHA-256 hashes, requires an explicit passing evaluation report, promotes reviewed candidates, and supports rollback to the previous version. Use `scripts/model_registry.py` for register/promote/list/rollback operations. Full instructions and limitations are in `docs/MODEL_LIFECYCLE.md`.
