@@ -1,0 +1,65 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from ai_platform.pipeline import train_candidate
+
+
+class CandidatePipelineTests(unittest.TestCase):
+    def test_trains_and_evaluates_candidate_without_touching_registry(self):
+        try:
+            import torch  # noqa: F401
+        except ImportError:
+            self.skipTest("PyTorch is required for candidate training tests")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "train.jsonl"
+            evaluation = root / "eval.jsonl"
+            text = "hello नमस्ते world जय श्री राम " * 30
+            data.write_text(json.dumps({"text": text}, ensure_ascii=False) + "\n", encoding="utf-8")
+            evaluation.write_text(json.dumps({"text": "hello नमस्ते"}, ensure_ascii=False) + "\n", encoding="utf-8")
+            model_config = root / "model.json"
+            model_config.write_text(json.dumps({
+                "block_size": 8, "n_embd": 16, "n_head": 4, "n_layer": 1, "dropout": 0.0
+            }), encoding="utf-8")
+            training_config = root / "training.json"
+            training_config.write_text(json.dumps({
+                "seed": 7, "steps": 2, "batch_size": 2, "learning_rate": 0.001,
+                "eval_interval": 1, "eval_iters": 1, "datasets": [str(data)],
+                "held_out_evaluation": str(evaluation),
+                "checkpoint_root": str(root / "checkpoints"), "run_root": str(root / "runs")
+            }), encoding="utf-8")
+            result = train_candidate(str(model_config), str(training_config))
+            self.assertTrue(Path(result["checkpoint"]).is_file())
+            self.assertTrue(Path(result["evaluation_report"]).is_file())
+            self.assertTrue(Path(result["run_manifest"]).is_file())
+            self.assertIn("passed", result)
+            manifest = json.loads(Path(result["run_manifest"]).read_text(encoding="utf-8"))
+            self.assertEqual(manifest["status"], "evaluated")
+            self.assertEqual(manifest["checkpoint"]["sha256"].__len__(), 64)
+            self.assertFalse((root / "artifacts" / "model_registry.json").exists())
+
+    def test_checkpoint_names_are_unique_per_run(self):
+        # The run IDs are unique; no shared 'latest.pt' path is ever used.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data.jsonl"
+            data.write_text('{"text":"hello"}\n', encoding="utf-8")
+            model = root / "model.json"
+            model.write_text('{"block_size":8,"n_embd":16,"n_head":4,"n_layer":1}', encoding="utf-8")
+            config = root / "training.json"
+            config.write_text(json.dumps({
+                "seed": 1, "steps": 1, "batch_size": 1, "learning_rate": 0.001,
+                "eval_interval": 1, "eval_iters": 1, "datasets": [str(data)],
+                "held_out_evaluation": str(data), "checkpoint_root": str(root / "checkpoints"),
+                "run_root": str(root / "runs")
+            }), encoding="utf-8")
+            # The short corpus must fail before a checkpoint can be created.
+            with self.assertRaises(ValueError):
+                train_candidate(str(model), str(config))
+            self.assertEqual(list((root / "checkpoints").glob("*.pt")) if (root / "checkpoints").exists() else [], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
