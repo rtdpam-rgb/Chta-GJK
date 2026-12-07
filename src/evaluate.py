@@ -1,4 +1,4 @@
-"""Evaluate a saved character-level checkpoint on held-out JSONL examples."""
+"""Evaluate a saved character or byte-BPE checkpoint on held-out JSONL text."""
 import argparse
 import json
 import math
@@ -6,7 +6,7 @@ import math
 import torch
 
 from src.model import TinyGPT
-from src.tokenizer import CharTokenizer
+from src.tokenizer_factory import tokenizer_from_checkpoint
 
 
 def load_evaluation_text(path):
@@ -19,9 +19,9 @@ def load_evaluation_text(path):
                 item = json.loads(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"Invalid JSON in {path}:{line_number}: {exc}") from exc
-            text = item.get("text", "").strip()
-            if text:
-                examples.append(text)
+            text = item.get("text", "") if isinstance(item, dict) else ""
+            if isinstance(text, str) and text.strip():
+                examples.append(text.strip())
     if not examples:
         raise ValueError("Evaluation dataset has no non-empty 'text' examples.")
     return "\n".join(examples), len(examples)
@@ -30,35 +30,25 @@ def load_evaluation_text(path):
 def evaluate(checkpoint_path, data_path):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
-    tokenizer = CharTokenizer(checkpoint["vocab"])
-    model = TinyGPT(tokenizer.vocab_size, **checkpoint["config"]).to(device)
+    tokenizer = tokenizer_from_checkpoint(checkpoint)
+    model_config = dict(checkpoint["config"])
+    model_config.pop("vocab_size", None)
+    model = TinyGPT(tokenizer.vocab_size, **model_config).to(device)
     model.load_state_dict(checkpoint["model"])
     model.eval()
 
     text, example_count = load_evaluation_text(data_path)
-    try:
-        token_ids = tokenizer.encode(text)
-    except ValueError as exc:
-        raise ValueError(
-            f"Evaluation text contains characters missing from checkpoint vocabulary. {exc} "
-            "Add representative characters to training data and retrain."
-        ) from exc
-
+    token_ids = tokenizer.encode(text)
     ids = torch.tensor(token_ids, dtype=torch.long, device=device)
     if ids.numel() < 2:
         raise ValueError("Evaluation text must contain at least two tokens.")
 
     total_loss = 0.0
     total_targets = 0
-    block_size = model.block_size
-    # Each input position must have exactly one next-token target. The final
-    # chunk is shorter by design; slicing both sides from the same boundary
-    # avoids a shape mismatch on non-multiples of block_size.
     with torch.no_grad():
-        for start in range(0, ids.numel() - 1, block_size):
-            end = min(start + block_size, ids.numel() - 1)
-            x = ids[start:end]
-            y = ids[start + 1:end + 1]
+        for start in range(0, ids.numel() - 1, model.block_size):
+            end = min(start + model.block_size, ids.numel() - 1)
+            x, y = ids[start:end], ids[start + 1:end + 1]
             _, loss = model(x.unsqueeze(0), y.unsqueeze(0))
             count = y.numel()
             total_loss += loss.item() * count
@@ -69,13 +59,8 @@ def evaluate(checkpoint_path, data_path):
         perplexity = math.exp(average_loss)
     except OverflowError:
         perplexity = float("inf")
-    return {
-        "examples": example_count,
-        "tokens": total_targets,
-        "loss": average_loss,
-        "perplexity": perplexity,
-        "device": device,
-    }
+    return {"examples": example_count, "tokens": total_targets, "loss": average_loss,
+            "perplexity": perplexity, "device": device, "tokenizer": checkpoint.get("tokenizer_type", "unicode_character_v1")}
 
 
 def main():
@@ -86,10 +71,11 @@ def main():
     metrics = evaluate(args.checkpoint, args.data)
     print(f"Evaluation examples: {metrics['examples']}")
     print(f"Target tokens: {metrics['tokens']}")
-    print(f"Character-level loss: {metrics['loss']:.4f}")
+    print(f"Token-level loss: {metrics['loss']:.4f}")
     print(f"Perplexity: {metrics['perplexity']:.4f}")
+    print(f"Tokenizer: {metrics['tokenizer']}")
     print(f"Device: {metrics['device']}")
-    print("These metrics measure character prediction, not factual correctness.")
+    print("These metrics measure next-token prediction, not factual correctness.")
 
 
 if __name__ == "__main__":
