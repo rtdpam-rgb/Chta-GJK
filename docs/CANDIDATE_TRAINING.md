@@ -1,38 +1,45 @@
 # Candidate training pipeline
 
-The platform now has an explicit local candidate-training command. It connects
-the existing TinyGPT trainer architecture to the run-manifest and model-registry
-lifecycle without changing the old `src/train.py` CLI.
+The explicit candidate-training command creates a fingerprinted run, trains an isolated TinyGPT checkpoint, evaluates it on held-out data, and writes a report. It supports two objectives:
 
-## Run a candidate
+- `causal`: next-token language-model training over JSONL records with a `text` field.
+- `instruction`: assistant-only supervised fine-tuning over `instruction`/`output` or role-based `messages` records. User and system prompt tokens are masked from the loss.
+
+## Causal baseline
 
 ```bash
-python scripts/train_candidate.py \
+python -m scripts.train_candidate \
   --model-config configs/model.base.json \
   --training-config configs/training.base.json
 ```
 
-The command validates both configs and every training JSONL file, creates a
-fingerprinted run manifest, trains the existing character-level TinyGPT
-architecture, writes a uniquely named checkpoint, and evaluates it against
-`held_out_evaluation`. Run and checkpoint artifacts are local and ignored by
-Git. Existing checkpoint paths are never overwritten.
+## Instruction-tuning candidate
 
-The evaluation report's pass gates are deliberately narrow: the held-out set
-must contain examples/tokens and the character-level loss must be finite.
-Passing is **not** evidence of factual correctness, reasoning, instruction
-following, safety, or production readiness. No automatic promotion occurs.
-
-After manually reviewing the report, register and promote explicitly:
+A small starter configuration and a separate held-out set are included:
 
 ```bash
-python scripts/model_registry.py register \
+python -m scripts.train_candidate \
+  --model-config configs/model.instruction.json \
+  --training-config configs/training.instruction.json
+```
+
+The instruction config uses byte-level BPE, so held-out Unicode bytes remain encodable even when unseen during tokenizer training. The pipeline splits complete examples into training and internal validation sets before learning BPE merges. It evaluates the final candidate only on `data/instructions.evaluation.v1.jsonl`, which is not included in training.
+
+Both modes create a unique checkpoint under `artifacts/checkpoints/`, a run manifest and an evaluation report. Existing checkpoints are never overwritten, and training never changes the active model pointer.
+
+## Evaluation and promotion
+
+The pass gate checks only that held-out evaluation has non-empty target tokens and finite loss. Instruction reports additionally include assistant-token accuracy. These small-set metrics do not establish broad factual accuracy, reasoning, instruction following, safety, or production readiness. Token-level loss/perplexity depend on tokenizer and objective and should not be compared as if they were the same task.
+
+After reviewing the report and dataset quality, register and promote explicitly:
+
+```bash
+python -m scripts.model_registry register \
   --version candidate-001 \
   --checkpoint artifacts/checkpoints/<run-id>.pt \
   --evaluation runs/<run-id>/evaluation.json \
   --run-manifest runs/<run-id>/run.json
-python scripts/model_registry.py promote --version candidate-001
+python -m scripts.model_registry promote --version candidate-001
 ```
 
-Rollback remains a separate explicit registry operation. The training command
-does not change the active model pointer or train on chat conversations.
+Rollback remains a separate explicit registry operation. No user conversations are used as training data, and no candidate is automatically promoted.
