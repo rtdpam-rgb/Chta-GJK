@@ -9,4 +9,5 @@ checkpoints/
 runs/
 artifacts/checkpoints/
 artifacts/evaluations/
+artifacts/tokenizers/
 artifacts/model_registry.json
