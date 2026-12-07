@@ -1,0 +1,11 @@
+{
+  "model_type": "tiny_gpt",
+  "tokenizer": "byte_bpe_v1",
+  "tokenizer_vocab_size": 512,
+  "block_size": 128,
+  "n_embd": 128,
+  "n_head": 4,
+  "n_layer": 4,
+  "dropout": 0.1,
+  "notes": "Experimental instruction-tuning candidate config. Small baseline only."
+}
