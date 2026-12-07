@@ -28,6 +28,12 @@ class TinyGPTTests(unittest.TestCase):
         result = self.model.generate(prompt, max_new_tokens=4, top_k=5)
         self.assertEqual(tuple(result.shape), (1, 7))
 
+    def test_greedy_generation_is_repeatable(self):
+        prompt = torch.tensor([[1, 2, 3]])
+        first = self.model.generate(prompt, max_new_tokens=5, greedy=True)
+        second = self.model.generate(prompt, max_new_tokens=5, greedy=True)
+        self.assertTrue(torch.equal(first, second))
+
     def test_generation_rejects_invalid_temperature(self):
         with self.assertRaisesRegex(ValueError, "temperature"):
             self.model.generate(torch.tensor([[1]]), temperature=0)

@@ -1,0 +1,8 @@
+{"instruction":"What is 7 multiplied by 8? Show the calculation.","output":"7 × 8 = 56."}
+{"instruction":"Translate 'Please help me' into Hindi.","output":"'Please help me' का हिंदी अनुवाद 'कृपया मेरी मदद करें' है।"}
+{"instruction":"What should you do when you are unsure whether a claim is true?","output":"Say that you are unsure, explain what information is missing, and avoid presenting the claim as a verified fact."}
+{"instruction":"मेरे सवाल का जवाब देने के लिए आपको शहर का नाम चाहिए, लेकिन मैंने शहर नहीं बताया। क्या करें?","output":"कृपया शहर का नाम बताइए, ताकि मैं सही जानकारी दे सकूँ।"}
+{"instruction":"Explain photosynthesis in one simple sentence.","output":"Photosynthesis is the process by which plants use sunlight, water, and carbon dioxide to make food and release oxygen."}
+{"instruction":"Summarize this sentence in fewer words.","input":"A computer follows instructions from software to process information and produce results.","output":"A computer processes information by following software instructions."}
+{"instruction":"What is 100 divided by 4?","output":"100 ÷ 4 = 25."}
+{"instruction":"अगर आपको कोई उत्तर नहीं पता हो तो क्या कहना चाहिए?","output":"साफ़ कहें कि मुझे इसका सही उत्तर अभी पता नहीं है। गलत जानकारी बनाने के बजाय विश्वसनीय जानकारी जाँचने की बात कहें।"}

@@ -1,0 +1,36 @@
+name: AI platform foundation checks
+
+on:
+  push:
+    branches: [main, "foundation/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  foundation-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install model test dependency
+        run: |
+          python -m pip install --upgrade pip
+          # CPU-only PyTorch keeps CI small and avoids downloading CUDA runtimes.
+          python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.9.1+cpu"
+          python -m pip install -r requirements.txt --no-deps
+      - name: Run all repository tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate model/training configs and datasets
+        run: |
+          python -m scripts.prepare_run --output-dir "$RUNNER_TEMP/ai-platform-runs"
+          python -m scripts.validate_dataset data/instructions.v1.jsonl data/instructions.evaluation.v1.jsonl

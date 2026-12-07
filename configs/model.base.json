@@ -1,0 +1,10 @@
+{
+  "model_type": "tiny_gpt",
+  "tokenizer": "unicode_character_v1",
+  "block_size": 128,
+  "n_embd": 128,
+  "n_head": 4,
+  "n_layer": 4,
+  "dropout": 0.1,
+  "notes": "Matches the current experimental src/model.py baseline. This is a small research model, not a production LLM."
+}

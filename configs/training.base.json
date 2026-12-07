@@ -1,0 +1,17 @@
+{
+  "seed": 1337,
+  "steps": 1000,
+  "batch_size": 32,
+  "learning_rate": 0.0003,
+  "eval_interval": 100,
+  "eval_iters": 20,
+  "datasets": [
+    "data/seed.jsonl",
+    "data/curriculum.jsonl",
+    "data/language_and_dialogue.jsonl"
+  ],
+  "held_out_evaluation": "data/evaluation.jsonl",
+  "checkpoint_root": "artifacts/checkpoints",
+  "run_root": "runs",
+  "notes": "Configuration starter only; it does not silently change the existing training defaults."
+}
