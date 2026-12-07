@@ -72,13 +72,22 @@ def train_candidate(model_config_path="configs/model.base.json",
     text = _load_training_text(training_config["datasets"])
     tokenizer_type = model_config.get("tokenizer", "unicode_character_v1")
     tokenizer_kind = "bpe" if tokenizer_type == "byte_bpe_v1" else "char"
-    tokenizer = train_tokenizer(text, tokenizer_kind, model_config.get("tokenizer_vocab_size", 1024))
-    encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
     block_size = model_config["block_size"]
-    if encoded.numel() <= block_size * 2 + 1:
-        raise ValueError("Training corpus is too short for the configured block_size and split")
-    split_at = int(encoded.numel() * 0.9)
-    train_data, val_data = encoded[:split_at], encoded[split_at:]
+    if tokenizer_kind == "bpe":
+        # Fit merge statistics only on the training prefix. Byte fallback
+        # keeps held-out validation text encodable without tokenizer leakage.
+        split_at = int(len(text) * 0.9)
+        train_text, val_text = text[:split_at], text[split_at:]
+        tokenizer = train_tokenizer(train_text, tokenizer_kind, model_config.get("tokenizer_vocab_size", 1024))
+        train_data = torch.tensor(tokenizer.encode(train_text), dtype=torch.long)
+        val_data = torch.tensor(tokenizer.encode(val_text), dtype=torch.long)
+    else:
+        tokenizer = train_tokenizer(text, tokenizer_kind, model_config.get("tokenizer_vocab_size", 1024))
+        encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
+        split_at = int(encoded.numel() * 0.9)
+        train_data, val_data = encoded[:split_at], encoded[split_at:]
+    if len(train_data) <= block_size or len(val_data) <= block_size:
+        raise ValueError("Training or validation split is too short for block_size")
     if len(train_data) <= block_size or len(val_data) <= block_size:
         raise ValueError("Train or validation split is too short for block_size")
 
