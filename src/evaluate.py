@@ -51,12 +51,14 @@ def evaluate(checkpoint_path, data_path):
     total_loss = 0.0
     total_targets = 0
     block_size = model.block_size
+    # Each input position must have exactly one next-token target. The final
+    # chunk is shorter by design; slicing both sides from the same boundary
+    # avoids a shape mismatch on non-multiples of block_size.
     with torch.no_grad():
         for start in range(0, ids.numel() - 1, block_size):
-            x = ids[start:start + block_size]
-            y = ids[start + 1:start + block_size + 1]
-            if x.numel() == 0:
-                continue
+            end = min(start + block_size, ids.numel() - 1)
+            x = ids[start:end]
+            y = ids[start + 1:end + 1]
             _, loss = model(x.unsqueeze(0), y.unsqueeze(0))
             count = y.numel()
             total_loss += loss.item() * count
