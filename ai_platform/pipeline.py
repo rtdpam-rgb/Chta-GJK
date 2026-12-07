@@ -1,11 +1,5 @@
-"""Train and evaluate an immutable TinyGPT candidate from platform configs.
-
-This is an explicit local command: it writes only under the configured artifact
-and run roots, never changes the active model registry, and never overwrites an
-existing checkpoint.
-"""
+"""Train and evaluate an immutable TinyGPT candidate from platform configs."""
 from __future__ import annotations
-
 import json
 import math
 import os
@@ -18,7 +12,7 @@ from ai_platform.experiments import create_run
 from ai_platform.registry import sha256_file
 from src.evaluate import evaluate
 from src.model import TinyGPT
-from src.tokenizer import CharTokenizer
+from src.tokenizer_factory import train_tokenizer, tokenizer_checkpoint_fields
 
 
 def _atomic_json(path: Path, value: dict[str, Any]) -> None:
@@ -47,15 +41,12 @@ def _load_training_text(paths: list[str]) -> str:
     return "\n".join(rows)
 
 
-def train_candidate(
-    model_config_path: str = "configs/model.base.json",
-    training_config_path: str = "configs/training.base.json",
-    output_root: str | Path | None = None,
-    revision: str | None = None,
-) -> dict[str, Any]:
-    """Train one candidate, evaluate it, and return its local artifact paths."""
+def train_candidate(model_config_path="configs/model.base.json",
+                    training_config_path="configs/training.base.json",
+                    output_root: str | Path | None=None,
+                    revision: str | None=None) -> dict[str, Any]:
+    """Train one isolated candidate, evaluate it, and return artifact paths."""
     import torch
-
     model_config = load_json(model_config_path)
     training_config = load_json(training_config_path)
     validate_model_config(model_config)
@@ -79,7 +70,9 @@ def train_candidate(
     random.seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     text = _load_training_text(training_config["datasets"])
-    tokenizer = CharTokenizer.from_text(text)
+    tokenizer_type = model_config.get("tokenizer", "unicode_character_v1")
+    tokenizer_kind = "bpe" if tokenizer_type == "byte_bpe_v1" else "char"
+    tokenizer = train_tokenizer(text, tokenizer_kind, model_config.get("tokenizer_vocab_size", 1024))
     encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
     block_size = model_config["block_size"]
     if encoded.numel() <= block_size * 2 + 1:
@@ -111,7 +104,8 @@ def train_candidate(
 
     architecture = {key: model_config[key] for key in ("block_size", "n_embd", "n_head", "n_layer")}
     architecture["dropout"] = model_config.get("dropout", 0.1)
-    model = TinyGPT(len(tokenizer.vocab), **architecture).to(device)
+    architecture["vocab_size"] = tokenizer.vocab_size
+    model = TinyGPT(tokenizer.vocab_size, **{k: v for k, v in architecture.items() if k != "vocab_size"}).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=training_config["learning_rate"])
     latest = None
     for step in range(1, training_config["steps"] + 1):
@@ -126,55 +120,39 @@ def train_candidate(
 
     if checkpoint_path.exists():
         raise FileExistsError(f"Refusing to overwrite checkpoint: {checkpoint_path}")
-    torch.save({
+    checkpoint = {
         "model": model.state_dict(),
-        "vocab": tokenizer.vocab,
         "config": architecture,
-        "training": {
-            "steps": training_config["steps"],
-            "data": ",".join(training_config["datasets"]),
-            "train_loss": latest["train"],
-            "val_loss": latest["val"],
-            "seed": seed,
-            "run_id": run_dir.name,
-        },
-    }, checkpoint_path)
+        "training": {"steps": training_config["steps"], "data": ",".join(training_config["datasets"]),
+                     "train_loss": latest["train"], "val_loss": latest["val"],
+                     "seed": seed, "run_id": run_dir.name, "tokenizer": tokenizer_type},
+        **tokenizer_checkpoint_fields(tokenizer),
+    }
+    if tokenizer_type == "unicode_character_v1":
+        checkpoint["vocab"] = tokenizer.vocab
+    torch.save(checkpoint, checkpoint_path)
 
     metrics = evaluate(str(checkpoint_path), evaluation_path)
     finite_loss = math.isfinite(metrics["loss"])
     nonempty_evaluation = metrics["examples"] > 0 and metrics["tokens"] > 0
     passed = finite_loss and nonempty_evaluation
     report = {
-        "schema_version": 1,
-        "passed": passed,
-        "gates": {
-            "finite_character_loss": finite_loss,
-            "nonempty_held_out_evaluation": nonempty_evaluation,
-        },
-        "metrics": {
-            "loss": float(metrics["loss"]),
-            "perplexity": float(metrics["perplexity"]) if math.isfinite(metrics["perplexity"]) else 1e308,
-            "examples": int(metrics["examples"]),
-            "tokens": int(metrics["tokens"]),
-            "train_loss": float(latest["train"]),
-            "validation_loss": float(latest["val"]),
-        },
-        "limitations": "Passing means only that held-out character-prediction evaluation completed with finite loss. It does not establish factual accuracy, instruction following, safety, or production readiness.",
+        "schema_version": 1, "passed": passed, "tokenizer": tokenizer_type,
+        "gates": {"finite_token_loss": finite_loss, "nonempty_held_out_evaluation": nonempty_evaluation},
+        "metrics": {"loss": float(metrics["loss"]),
+                    "perplexity": float(metrics["perplexity"]) if math.isfinite(metrics["perplexity"]) else 1e308,
+                    "examples": int(metrics["examples"]), "tokens": int(metrics["tokens"]),
+                    "train_loss": float(latest["train"]), "validation_loss": float(latest["val"])},
+        "limitations": "Passing means only that held-out next-token evaluation completed with finite loss. Loss and perplexity are tokenizer-dependent and not directly comparable across tokenizers. This does not establish factual accuracy, instruction following, safety, or production readiness.",
     }
     _atomic_json(report_path, report)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    manifest.update({
-        "status": "evaluated" if passed else "evaluation_failed",
-        "metrics": report["metrics"],
-        "checkpoint": {"path": str(checkpoint_path), "sha256": sha256_file(checkpoint_path)},
-        "evaluation_report": {"path": str(report_path), "sha256": sha256_file(report_path), "passed": passed},
-        "notes": "Candidate training and held-out character-level evaluation completed. Promotion is a separate manual action.",
-    })
+    manifest.update({"status": "evaluated" if passed else "evaluation_failed",
+                     "metrics": report["metrics"], "tokenizer": tokenizer_type,
+                     "checkpoint": {"path": str(checkpoint_path), "sha256": sha256_file(checkpoint_path)},
+                     "evaluation_report": {"path": str(report_path), "sha256": sha256_file(report_path), "passed": passed},
+                     "notes": "Candidate training and held-out next-token evaluation completed. Promotion is a separate manual action."})
     _atomic_json(manifest_path, manifest)
-    return {
-        "run_manifest": str(manifest_path),
-        "checkpoint": str(checkpoint_path),
-        "evaluation_report": str(report_path),
-        "passed": passed,
-        "metrics": report["metrics"],
-    }
+    return {"run_manifest": str(manifest_path), "checkpoint": str(checkpoint_path),
+            "evaluation_report": str(report_path), "passed": passed,
+            "metrics": report["metrics"], "tokenizer": tokenizer_type}
