@@ -16,6 +16,14 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             validate_model_config({"block_size": 32, "n_embd": 63, "n_head": 4, "n_layer": 2})
 
+    def test_rejects_unknown_training_objective(self):
+        with self.assertRaises(ConfigError):
+            validate_training_config({
+                "seed": 1, "steps": 1, "batch_size": 1, "eval_interval": 1,
+                "eval_iters": 1, "learning_rate": 0.001, "datasets": ["data.jsonl"],
+                "objective": "magic"
+            })
+
     def test_validates_training_settings(self):
         validate_training_config({
             "seed": 1, "steps": 10, "batch_size": 2, "eval_interval": 5,
