@@ -35,7 +35,7 @@ jobs:
       - name: Prepare web app assets
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp index.html styles.css app.js enhancements.js shortcuts.js persistence.js backup.js account.js android/app/src/main/assets/www/
+          cp index.html styles.css mobile-app.css app.js enhancements.js shortcuts.js persistence.js backup.js account.js mobile-ui.js android/app/src/main/assets/www/
           cp -R assets android/app/src/main/assets/www/assets
 
       - name: Build debug APK
