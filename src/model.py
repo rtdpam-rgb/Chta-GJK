@@ -82,7 +82,7 @@ class TinyGPT(nn.Module):
         return logits, loss
 
     @torch.no_grad()
-    def generate(self, idx, max_new_tokens=200, temperature=0.8, top_k=40):
+    def generate(self, idx, max_new_tokens=200, temperature=0.8, top_k=40, greedy=False):
         if max_new_tokens < 0:
             raise ValueError("max_new_tokens must be non-negative")
         if temperature <= 0:
@@ -99,7 +99,10 @@ class TinyGPT(nn.Module):
             if top_k:
                 values, _ = torch.topk(logits, min(top_k, logits.size(-1)))
                 logits[logits < values[:, [-1]]] = -float("inf")
-            probs = torch.softmax(logits, dim=-1)
-            next_id = torch.multinomial(probs, num_samples=1)
+            if greedy:
+                next_id = torch.argmax(logits, dim=-1, keepdim=True)
+            else:
+                probs = torch.softmax(logits, dim=-1)
+                next_id = torch.multinomial(probs, num_samples=1)
             idx = torch.cat((idx, next_id), dim=1)
         return idx
