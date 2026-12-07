@@ -11,7 +11,7 @@ from ai_platform.config import load_json, validate_model_config, validate_traini
 from ai_platform.datasets import inspect_jsonl
 from ai_platform.experiments import create_run
 from ai_platform.registry import sha256_file
-from ai_platform.training import build_lr_scheduler, train_accumulated_step
+from ai_platform.training import build_lr_scheduler, make_grad_scaler, train_accumulated_step
 from src.evaluate import evaluate
 from src.instruction_data import (
     load_instruction_examples, split_instruction_examples, build_instruction_windows,
@@ -151,6 +151,7 @@ def train_candidate(model_config_path="configs/model.base.json",
     accumulation = training_config.get("gradient_accumulation_steps", 1)
     precision = training_config.get("precision", "fp32")
     max_grad_norm = training_config.get("max_grad_norm", 1.0)
+    scaler = make_grad_scaler(device, precision)
     scheduler = build_lr_scheduler(
         optimizer,
         total_steps=training_config["steps"],
@@ -168,6 +169,7 @@ def train_candidate(model_config_path="configs/model.base.json",
             gradient_accumulation_steps=accumulation,
             precision=precision,
             max_grad_norm=max_grad_norm,
+            scaler=scaler,
         )
         scheduler.step()
         if step == 1 or step % training_config["eval_interval"] == 0 or step == training_config["steps"]:
