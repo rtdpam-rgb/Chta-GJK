@@ -1,0 +1,66 @@
+name: Chta GJK AI autopilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Training steps (small smoke runs: 20-100; larger experiments cost more)"
+        required: true
+        default: "100"
+        type: string
+  push:
+    branches: ["foundation/**"]
+    paths:
+      - "data/instructions*.jsonl"
+      - "data/benchmark*.jsonl"
+      - "configs/model.instruction.json"
+      - "configs/training.instruction.json"
+      - "scripts/autopilot.py"
+      - "ai_platform/pipeline.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chta-gjk-ai-autopilot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  train-evaluate-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU-only training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.9.1+cpu"
+          python -m pip install -r requirements.txt --no-deps
+      - name: Validate datasets and benchmark before training
+        run: |
+          python -m scripts.validate_dataset data/instructions.v1.jsonl data/instructions.evaluation.v1.jsonl
+          python -c "from src.benchmark import load_benchmark; print(f'Benchmark examples: {len(load_benchmark("data/benchmark.smoke.v1.jsonl"))}')"
+      - name: Run automated candidate training and evaluation
+        env:
+          INPUT_STEPS: ${{ github.event.inputs.steps || '100' }}
+        run: |
+          python -m scripts.autopilot \
+            --model-config configs/model.instruction.json \
+            --training-config configs/training.instruction.json \
+            --benchmark data/benchmark.smoke.v1.jsonl \
+            --steps "$INPUT_STEPS" \
+            --revision "$GITHUB_SHA" \
+            --output-dir "artifacts/autopilot/${GITHUB_RUN_ID}"
+      - name: Upload candidate, metrics and full run report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: chta-gjk-autopilot-${{ github.run_id }}
+          path: artifacts/autopilot/${{ github.run_id }}/
+          if-no-files-found: warn
+          retention-days: 14
