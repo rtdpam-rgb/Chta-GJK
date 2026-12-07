@@ -70,7 +70,7 @@ def evaluate_generation(model, tokenizer, rows, device="cpu",
         context = encoded[-model.block_size:]
         input_ids = torch.tensor([context], dtype=torch.long, device=device)
         generated = model.generate(input_ids, max_new_tokens=max_new_tokens,
-                                   temperature=1.0, top_k=1)
+                                   temperature=1.0, top_k=1, greedy=True)
         answer = decode_generated(tokenizer, generated[0].tolist()[len(context):])
         answer = answer.split("<|user|>", 1)[0].strip()
         exact = float(normalize_answer(answer) == normalize_answer(row["reference"]))
