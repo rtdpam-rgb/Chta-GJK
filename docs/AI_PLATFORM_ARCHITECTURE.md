@@ -5,7 +5,7 @@
 
 ## Why this layer exists
 
-Chta GJK already has an experimental character-level TinyGPT in `src/`, JSONL learning data in `data/`, and training/evaluation/chat scripts. This platform layer does not replace those files. It adds the control plane needed to configure, inspect, validate, compare, and safely evolve future model versions.
+Chta GJK has an experimental TinyGPT in `src/`, JSONL learning data in `data/`, character and byte-level BPE tokenizers, and training/evaluation/chat scripts. This platform layer does not replace those files. It adds the control plane needed to configure, inspect, validate, compare, and safely evolve future model versions.
 
 ## Architecture
 
@@ -32,7 +32,9 @@ pipeline     & quality gates    & version hashes
 
 ## Repository responsibilities
 
-- `src/`: existing model, tokenizer, training, evaluation and local chat implementation.
+- `src/`: model, versioned character/BPE tokenizers, training, evaluation and local chat implementation.
+- `ai_platform/pipeline.py`: isolated candidate training and held-out next-token evaluation for either supported tokenizer.
+- `ai_platform/registry.py`: local candidate registration, explicit promotion and rollback with checkpoint/report hash checks.
 - `data/`: JSONL datasets. Keep held-out evaluation examples separate from training data.
 - `configs/`: explicit, reviewable model and training settings.
 - `ai_platform/config.py`: configuration loading and validation.
@@ -67,9 +69,11 @@ The run-preparation command creates a timestamped manifest under `runs/`. It rec
 
 ## Important limitations
 
-- The existing TinyGPT is a tiny character-level educational baseline, not a production-scale LLM.
+- TinyGPT remains a tiny educational decoder-only model, not a production-scale LLM.
+- BPE is supported in model training and candidate runs; its main benefit is token compression/context efficiency, not improved reasoning by itself.
+- Token-level loss/perplexity depends on the tokenizer and should not be compared directly across tokenizer types.
 - Character-level loss/perplexity alone cannot establish answer correctness or reasoning ability.
-- This scaffold does not yet implement a model registry, distributed training, automatic learning from user chats, cloud serving, or production-grade evaluation.
+- This scaffold does not yet implement distributed training, automatic learning from user chats, cloud serving, or production-grade task evaluation. The local registry is not a hosted serving registry.
 - Do not train on private conversations or user files without explicit permission, data minimization, and a reviewable retention policy.
 - Do not put API keys, credentials, private datasets, or model weights in the public repository.
 
