@@ -140,7 +140,7 @@ class BPETokenizer:
             output.extend(symbols)
         return output
 
-    def decode(self, token_ids: Iterable[int]) -> str:
+    def decode(self, token_ids: Iterable[int], errors: str = "strict") -> str:
         output = bytearray()
         for token_id in token_ids:
             if isinstance(token_id, bool) or not isinstance(token_id, int):
@@ -149,7 +149,7 @@ class BPETokenizer:
                 raise ValueError(f"Unknown token ID: {token_id}")
             output.extend(self.token_bytes[token_id])
         try:
-            return output.decode("utf-8")
+            return output.decode("utf-8", errors=errors)
         except UnicodeDecodeError as exc:
             raise ValueError("Token sequence does not decode to valid UTF-8.") from exc
 
