@@ -40,6 +40,31 @@ class CandidatePipelineTests(unittest.TestCase):
             self.assertEqual(manifest["checkpoint"]["sha256"].__len__(), 64)
             self.assertFalse((root / "artifacts" / "model_registry.json").exists())
 
+    def test_trains_bpe_candidate_and_saves_tokenizer_metadata(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("PyTorch is required for candidate training tests")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data, evaluation = root / "train.jsonl", root / "eval.jsonl"
+            text = "hello नमस्ते world जय श्री राम " * 30
+            data.write_text(json.dumps({"text": text}, ensure_ascii=False) + "\\n", encoding="utf-8")
+            evaluation.write_text(json.dumps({"text": "hello नमस्ते"}, ensure_ascii=False) + "\\n", encoding="utf-8")
+            model = root / "model.json"
+            model.write_text(json.dumps({"tokenizer": "byte_bpe_v1", "tokenizer_vocab_size": 280,
+                "block_size": 8, "n_embd": 16, "n_head": 4, "n_layer": 1, "dropout": 0.0}), encoding="utf-8")
+            config = root / "training.json"
+            config.write_text(json.dumps({"seed": 3, "steps": 2, "batch_size": 2, "learning_rate": 0.001,
+                "eval_interval": 1, "eval_iters": 1, "datasets": [str(data)],
+                "held_out_evaluation": str(evaluation), "checkpoint_root": str(root / "checkpoints"),
+                "run_root": str(root / "runs")}), encoding="utf-8")
+            result = train_candidate(str(model), str(config))
+            checkpoint = torch.load(result["checkpoint"], map_location="cpu", weights_only=False)
+            self.assertEqual(checkpoint["tokenizer_type"], "byte_bpe_v1")
+            self.assertIn("tokenizer_data", checkpoint)
+            self.assertEqual(result["tokenizer"], "byte_bpe_v1")
+
     def test_checkpoint_names_are_unique_per_run(self):
         # The run IDs are unique; no shared 'latest.pt' path is ever used.
         with tempfile.TemporaryDirectory() as temp:
