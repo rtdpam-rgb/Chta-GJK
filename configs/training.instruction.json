@@ -12,5 +12,11 @@
   "held_out_evaluation": "data/instructions.evaluation.v1.jsonl",
   "checkpoint_root": "artifacts/checkpoints",
   "run_root": "runs",
-  "notes": "Small supervised instruction starter experiment. Review data and evaluation before any promotion."
+  "notes": "Small supervised instruction starter experiment. Review data and evaluation before any promotion.",
+  "gradient_accumulation_steps": 1,
+  "warmup_steps": 50,
+  "lr_schedule": "cosine",
+  "min_lr_ratio": 0.1,
+  "precision": "fp32",
+  "max_grad_norm": 1
 }
