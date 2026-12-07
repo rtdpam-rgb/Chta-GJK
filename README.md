@@ -43,12 +43,12 @@ Do not place AI provider API keys or other secrets in frontend JavaScript. A fut
 - `docs/interface-scope.md` — implemented UI and remaining product scope.
 - `docs/implementation-roadmap.md` — delivery plan and current build status.
 
-
 ## Experimental language-model track
 
 A separate Python training track now lives alongside the existing frontend:
 - `src/model.py` — tiny decoder-only Transformer (character-level baseline).
 - `src/tokenizer.py` — shared Unicode-safe character tokenizer for Hindi, English and symbols.
+- `src/bpe_tokenizer.py` — standalone UTF-8 byte-level BPE tokenizer v1 (not yet connected to TinyGPT).
 - `src/train.py` — trains from JSONL records using next-character prediction and reports train/validation loss.
 - `src/evaluate.py` — measures held-out character-level loss and perplexity.
 - `src/retrieval.py` — Hindi/English hybrid retrieval using word TF-IDF and character n-grams (not semantic search).
@@ -97,7 +97,6 @@ python scripts/prepare_run.py
 
 This platform foundation does not replace the current model or automatically train on user conversations. Candidate model updates must be trained, evaluated and approved separately before promotion.
 
-
 ## Model lifecycle platform
 
 The platform foundation now includes a local model registry with explicit candidate registration, promotion and rollback. See `docs/MODEL_LIFECYCLE.md`.
@@ -120,10 +119,9 @@ python scripts/model_registry.py rollback
 
 Registry operations never train weights or overwrite checkpoints. The current model remains an educational character-level baseline; a capable general-purpose language model still requires substantial training data, compute, evaluation and safety work.
 
-
 ### Train and evaluate an isolated candidate
 
-The new platform pipeline connects the existing TinyGPT model to reproducible run manifests and held-out evaluation:
+The platform pipeline connects the existing TinyGPT model to reproducible run manifests and held-out evaluation:
 
 ```bash
 python scripts/train_candidate.py \
@@ -132,3 +130,13 @@ python scripts/train_candidate.py \
 ```
 
 It writes a unique checkpoint under `artifacts/checkpoints/` and an evaluation report under the run directory. It refuses to overwrite an existing checkpoint and does not change the active registry model. The pass gate only confirms finite character-level loss on a non-empty held-out set; it does not prove factual correctness, reasoning, safety or production quality. Review `docs/CANDIDATE_TRAINING.md` before registering and promoting a candidate.
+
+### Experimental BPE tokenizer v1
+
+A standalone UTF-8 byte-level BPE tokenizer is now available while the original character tokenizer remains unchanged for existing checkpoints:
+
+```bash
+python scripts/train_tokenizer.py --vocab-size 1024 --out artifacts/tokenizers/bpe-v1.json
+```
+
+Load it with `BPETokenizer.load(...)` from `src.bpe_tokenizer`. It supports Hindi, English, numbers, symbols and unseen Unicode text through byte fallback. It is not yet connected to TinyGPT training or inference; see `docs/BPE_TOKENIZER.md` before using it with model checkpoints.
