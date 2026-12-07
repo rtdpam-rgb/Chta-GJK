@@ -44,6 +44,9 @@ def validate_training_config(config: dict[str, Any]) -> None:
     learning_rate = config.get("learning_rate")
     if isinstance(learning_rate, bool) or not isinstance(learning_rate, (int, float)) or learning_rate <= 0:
         raise ConfigError("learning_rate must be a positive number")
+    objective = config.get("objective", "causal")
+    if objective not in {"causal", "instruction"}:
+        raise ConfigError("objective must be causal or instruction")
     datasets = config.get("datasets")
     if not isinstance(datasets, list) or not datasets or not all(isinstance(item, str) and item for item in datasets):
         raise ConfigError("datasets must be a non-empty list of file paths")
