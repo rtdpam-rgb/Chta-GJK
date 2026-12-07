@@ -84,3 +84,19 @@ html,body{background:var(--ref-bg)!important;color:#f7f7fb}
  .ref-overflow-menu .menu-divider{height:1px;background:#30313e;margin:6px 0}
 }
 @media(min-width:761px){.mobile-profile{display:none!important}}
+
+@media(max-width:760px){
+ .composer-tools-row{display:none!important}
+ .ref-tool-rows{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:0 1px}
+ .ref-tool-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .ref-tool-row button{min-width:0;min-height:43px;padding:7px 4px;border:1px solid #292a38;border-radius:22px;background:#14151f;color:#dedee9;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .ref-tool-row button:first-child{color:#bd8aff}
+ .ref-tool-row button.selected{border-color:#843fff;background:#32145f;color:#fff}
+ .ref-switch.enabled{background:#6c2de2}
+ .ref-switch.enabled:after{margin-left:19px}
+ .ref-settings-card .ref-settings-row select{color:#eae9f2}
+ .settings-content{padding-bottom:8px}
+ .modal-head{margin-bottom:10px}
+ .modal-head h2{font-size:25px}
+ .mobile-bottom-nav button{position:relative}
+}
