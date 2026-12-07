@@ -60,8 +60,9 @@ def main():
         ids = torch.tensor([context_ids], dtype=torch.long, device=device)
         with torch.no_grad():
             output = model.generate(ids, max_new_tokens=args.max_new_tokens, temperature=args.temperature, top_k=args.top_k)
-        generated = tokenizer.decode(output[0].tolist())
-        answer = generated[len(tokenizer.decode(context_ids)):]
+        # Decode only fresh output tokens. Byte-BPE context truncation may
+        # begin inside a UTF-8 code point; decoding the whole prompt can fail.
+        answer = decode_generated(tokenizer, output[0].tolist()[len(context_ids):])]
         answer = answer.split("\nUser:", 1)[0].strip()
         if not answer:
             answer = "(Model did not generate a response. Try retraining or adjusting generation settings.)"
