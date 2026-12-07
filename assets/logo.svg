@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240" role="img" aria-labelledby="title desc">
+  <title id="title">Chta GJK — proposed brand logo</title>
+  <desc id="desc">A luminous violet and cyan four-point conversational spark beside the Chta GJK wordmark.</desc>
+  <defs>
+    <linearGradient id="spark" x1="18" y1="18" x2="190" y2="190" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9B7BFF"/><stop offset=".55" stop-color="#7655F6"/><stop offset="1" stop-color="#43D9E8"/>
+    </linearGradient>
+    <linearGradient id="word" x1="260" y1="70" x2="700" y2="170" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7F5FF"/><stop offset="1" stop-color="#C9C5E8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(24 20)">
+    <rect x="0" y="0" width="200" height="200" rx="58" fill="#111126"/>
+    <path d="M100 24C112 62 129 79 176 100C129 121 112 138 100 176C88 138 71 121 24 100C71 79 88 62 100 24Z" fill="url(#spark)"/>
+    <path d="M100 67C106 86 114 94 133 100C114 106 106 114 100 133C94 114 86 106 67 100C86 94 94 86 100 67Z" fill="#F7F5FF" opacity=".95"/>
+    <circle cx="157" cy="43" r="8" fill="#55DCEB"/>
+  </g>
+  <text x="260" y="143" fill="url(#word)" font-family="Inter, Manrope, Arial, sans-serif" font-size="88" font-weight="750" letter-spacing="-4">Chta <tspan fill="#9B86FF">GJK</tspan></text>
+  <text x="267" y="181" fill="#9290B1" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="600" letter-spacing="5">THINK. CREATE. CONVERSE.</text>
+</svg>

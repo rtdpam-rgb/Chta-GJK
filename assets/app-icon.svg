@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Chta GJK app icon — proposed</title>
+  <defs><linearGradient id="bg" x1="42" y1="28" x2="470" y2="488" gradientUnits="userSpaceOnUse"><stop stop-color="#242044"/><stop offset="1" stop-color="#0B0B19"/></linearGradient><linearGradient id="spark" x1="110" y1="90" x2="410" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#B39AFF"/><stop offset=".52" stop-color="#805EFF"/><stop offset="1" stop-color="#42DCEB"/></linearGradient></defs>
+  <rect x="0" y="0" width="512" height="512" rx="132" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="174" fill="#FFFFFF" opacity=".035"/>
+  <path d="M256 76C282 178 334 230 436 256C334 282 282 334 256 436C230 334 178 282 76 256C178 230 230 178 256 76Z" fill="url(#spark)"/>
+  <path d="M256 190C266 230 282 246 322 256C282 266 266 282 256 322C246 282 230 266 190 256C230 246 246 230 256 190Z" fill="#FBFAFF"/>
+  <circle cx="389" cy="128" r="17" fill="#55DCEB"/>
+</svg>
