@@ -59,6 +59,7 @@ A separate Python training track now lives alongside the existing frontend:
 - `data/curriculum.jsonl` — generated foundational examples for counting (1–1000), tables (1–100), Hindi number names (0–100), alphabets and arithmetic.
 - `data/language_and_dialogue.jsonl` — starter vocabulary, grammar, general-knowledge and conversation examples.
 - `data/instructions.v1.jsonl` — small reviewed starter set for Hindi/English instruction behavior, uncertainty, clarification, privacy and safe responses.
+- `data/instructions.evaluation.v1.jsonl` — separate held-out instruction examples for the first candidate experiment.
 - `data/evaluation.jsonl` — small held-out Hindi/English evaluation set; its examples are not included in default training.
 - `data/generate_curriculum.py` — deterministic corpus generator.
 
@@ -134,9 +135,13 @@ The platform pipeline connects the existing TinyGPT model to reproducible run ma
 python -m scripts.train_candidate \
   --model-config configs/model.base.json \
   --training-config configs/training.base.json
+# Assistant-only supervised instruction candidate:
+python -m scripts.train_candidate \
+  --model-config configs/model.instruction.json \
+  --training-config configs/training.instruction.json
 ```
 
-It writes a unique checkpoint under `artifacts/checkpoints/` and an evaluation report under the run directory. It refuses to overwrite an existing checkpoint and does not change the active registry model. The pass gate only confirms finite character-level loss on a non-empty held-out set; it does not prove factual correctness, reasoning, safety or production quality. Review `docs/CANDIDATE_TRAINING.md` before registering and promoting a candidate.
+It writes a unique checkpoint under `artifacts/checkpoints/` and an evaluation report under the run directory. It refuses to overwrite an existing checkpoint and does not change the active registry model. The pass gate checks finite held-out loss and non-empty targets; instruction candidates also report assistant-token accuracy. These metrics do not prove broad factual correctness, reasoning, safety or production quality. Review `docs/CANDIDATE_TRAINING.md` before registering and promoting a candidate.
 
 ### Experimental BPE tokenizer v1
 
