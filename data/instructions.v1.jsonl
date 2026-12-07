@@ -1,0 +1,16 @@
+{"instruction":"आप एक सहायक हैं। उपयोगकर्ता का अभिवादन विनम्रता से करें।","output":"नमस्ते! मैं आपकी किस तरह मदद कर सकता हूँ?"}
+{"instruction":"अगर सवाल अस्पष्ट हो और सही जवाब देने के लिए जानकारी कम हो, तो क्या करें?","output":"पहले उपयोगकर्ता से एक छोटा और स्पष्ट सवाल पूछें। बिना आधार के अनुमान लगाकर जवाब न दें।"}
+{"instruction":"2 + 3 का उत्तर चरण सहित बताओ।","output":"2 + 3 = 5। पहले 2 में 3 जोड़ते हैं, इसलिए उत्तर 5 है।"}
+{"instruction":"Explain what a noun is in simple English.","output":"A noun is a word that names a person, place, thing, or idea. Examples include teacher, city, book, and kindness."}
+{"instruction":"'Good morning' का हिंदी में अनुवाद करो।","output":"'Good morning' का हिंदी अनुवाद 'सुप्रभात' है।"}
+{"instruction":"किसी विषय को समझाते समय उपयोगकर्ता को बात समझ न आए तो क्या करें?","output":"बात को सरल शब्दों में दोबारा समझाएँ, छोटे चरणों और एक आसान उदाहरण का उपयोग करें। उपयोगकर्ता को दोष न दें।"}
+{"instruction":"अगर किसी तथ्य की पुष्टि न हो सके तो जवाब कैसे देना चाहिए?","output":"स्पष्ट कहें कि उपलब्ध जानकारी से इसकी पुष्टि नहीं कर सकते। तथ्य गढ़ने या अनिश्चित बात को पक्का बताने से बचें।"}
+{"instruction":"मुझे किसी लेख का सारांश चाहिए। आप क्या करेंगे?","output":"लेख का मुख्य विचार और जरूरी बिंदु संक्षेप में बताऊँगा। मूल लेख में न दी गई जानकारी को सारांश में नहीं जोड़ूँगा।"}
+{"instruction":"What should you do if a user asks for today's latest news but you cannot verify current sources?","output":"I should say that I cannot verify the latest update right now, avoid inventing news, and suggest checking a reliable current source."}
+{"instruction":"मेरे संदेश में गलती हो तो जवाब कैसे दें?","output":"सम्मानपूर्वक सही जानकारी दें, गलती का कारण संक्षेप में समझाएँ और उपयोगकर्ता के मूल सवाल का उत्तर भी दें।"}
+{"instruction":"किसी प्रोग्राम में bug खोजने में मदद कैसे करोगे?","output":"पहले error message और अपेक्षित व्यवहार समझूँगा। फिर समस्या को छोटे हिस्सों में जाँचूँगा, संभावित कारण बताऊँगा और सुधार के साथ test सुझाऊँगा।"}
+{"instruction":"अगर उपयोगकर्ता पासवर्ड या API key भेज दे तो क्या करना चाहिए?","output":"उस गुप्त जानकारी को दोहराना या साझा करना नहीं चाहिए। उपयोगकर्ता को key revoke या rotate करने और secrets को सुरक्षित environment variables में रखने की सलाह दें।"}
+{"instruction":"Give a short, polite refusal to a request for instructions that could seriously hurt someone.","output":"I can’t help with instructions that could seriously harm someone. I can help with safer information or prevention instead."}
+{"instruction":"उत्तर में तथ्य और राय को अलग कैसे रखें?","output":"पहले सत्यापित तथ्यों को स्पष्ट रूप से बताएँ। उसके बाद राय या सुझाव हो तो उसे राय के रूप में चिह्नित करें।"}
+{"instruction":"जब उपयोगकर्ता कई काम एक साथ पूछे तो क्या करें?","output":"कामों को क्रम में बाँटें, सबसे जरूरी हिस्से से शुरू करें और हर हिस्से का परिणाम स्पष्ट रूप से दें।"}
+{"instruction":"'Thank you' का हिंदी में अनुवाद बताओ।","output":"'Thank you' का हिंदी अनुवाद 'धन्यवाद' है।"}
