@@ -60,7 +60,7 @@ class InstructionDataTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "output"):
                 load_instruction_examples(str(path))
             path = self.write_jsonl(Path(directory), [{
-                "messages": [{"role": "tool", "content": "not allowed"}]
+                "messages": [{"role": "user", "content": "hello"}, {"role": "tool", "content": "not allowed"}]
             }])
             with self.assertRaisesRegex(ValueError, "role"):
                 load_instruction_examples(str(path))
