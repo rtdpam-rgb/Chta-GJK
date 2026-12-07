@@ -17,6 +17,7 @@ on:
       - "configs/training.instruction.json"
       - "scripts/autopilot.py"
       - "ai_platform/pipeline.py"
+      - "docs/AI_AUTOPILOT.md"
 
 permissions:
   contents: read
