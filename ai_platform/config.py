@@ -50,3 +50,22 @@ def validate_training_config(config: dict[str, Any]) -> None:
     datasets = config.get("datasets")
     if not isinstance(datasets, list) or not datasets or not all(isinstance(item, str) and item for item in datasets):
         raise ConfigError("datasets must be a non-empty list of file paths")
+
+    accumulation = config.get("gradient_accumulation_steps", 1)
+    if isinstance(accumulation, bool) or not isinstance(accumulation, int) or accumulation < 1:
+        raise ConfigError("gradient_accumulation_steps must be a positive integer")
+    warmup = config.get("warmup_steps", 0)
+    if isinstance(warmup, bool) or not isinstance(warmup, int) or warmup < 0 or warmup >= config["steps"]:
+        raise ConfigError("warmup_steps must be an integer in [0, steps)")
+    schedule = config.get("lr_schedule", "cosine")
+    if schedule not in {"cosine", "constant"}:
+        raise ConfigError("lr_schedule must be cosine or constant")
+    min_lr_ratio = config.get("min_lr_ratio", 0.1)
+    if isinstance(min_lr_ratio, bool) or not isinstance(min_lr_ratio, (int, float)) or not 0 <= min_lr_ratio <= 1:
+        raise ConfigError("min_lr_ratio must be a number in [0, 1]")
+    precision = config.get("precision", "fp32")
+    if precision not in {"fp32", "fp16", "bf16"}:
+        raise ConfigError("precision must be fp32, fp16 or bf16")
+    max_grad_norm = config.get("max_grad_norm", 1.0)
+    if isinstance(max_grad_norm, bool) or not isinstance(max_grad_norm, (int, float)) or max_grad_norm <= 0:
+        raise ConfigError("max_grad_norm must be a positive number")
