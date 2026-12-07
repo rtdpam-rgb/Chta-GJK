@@ -43,6 +43,7 @@
     try {
       localStorage.setItem(KEY, JSON.stringify(profile));
       render(profile);
+      document.dispatchEvent(new Event('cgjk-profile-updated'));
       const toast = document.querySelector('#toast');
       if (toast) {
         toast.textContent = 'Profile preferences saved on this device';
