@@ -76,6 +76,8 @@ class BPETokenizer:
         for text in texts:
             if not isinstance(text, str):
                 raise ValueError("BPE training texts must all be strings.")
+            if not text.strip():
+                continue
             for segment in _pretokenize(text):
                 encoded = tuple(segment.encode("utf-8"))
                 if encoded:
