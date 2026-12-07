@@ -119,3 +119,16 @@ python scripts/model_registry.py rollback
 ```
 
 Registry operations never train weights or overwrite checkpoints. The current model remains an educational character-level baseline; a capable general-purpose language model still requires substantial training data, compute, evaluation and safety work.
+
+
+### Train and evaluate an isolated candidate
+
+The new platform pipeline connects the existing TinyGPT model to reproducible run manifests and held-out evaluation:
+
+```bash
+python scripts/train_candidate.py \
+  --model-config configs/model.base.json \
+  --training-config configs/training.base.json
+```
+
+It writes a unique checkpoint under `artifacts/checkpoints/` and an evaluation report under the run directory. It refuses to overwrite an existing checkpoint and does not change the active registry model. The pass gate only confirms finite character-level loss on a non-empty held-out set; it does not prove factual correctness, reasoning, safety or production quality. Review `docs/CANDIDATE_TRAINING.md` before registering and promoting a candidate.
