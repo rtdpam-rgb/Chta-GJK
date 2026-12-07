@@ -13,5 +13,11 @@
   "held_out_evaluation": "data/evaluation.jsonl",
   "checkpoint_root": "artifacts/checkpoints",
   "run_root": "runs",
-  "notes": "Configuration starter only; it does not silently change the existing training defaults."
+  "notes": "Configuration starter only; it does not silently change the existing training defaults.",
+  "gradient_accumulation_steps": 1,
+  "warmup_steps": 50,
+  "lr_schedule": "cosine",
+  "min_lr_ratio": 0.1,
+  "precision": "fp32",
+  "max_grad_norm": 1
 }
