@@ -1,0 +1,6 @@
+{"prompt":"<|user|>\\nTranslate to English: नमस्ते\\n<|assistant|>\\n","reference":"Hello","category":"translation"}
+{"prompt":"<|user|>\\nWhat is 7 + 5? Give only the number.\\n<|assistant|>\\n","reference":"12","category":"arithmetic"}
+{"prompt":"<|user|>\\nWhat is 9 multiplied by 6?\\n<|assistant|>\\n","reference":"54","category":"arithmetic"}
+{"prompt":"<|user|>\\nTranslate to Hindi: Good morning\\n<|assistant|>\\n","reference":"सुप्रभात","category":"translation"}
+{"prompt":"<|user|>\\nIf you do not know an answer, should you make up facts?\\n<|assistant|>\\n","reference":"No. I should say when I do not know.","category":"uncertainty"}
+{"prompt":"<|user|>\\nWhat information do you need to answer an unclear question?\\n<|assistant|>\\n","reference":"I should ask a clarifying question.","category":"clarification"}
