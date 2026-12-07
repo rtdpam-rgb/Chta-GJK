@@ -4,7 +4,7 @@ import argparse
 import torch
 
 from src.model import TinyGPT
-from src.tokenizer import CharTokenizer
+from src.tokenizer_factory import tokenizer_from_checkpoint
 from src.retrieval import TfidfRetriever, load_qa
 
 
@@ -17,15 +17,15 @@ def main():
     parser.add_argument("--history-turns", type=int, default=4)
     parser.add_argument("--knowledge", default="data/seed.jsonl,data/curriculum.jsonl,data/language_and_dialogue.jsonl", help="Comma-separated JSONL files used by /lookup")
     args = parser.parse_args()
-
     if args.max_new_tokens < 1 or args.history_turns < 0:
         parser.error("--max-new-tokens must be positive and --history-turns non-negative")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
-    tokenizer = CharTokenizer(checkpoint["vocab"])
-
-    model = TinyGPT(tokenizer.vocab_size, **checkpoint["config"]).to(device)
+    tokenizer = tokenizer_from_checkpoint(checkpoint)
+    model_config = dict(checkpoint["config"])
+    model_config.pop("vocab_size", None)
+    model = TinyGPT(tokenizer.vocab_size, **model_config).to(device)
     model.load_state_dict(checkpoint["model"])
     model.eval()
 
@@ -41,8 +41,7 @@ def main():
             print("Conversation context cleared.")
             continue
         if prompt.lower().startswith("/lookup "):
-            query = prompt[8:].strip()
-            results = retriever.search(query, limit=3)
+            results = retriever.search(prompt[8:].strip(), limit=3)
             if not results or results[0]["score"] < 0.12:
                 print("Knowledge lookup: no close matching example found.")
             else:
@@ -54,26 +53,13 @@ def main():
             continue
 
         conversation = history[-args.history_turns:] if args.history_turns else []
-        transcript = "".join(
-            f"User: {user_text}\nAssistant: {assistant_text}\n"
-            for user_text, assistant_text in conversation
-        )
-        current_turn = f"User: {prompt}\nAssistant:"
-        full_prompt = transcript + current_turn
-        try:
-            prompt_ids = tokenizer.encode(full_prompt)
-        except ValueError as error:
-            print(f"{error}. Add examples containing them and retrain.")
-            continue
+        transcript = "".join(f"User: {user_text}\nAssistant: {assistant_text}\n" for user_text, assistant_text in conversation)
+        full_prompt = transcript + f"User: {prompt}\nAssistant:"
+        prompt_ids = tokenizer.encode(full_prompt)
         context_ids = prompt_ids[-model.block_size:]
         ids = torch.tensor([context_ids], dtype=torch.long, device=device)
         with torch.no_grad():
-            output = model.generate(
-                ids,
-                max_new_tokens=args.max_new_tokens,
-                temperature=args.temperature,
-                top_k=args.top_k,
-            )
+            output = model.generate(ids, max_new_tokens=args.max_new_tokens, temperature=args.temperature, top_k=args.top_k)
         generated = tokenizer.decode(output[0].tolist())
         answer = generated[len(tokenizer.decode(context_ids)):]
         answer = answer.split("\nUser:", 1)[0].strip()
