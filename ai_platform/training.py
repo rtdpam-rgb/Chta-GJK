@@ -43,6 +43,15 @@ def build_lr_scheduler(
     return torch.optim.lr_scheduler.LambdaLR(optimizer, multiplier)
 
 
+def make_grad_scaler(device: str | torch.device, precision: str = "fp32"):
+    """Create one persistent GradScaler for a complete training run."""
+    device = torch.device(device)
+    if precision not in {"fp32", "fp16", "bf16"}:
+        raise ValueError("precision must be fp32, fp16 or bf16")
+    enabled = device.type == "cuda" and precision == "fp16"
+    return torch.cuda.amp.GradScaler(enabled=enabled)
+
+
 def train_accumulated_step(
     model: torch.nn.Module,
     optimizer: torch.optim.Optimizer,
@@ -51,6 +60,7 @@ def train_accumulated_step(
     gradient_accumulation_steps: int = 1,
     precision: str = "fp32",
     max_grad_norm: float = 1.0,
+    scaler=None,
 ) -> float:
     """Run one optimizer step over one or more micro-batches."""
     if isinstance(gradient_accumulation_steps, bool) or gradient_accumulation_steps < 1:
@@ -63,7 +73,10 @@ def train_accumulated_step(
     device = torch.device(device)
     use_amp = device.type == "cuda" and precision != "fp32"
     amp_dtype = torch.float16 if precision == "fp16" else torch.bfloat16
-    scaler = torch.cuda.amp.GradScaler(enabled=use_amp and precision == "fp16")
+    if use_amp and precision == "bf16" and not torch.cuda.is_bf16_supported():
+        raise RuntimeError("bf16 precision was requested but this CUDA device does not support it")
+    if scaler is None:
+        scaler = make_grad_scaler(device, precision)
 
     model.train()
     optimizer.zero_grad(set_to_none=True)
