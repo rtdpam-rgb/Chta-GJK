@@ -94,7 +94,7 @@ Run the foundation checks:
 
 ```bash
 python -m unittest discover -s tests -p "test_ai_platform.py" -v
-python scripts/validate_dataset.py data/seed.jsonl data/curriculum.jsonl data/language_and_dialogue.jsonl
+python -m scripts.validate_dataset data/seed.jsonl data/curriculum.jsonl data/language_and_dialogue.jsonl
 python -m scripts.prepare_run
 ```
 
@@ -114,10 +114,10 @@ python -m scripts.prepare_run
 Register and promote a candidate only after a real evaluation report has passed:
 
 ```bash
-python scripts/model_registry.py register --version v0.1.0 --checkpoint artifacts/checkpoints/v0.1.0/model.pt --evaluation artifacts/evaluations/v0.1.0.json --run-manifest runs/<run-id>/run.json
-python scripts/model_registry.py promote --version v0.1.0
-python scripts/model_registry.py list
-python scripts/model_registry.py rollback
+python -m scripts.model_registry register --version v0.1.0 --checkpoint artifacts/checkpoints/v0.1.0/model.pt --evaluation artifacts/evaluations/v0.1.0.json --run-manifest runs/<run-id>/run.json
+python -m scripts.model_registry promote --version v0.1.0
+python -m scripts.model_registry list
+python -m scripts.model_registry rollback
 ```
 
 Registry operations never train weights or overwrite checkpoints. The current model remains an educational character-level baseline; a capable general-purpose language model still requires substantial training data, compute, evaluation and safety work.
@@ -127,7 +127,7 @@ Registry operations never train weights or overwrite checkpoints. The current mo
 The platform pipeline connects the existing TinyGPT model to reproducible run manifests and held-out evaluation:
 
 ```bash
-python scripts/train_candidate.py \
+python -m scripts.train_candidate \
   --model-config configs/model.base.json \
   --training-config configs/training.base.json
 ```
@@ -139,7 +139,7 @@ It writes a unique checkpoint under `artifacts/checkpoints/` and an evaluation r
 A standalone UTF-8 byte-level BPE tokenizer is now available while the original character tokenizer remains unchanged for existing checkpoints:
 
 ```bash
-python scripts/train_tokenizer.py --vocab-size 1024 --out artifacts/tokenizers/bpe-v1.json
+python -m scripts.train_tokenizer --vocab-size 1024 --out artifacts/tokenizers/bpe-v1.json
 ```
 
 Load it with `BPETokenizer.load(...)` from `src.bpe_tokenizer`. It supports Hindi, English, numbers, symbols and unseen Unicode text through byte fallback. It is not yet connected to TinyGPT training or inference; see `docs/BPE_TOKENIZER.md` before using it with model checkpoints.
