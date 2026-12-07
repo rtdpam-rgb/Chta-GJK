@@ -15,7 +15,7 @@ For the original baseline, omit --tokenizer bpe; character-level training remain
 ## Standalone tokenizer training
 
 ```bash
-python scripts/train_tokenizer.py --data data/seed.jsonl,data/curriculum.jsonl,data/language_and_dialogue.jsonl --vocab-size 1024 --min-frequency 2 --out artifacts/tokenizers/bpe-v1.json
+python -m scripts.train_tokenizer --data data/seed.jsonl,data/curriculum.jsonl,data/language_and_dialogue.jsonl --vocab-size 1024 --min-frequency 2 --out artifacts/tokenizers/bpe-v1.json
 ```
 
 ## Backward compatibility and limitations
