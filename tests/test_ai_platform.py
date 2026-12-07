@@ -37,6 +37,20 @@ class DatasetTests(unittest.TestCase):
             self.assertEqual(result["duplicate_text_records"], 1)
             self.assertEqual(len(result["sha256"]), 64)
 
+    def test_inspects_instruction_and_message_jsonl(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "instruction.jsonl"
+            path.write_text(
+                json.dumps({"instruction": "Explain", "output": "A clear answer"}) + "\\n" +
+                json.dumps({"messages": [{"role": "user", "content": "Hi"},
+                                        {"role": "assistant", "content": "Hello"}]}) + "\\n",
+                encoding="utf-8",
+            )
+            result = inspect_jsonl(path)
+            self.assertEqual(result["records"], 2)
+            self.assertEqual(result["format"], "mixed")
+            self.assertGreater(result["characters"], 0)
+
     def test_rejects_missing_text(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "bad.jsonl"
