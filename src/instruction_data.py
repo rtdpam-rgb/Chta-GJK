@@ -104,7 +104,7 @@ def build_instruction_windows(examples, tokenizer, block_size):
             context_budget = block_size + 1 - target_count
             window_start = max(0, target_start - context_budget)
             ids = all_ids[window_start:target_end]
-            labels = [token if window_start + offset >= len(prompt_ids) else -100
+            labels = [token if target_start <= window_start + offset < target_end else -100
                       for offset, token in enumerate(ids)]
             x, y = ids[:-1], labels[1:]
             if not any(token != -100 for token in y):
