@@ -33,3 +33,4 @@ jobs:
       - name: Validate model/training configs and datasets
         run: |
           python -m scripts.prepare_run --output-dir "$RUNNER_TEMP/ai-platform-runs"
+          python -m scripts.validate_dataset data/instructions.v1.jsonl data/instructions.evaluation.v1.jsonl
