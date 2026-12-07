@@ -48,9 +48,10 @@ Do not place AI provider API keys or other secrets in frontend JavaScript. A fut
 A separate Python training track now lives alongside the existing frontend:
 - `src/model.py` — tiny decoder-only Transformer (character-level baseline).
 - `src/tokenizer.py` — shared Unicode-safe character tokenizer for Hindi, English and symbols.
-- `src/bpe_tokenizer.py` — standalone UTF-8 byte-level BPE tokenizer v1 (not yet connected to TinyGPT).
-- `src/train.py` — trains from JSONL records using next-character prediction and reports train/validation loss.
-- `src/evaluate.py` — measures held-out character-level loss and perplexity.
+- `src/bpe_tokenizer.py` — UTF-8 byte-level BPE tokenizer v1 with lossless Unicode byte fallback.
+- `src/tokenizer_factory.py` — versioned tokenizer metadata and backward-compatible checkpoint loading.
+- `src/train.py` — trains from JSONL records with character tokens (default) or BPE tokens (`--tokenizer bpe`), reporting train/validation next-token loss.
+- `src/evaluate.py` — measures held-out token-level loss and perplexity for supported checkpoint tokenizers.
 - `src/retrieval.py` — Hindi/English hybrid retrieval using word TF-IDF and character n-grams (not semantic search).
 - `src/chat.py` — local command-line generation from a saved checkpoint, rolling chat context and `/lookup QUESTION` for stored examples.
 - `data/seed.jsonl` — a small hand-written Hindi/English starter corpus.
@@ -69,12 +70,14 @@ source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -r requirements.txt
 python data/generate_curriculum.py  # optional: regenerate the curriculum corpus
 python -m src.train --steps 1000
+# Optional BPE experiment:
+python -m src.train --tokenizer bpe --vocab-size 1024 --steps 1000
 python -m src.evaluate --checkpoint checkpoints/model.pt
 python -m src.chat --checkpoint checkpoints/model.pt
 # In chat: /lookup पानी का रासायनिक सूत्र क्या है?
 ```
 
-The training script reads all three JSONL datasets by default and reports both training and validation loss. The chat loop keeps the last four exchanges as temporary context; use `/reset` to clear it and `/exit` to quit. Change the context window with `--history-turns`, and generation with `--temperature` and `--top-k`. Run `python -m unittest discover -s tests -v` to check curriculum arithmetic, JSONL loading, tokenizer behavior, model basics and lexical retrieval. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Use `/lookup QUESTION` to retrieve similar saved question-answer examples. This combines word TF-IDF and character n-gram overlap to tolerate some spelling and word-form differences; it is still not semantic understanding. The held-out evaluator reports character prediction loss and perplexity; these do not prove factual accuracy or answer quality. Next work is to build a verified, substantially larger dataset and add task-level answer-quality evaluation before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
+The training script reads all three JSONL datasets by default and reports both training and validation loss. The chat loop keeps the last four exchanges as temporary context; use `/reset` to clear it and `/exit` to quit. Change the context window with `--history-turns`, and generation with `--temperature` and `--top-k`. Run `python -m unittest discover -s tests -v` to check curriculum arithmetic, JSONL loading, tokenizer behavior, model basics and lexical retrieval. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Use `/lookup QUESTION` to retrieve similar saved question-answer examples. This combines word TF-IDF and character n-gram overlap to tolerate some spelling and word-form differences; it is still not semantic understanding. The held-out evaluator reports tokenizer-dependent next-token loss and perplexity; these do not prove factual accuracy or answer quality. Loss/perplexity values from different tokenizers are not directly comparable. Next work is to build a verified, substantially larger dataset and add task-level answer-quality evaluation before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
 
 ## AI Platform Foundation
 
