@@ -39,3 +39,10 @@ def tokenizer_from_checkpoint(checkpoint):
     if expected_vocab is not None and expected_vocab != tokenizer.vocab_size:
         raise ValueError("Checkpoint model vocab_size does not match tokenizer vocabulary.")
     return tokenizer
+
+
+def decode_generated(tokenizer, token_ids):
+    """Decode generated tokens, replacing an incomplete final byte sequence."""
+    if isinstance(tokenizer, BPETokenizer):
+        return tokenizer.decode(token_ids, errors="replace")
+    return tokenizer.decode(token_ids)
