@@ -60,13 +60,22 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     text = load_text(args.data)
-    tokenizer = train_tokenizer(text, args.tokenizer, args.vocab_size)
-    encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
-    if len(encoded) <= args.block_size * 2 + 1:
-        raise ValueError("Dataset is too short for a train/validation split at this block size; add examples or reduce --block-size.")
+    if args.tokenizer == "bpe":
+        # Learn merges from the training portion only; byte fallback covers
+        # unseen validation bytes without leaking validation statistics.
+        split_at = int(len(text) * 0.9)
+        train_text, val_text = text[:split_at], text[split_at:]
+        tokenizer = train_tokenizer(train_text, args.tokenizer, args.vocab_size)
+        train_data = torch.tensor(tokenizer.encode(train_text), dtype=torch.long)
+        val_data = torch.tensor(tokenizer.encode(val_text), dtype=torch.long)
+    else:
+        tokenizer = train_tokenizer(text, args.tokenizer, args.vocab_size)
+        encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
+        split_at = int(len(encoded) * 0.9)
+        train_data, val_data = encoded[:split_at], encoded[split_at:]
 
-    split_at = int(len(encoded) * 0.9)
-    train_data, val_data = encoded[:split_at], encoded[split_at:]
+    if len(train_data) <= args.block_size or len(val_data) <= args.block_size:
+        raise ValueError("Training or validation data is too short for the selected block size.")
 
     def batch(source):
         if len(source) <= args.block_size:
