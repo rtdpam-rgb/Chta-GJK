@@ -1,5 +1,7 @@
 # Chta GJK — Model Training Runtime v1
 
+**Implementation status:** added to the candidate-training pipeline; CI validation is required before merge.
+
 This runtime improves optimization mechanics for the existing TinyGPT candidate trainer. It does not change model weights, model architecture, datasets, or the active registry pointer by itself.
 
 ## Included
