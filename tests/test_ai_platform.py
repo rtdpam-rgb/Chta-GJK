@@ -49,9 +49,9 @@ class DatasetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "instruction.jsonl"
             path.write_text(
-                json.dumps({"instruction": "Explain", "output": "A clear answer"}) + "\\n" +
+                json.dumps({"instruction": "Explain", "output": "A clear answer"}) + "\n" +
                 json.dumps({"messages": [{"role": "user", "content": "Hi"},
-                                        {"role": "assistant", "content": "Hello"}]}) + "\\n",
+                                        {"role": "assistant", "content": "Hello"}]}) + "\n",
                 encoding="utf-8",
             )
             result = inspect_jsonl(path)
