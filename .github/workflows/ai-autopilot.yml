@@ -17,7 +17,11 @@ on:
       - "configs/training.instruction.json"
       - "scripts/autopilot.py"
       - "ai_platform/pipeline.py"
+      - "ai_platform/training.py"
+      - "ai_platform/config.py"
+      - "configs/training.*.json"
       - "docs/AI_AUTOPILOT.md"
+      - "docs/MODEL_TRAINING_RUNTIME.md"
       - ".github/workflows/ai-autopilot.yml"
 
 permissions:
