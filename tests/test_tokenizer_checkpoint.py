@@ -2,7 +2,7 @@ import unittest
 
 from src.bpe_tokenizer import BPETokenizer
 from src.tokenizer import CharTokenizer
-from src.tokenizer_factory import tokenizer_checkpoint_fields, tokenizer_from_checkpoint
+from src.tokenizer_factory import decode_generated, tokenizer_checkpoint_fields, tokenizer_from_checkpoint
 
 
 class TokenizerCheckpointTests(unittest.TestCase):
@@ -17,6 +17,10 @@ class TokenizerCheckpointTests(unittest.TestCase):
         tokenizer = CharTokenizer.from_text("abc")
         restored = tokenizer_from_checkpoint({"vocab": tokenizer.vocab, "config": {}})
         self.assertEqual(restored.decode(restored.encode("cab")), "cab")
+
+    def test_bpe_generated_output_replaces_incomplete_utf8(self):
+        tokenizer = BPETokenizer()
+        self.assertEqual(decode_generated(tokenizer, [0xE0, 0xA4]), "�")
 
     def test_rejects_vocab_mismatch(self):
         tokenizer = BPETokenizer()
