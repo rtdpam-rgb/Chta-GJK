@@ -95,7 +95,7 @@ Run the foundation checks:
 ```bash
 python -m unittest discover -s tests -p "test_ai_platform.py" -v
 python scripts/validate_dataset.py data/seed.jsonl data/curriculum.jsonl data/language_and_dialogue.jsonl
-python scripts/prepare_run.py
+python -m scripts.prepare_run
 ```
 
 This platform foundation does not replace the current model or automatically train on user conversations. Candidate model updates must be trained, evaluated and approved separately before promotion.
@@ -108,7 +108,7 @@ Run all tests and prepare a validated training run:
 
 ```bash
 python -m unittest discover -s tests -v
-python scripts/prepare_run.py
+python -m scripts.prepare_run
 ```
 
 Register and promote a candidate only after a real evaluation report has passed:
