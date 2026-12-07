@@ -100,3 +100,5 @@ html,body{background:var(--ref-bg)!important;color:#f7f7fb}
  .modal-head h2{font-size:25px}
  .mobile-bottom-nav button{position:relative}
 }
+
+@media(max-width:760px){.topbar:after{display:none!important}}
