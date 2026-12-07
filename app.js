@@ -154,16 +154,29 @@ addMessage=function(text,who){
 };
 
 /* Safe Markdown rendering for assistant preview messages. */
-function escapeMarkup(value){return value.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
+function escapeMarkup(value){return String(value).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
 function renderRichText(source){
- const blocks=[];let text=source.replace(/\r\n/g,'\n');const tick=String.fromCharCode(96);
- const fence=tick+tick+tick;
- text=text.replace(new RegExp(fence+'([\\w+-]*)\\n([\\s\\S]*?)'+fence,'g'),(_,lang,code)=>{const token='@@CODEBLOCK'+blocks.length+'@@';blocks.push('<pre class="code-card"><div class="code-head"><span>'+escapeMarkup(lang||'Code')+'</span><button type="button" class="copy-code">Copy code</button></div><code>'+escapeMarkup(code.replace(/\\n$/,''))+'</code></pre>');return token;});
- text=escapeMarkup(text);
- text=text.replace(new RegExp(tick+'([^'+tick+'\\n]+)'+tick,'g'),'<code class="inline-code">$1</code>').replace(/\\*\\*([^*\\n]+)\\*\\*/g,'<strong>$1</strong>').replace(/\\*([^*\\n]+)\\*/g,'<em>$1</em>');
+ const blocks=[];let text=String(source??'').replace(/\r\n?/g,'\n');const tick=String.fromCharCode(96),fence=tick+tick+tick;
+ text=text.replace(new RegExp(fence+'([\\w+-]*)\\n([\\s\\S]*?)'+fence,'g'),(_,lang,code)=>{const token='@@CODEBLOCK'+blocks.length+'@@';blocks.push('<pre class="code-card"><div class="code-head"><span>'+escapeMarkup(lang||'Code')+'</span><button type="button" class="copy-code">Copy code</button></div><code>'+escapeMarkup(code.replace(/\n$/,''))+'</code></pre>');return token;});
  const lines=text.split('\n'),out=[];let listType='';
- for(const line of lines){const token=line.match(/^@@CODEBLOCK(\\d+)@@$/);if(token){if(listType){out.push('</'+listType+'>');listType='';}out.push(blocks[+token[1]]);continue;}const heading=line.match(/^(#{1,3})\\s+(.+)$/),bullet=line.match(/^\\s*[-*]\\s+(.+)$/),numbered=line.match(/^\\s*\\d+[.)]\\s+(.+)$/);if(bullet||numbered){const type=bullet?'ul':'ol';if(listType!==type){if(listType)out.push('</'+listType+'>');out.push('<'+type+'>');listType=type;}out.push('<li>'+(bullet?bullet[1]:numbered[1])+'</li>');continue;}if(listType){out.push('</'+listType+'>');listType='';}if(heading)out.push('<h'+heading[1].length+'>'+heading[2]+'</h'+heading[1].length+'>');else if(line.trim())out.push('<p>'+line+'</p>');}
+ for(const raw of lines){
+  const line=raw.trimEnd(),token=line.match(/^@@CODEBLOCK(\d+)@@$/);
+  if(token){if(listType){out.push('</'+listType+'>');listType='';}out.push(blocks[Number(token[1])]);continue;}
+  const heading=line.match(/^(#{1,3})\s+(.+)$/),bullet=line.match(/^\s*[-*]\s+(.+)$/),numbered=line.match(/^\s*\d+[.)]\s+(.+)$/);
+  if(bullet||numbered){const type=bullet?'ul':'ol';if(listType!==type){if(listType)out.push('</'+listType+'>');out.push('<'+type+'>');listType=type;}out.push('<li>'+inlineMarkup(bullet?bullet[1]:numbered[1])+'</li>');continue;}
+  if(listType){out.push('</'+listType+'>');listType='';}
+  if(!line.trim())continue;
+  if(heading){const level=heading[1].length;out.push('<h'+level+'>'+inlineMarkup(heading[2])+'</h'+level+'>');}
+  else out.push('<p>'+inlineMarkup(line)+'</p>');
+ }
  if(listType)out.push('</'+listType+'>');return out.join('');
+}
+function inlineMarkup(value){
+ let safe=escapeMarkup(value);
+ safe=safe.replace(/\x60([^\x60\n]+)\x60/g,'<code class="inline-code">$1</code>');
+ safe=safe.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+ safe=safe.replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+ return safe;
 }
 const previousRichAdd=addMessage;
 addMessage=function(text,who){const before=messages.children.length;previousRichAdd(text,who);const bubble=messages.children[before]?.querySelector('.bubble');if(bubble)bubble.innerHTML=who==='assistant'?renderRichText(text):escapeMarkup(text).replace(/\n/g,'<br>');};

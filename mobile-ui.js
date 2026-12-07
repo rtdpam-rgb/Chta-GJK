@@ -1,6 +1,6 @@
 /* Chta GJK mobile navigation, keyboard and chat scrolling */
 (()=>{const $=s=>document.querySelector(s);const sidebar=$('#sidebar'),overlay=$('#overlay'),area=$('#chatArea'),input=$('#promptInput');
- const setViewport=()=>{const h=window.visualViewport?.height||window.innerHeight;document.documentElement.style.setProperty('--app-height',h+'px');const focused=document.activeElement===input&&((window.innerHeight-h)>120);document.body.classList.toggle('keyboard-open',focused)};
+ const setViewport=()=>{const vv=window.visualViewport;const h=vv?.height||window.innerHeight;document.documentElement.style.setProperty('--app-height',window.innerHeight+'px');const focused=document.activeElement===input&&((window.innerHeight-h)>120);document.body.classList.toggle('keyboard-open',focused)};
  setViewport();window.addEventListener('resize',setViewport);window.visualViewport?.addEventListener('resize',setViewport);window.visualViewport?.addEventListener('scroll',setViewport);
  input?.addEventListener('focus',()=>{setTimeout(setViewport,80);setTimeout(()=>area?.scrollTo({top:area.scrollHeight,behavior:'smooth'}),180)});
  input?.addEventListener('blur',()=>setTimeout(setViewport,100));
