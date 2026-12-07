@@ -91,18 +91,27 @@ def build_instruction_windows(examples, tokenizer, block_size):
         all_ids = tokenizer.encode(example["prompt"] + example["completion"])
         if all_ids[:len(prompt_ids)] != prompt_ids:
             raise ValueError("Tokenizer merges across prompt/completion boundary.")
-        if len(all_ids) <= len(prompt_ids):
+        completion_length = len(all_ids) - len(prompt_ids)
+        if completion_length <= 0:
             continue
-        start = max(0, len(all_ids) - (block_size + 1))
-        ids = all_ids[start:start + block_size + 1]
-        labels = [token if start + offset >= len(prompt_ids) else -100
-                  for offset, token in enumerate(ids)]
-        x, y = ids[:-1], labels[1:]
-        if not any(token != -100 for token in y):
-            continue
-        x += [0] * (block_size - len(x))
-        y += [-100] * (block_size - len(y))
-        windows.append((torch.tensor(x, dtype=torch.long), torch.tensor(y, dtype=torch.long)))
+        # Short answers use one window with as much prompt context as fits.
+        # Long answers are covered in overlapping-context chunks so early
+        # assistant tokens are not silently discarded by right truncation.
+        target_chunk = completion_length if completion_length <= block_size + 1 else max(1, block_size // 2)
+        for target_start in range(len(prompt_ids), len(all_ids), target_chunk):
+            target_end = min(len(all_ids), target_start + target_chunk)
+            target_count = target_end - target_start
+            context_budget = block_size + 1 - target_count
+            window_start = max(0, target_start - context_budget)
+            ids = all_ids[window_start:target_end]
+            labels = [token if window_start + offset >= len(prompt_ids) else -100
+                      for offset, token in enumerate(ids)]
+            x, y = ids[:-1], labels[1:]
+            if not any(token != -100 for token in y):
+                continue
+            x += [0] * (block_size - len(x))
+            y += [-100] * (block_size - len(y))
+            windows.append((torch.tensor(x, dtype=torch.long), torch.tensor(y, dtype=torch.long)))
     if not windows:
         raise ValueError("No instruction examples fit block_size with assistant target tokens.")
     return windows
