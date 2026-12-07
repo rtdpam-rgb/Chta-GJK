@@ -281,3 +281,21 @@ body.light .welcome>p{color:#737d99}
   .suggestion b,.suggestion small{margin-left:42px}
   .composer-hint{font-size:9px}
 }
+
+
+/* v2.3 — stable message column layout for the refreshed chat controls */
+.message-content{min-width:0;max-width:min(82%,720px);flex:0 1 720px}
+.message-content .bubble{max-width:100%;overflow-wrap:anywhere}
+.message-content .message-actions{display:flex;gap:4px}
+.message.user .message-content{margin-left:auto}
+.message.user .message-actions{justify-content:flex-end}
+.message .bubble p:first-child{margin-top:0}
+.message .bubble p:last-child{margin-bottom:0}
+.message .bubble pre{max-width:100%;overflow:auto;padding:12px;border-radius:10px;background:#070b16;color:#e8eaff}
+.message .bubble code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em}
+.message .bubble ul,.message .bubble ol{padding-left:22px}
+@media(max-width:760px){
+  .message-content{max-width:calc(100% - 48px)}
+  .message.user .message-content{max-width:88%}
+  .message-actions button{padding:6px 8px}
+}
