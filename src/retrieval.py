@@ -65,12 +65,12 @@ def load_qa(paths):
                 if not isinstance(text, str):
                     continue
                 user_match = re.search(
-                    r"(?:^|\\n)User:\\s*(.*?)(?=\\nAssistant:)",
+                    r"(?:^|\n)User:\s*(.*?)(?=\nAssistant:)",
                     text,
                     flags=re.DOTALL,
                 )
                 assistant_match = re.search(
-                    r"(?:^|\\n)Assistant:\\s*(.*)",
+                    r"(?:^|\n)Assistant:\s*(.*)",
                     text,
                     flags=re.DOTALL,
                 )
