@@ -124,7 +124,8 @@ def evaluate_instruction_windows(model, windows, device, batch_size=16):
         subset = windows[start:start + batch_size]
         x = torch.stack([item[0] for item in subset]).to(device)
         y = torch.stack([item[1] for item in subset]).to(device)
-        logits, _ = model(x)
+        with torch.no_grad():
+            logits, _ = model(x)
         mask = y.ne(-100)
         count = int(mask.sum().item())
         if not count:
