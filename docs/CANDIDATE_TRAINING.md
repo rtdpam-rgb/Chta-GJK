@@ -29,7 +29,7 @@ After manually reviewing the report, register and promote explicitly:
 python scripts/model_registry.py register \
   --version candidate-001 \
   --checkpoint artifacts/checkpoints/<run-id>.pt \
-  --evaluation-report runs/<run-id>/evaluation.json \
+  --evaluation runs/<run-id>/evaluation.json \
   --run-manifest runs/<run-id>/run.json
 python scripts/model_registry.py promote --version candidate-001
 ```
