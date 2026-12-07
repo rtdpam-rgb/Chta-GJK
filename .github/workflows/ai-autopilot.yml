@@ -45,7 +45,7 @@ jobs:
       - name: Validate datasets and benchmark before training
         run: |
           python -m scripts.validate_dataset data/instructions.v1.jsonl data/instructions.evaluation.v1.jsonl
-          python -c "from src.benchmark import load_benchmark; print(f'Benchmark examples: {len(load_benchmark("data/benchmark.smoke.v1.jsonl"))}')"
+          python -c 'from src.benchmark import load_benchmark; print("Benchmark examples:", len(load_benchmark("data/benchmark.smoke.v1.jsonl")))'
       - name: Run automated candidate training and evaluation
         env:
           INPUT_STEPS: ${{ github.event.inputs.steps || '100' }}
