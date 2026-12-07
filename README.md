@@ -96,3 +96,26 @@ python scripts/prepare_run.py
 ```
 
 This platform foundation does not replace the current model or automatically train on user conversations. Candidate model updates must be trained, evaluated and approved separately before promotion.
+
+
+## Model lifecycle platform
+
+The platform foundation now includes a local model registry with explicit candidate registration, promotion and rollback. See `docs/MODEL_LIFECYCLE.md`.
+
+Run all tests and prepare a validated training run:
+
+```bash
+python -m unittest discover -s tests -v
+python scripts/prepare_run.py
+```
+
+Register and promote a candidate only after a real evaluation report has passed:
+
+```bash
+python scripts/model_registry.py register --version v0.1.0 --checkpoint artifacts/checkpoints/v0.1.0/model.pt --evaluation artifacts/evaluations/v0.1.0.json --run-manifest runs/<run-id>/run.json
+python scripts/model_registry.py promote --version v0.1.0
+python scripts/model_registry.py list
+python scripts/model_registry.py rollback
+```
+
+Registry operations never train weights or overwrite checkpoints. The current model remains an educational character-level baseline; a capable general-purpose language model still requires substantial training data, compute, evaluation and safety work.
