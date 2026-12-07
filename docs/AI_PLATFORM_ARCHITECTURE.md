@@ -85,3 +85,8 @@ Every candidate model should have a unique version and an associated run manifes
 ## Model registry lifecycle
 
 The local model registry is implemented in `ai_platform/registry.py`. It records candidates with checkpoint and evaluation SHA-256 hashes, requires an explicit passing evaluation report, promotes reviewed candidates, and supports rollback to the previous version. Use `scripts/model_registry.py` for register/promote/list/rollback operations. Full instructions and limitations are in `docs/MODEL_LIFECYCLE.md`.
+
+
+## Training runtime v1
+
+Candidate training now supports gradient accumulation, warmup with cosine/constant learning-rate schedules, configurable gradient clipping, and optional CUDA fp16/bf16 autocast. CPU runs stay in fp32. The settings are validated and recorded in checkpoint metadata. See `docs/MODEL_TRAINING_RUNTIME.md`. These changes improve training execution and memory flexibility; they do not add knowledge to the model or guarantee better answer quality without larger reviewed datasets and stronger evaluation.

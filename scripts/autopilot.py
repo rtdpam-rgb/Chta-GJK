@@ -53,6 +53,10 @@ def run_autopilot(model_config_path: str, training_config_path: str,
         if isinstance(steps, bool) or steps < 1 or steps > 5000:
             raise ValueError("--steps must be between 1 and 5000")
         training_config["steps"] = steps
+        # Keep smoke runs valid when their requested step count is below the
+        # full experiment's configured warmup length.
+        configured_warmup = training_config.get("warmup_steps", 0)
+        training_config["warmup_steps"] = min(configured_warmup, max(0, steps - 1))
     benchmark_rows = load_benchmark(benchmark_path)
     dataset_summaries = [inspect_jsonl(path) for path in training_config["datasets"]]
     heldout_path = training_config.get("held_out_evaluation")

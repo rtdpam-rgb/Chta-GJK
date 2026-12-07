@@ -162,3 +162,6 @@ python -m scripts.train_tokenizer --vocab-size 1024 --out artifacts/tokenizers/b
 ```
 
 Load it with `BPETokenizer.load(...)` from `src.bpe_tokenizer`. It supports Hindi, English, numbers, symbols and unseen Unicode text through byte fallback. It is integrated into TinyGPT training, candidate checkpoints, evaluation and inference; see `docs/BPE_TOKENIZER.md` for the versioned checkpoint format.
+
+
+See `docs/MODEL_TRAINING_RUNTIME.md` for model training runtime controls.
