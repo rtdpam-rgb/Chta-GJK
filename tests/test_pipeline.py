@@ -49,8 +49,8 @@ class CandidatePipelineTests(unittest.TestCase):
             root = Path(temp)
             data, evaluation = root / "train.jsonl", root / "eval.jsonl"
             text = "hello नमस्ते world जय श्री राम " * 30
-            data.write_text(json.dumps({"text": text}, ensure_ascii=False) + "\\n", encoding="utf-8")
-            evaluation.write_text(json.dumps({"text": "hello नमस्ते"}, ensure_ascii=False) + "\\n", encoding="utf-8")
+            data.write_text(json.dumps({"text": text}, ensure_ascii=False) + "\n", encoding="utf-8")
+            evaluation.write_text(json.dumps({"text": "hello नमस्ते"}, ensure_ascii=False) + "\n", encoding="utf-8")
             model = root / "model.json"
             model.write_text(json.dumps({"tokenizer": "byte_bpe_v1", "tokenizer_vocab_size": 280,
                 "block_size": 8, "n_embd": 16, "n_head": 4, "n_layer": 1, "dropout": 0.0}), encoding="utf-8")
