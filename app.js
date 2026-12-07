@@ -1,215 +1,61 @@
-const $=s=>document.querySelector(s),input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay');
-function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2300)}
-function newChat(){messages.innerHTML='';welcome.classList.remove('hidden');input.value='';input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))}
-$('#newChat').addEventListener('click',newChat);
-$('#attachToggle').addEventListener('click',e=>{e.stopPropagation();$('#attachMenu').classList.toggle('hidden')});
-document.addEventListener('click',e=>{if(!e.target.closest('#attachMenu')&&!e.target.closest('#attachToggle'))$('#attachMenu').classList.add('hidden')});
-$('#attachMenu').querySelectorAll('[data-file]').forEach(b=>b.addEventListener('click',()=>{$('#fileInput').accept=b.dataset.file;$('#fileInput').click();$('#attachMenu').classList.add('hidden')}));
-
-$('#openSidebar').addEventListener('click',()=>{sidebar.classList.add('open');overlay.classList.remove('hidden')});
-function closeSidebar(){sidebar.classList.remove('open');if(document.querySelectorAll('.modal:not(.hidden),.search-modal:not(.hidden)').length===0)overlay.classList.add('hidden')}
-$('#closeSidebar').addEventListener('click',closeSidebar);overlay.addEventListener('click',()=>{closeSidebar();closeModals()});
-function openModal(id){closeModals();$('#'+id).classList.remove('hidden');overlay.classList.remove('hidden')}
-function closeModals(){document.querySelectorAll('.modal,.search-modal').forEach(x=>x.classList.add('hidden'));if(!sidebar.classList.contains('open'))overlay.classList.add('hidden')}
-document.querySelectorAll('.modal-close').forEach(b=>b.addEventListener('click',closeModals));
-$('#settingsOpen').addEventListener('click',()=>openModal('settingsModal'));$('#profileOpen').addEventListener('click',()=>openModal('profileModal'));$('#voiceOpen').addEventListener('click',()=>openModal('voiceModal'));$('#endVoice').addEventListener('click',closeModals);
-$('#searchOpen').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()});
-const searchInput=$('#searchInput'),searchResults=$('#searchResults');
-function renderSearchResults(){
- if(!searchInput||!searchResults)return;
- const q=searchInput.value.trim();
- if(!q){searchResults.innerHTML='<div class="search-empty">Start typing to search your conversations.</div>';return;}
- const results=window.ChtaGJKHistory?.search(q)||[];
- if(!results.length){searchResults.innerHTML='<div class="search-empty">No matching conversations found.</div>';return;}
- searchResults.innerHTML='';
- results.slice(0,30).forEach(result=>{
-  const button=document.createElement('button');button.type='button';button.className='search-result';button.dataset.chatId=result.id;
-  const title=document.createElement('strong');title.textContent=result.title;
-  const snippet=document.createElement('span');snippet.className='search-snippet';snippet.textContent=result.snippet;
-  const meta=document.createElement('small');meta.textContent=[result.tag?'#'+result.tag:'',result.pinned?'Pinned':'',result.archived?'Archived':''].filter(Boolean).join(' · ')||'Conversation';
-  button.append(title,snippet,meta);searchResults.append(button);
- });
-}
-searchInput?.addEventListener('input',renderSearchResults);
-searchResults?.addEventListener('click',event=>{
- const result=event.target.closest('.search-result[data-chat-id]');if(!result)return;
- if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
-});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
-function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'})}
-function send(){const text=input.value.trim();if(!text)return;welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';setTimeout(()=>addMessage('This is a local interface preview. Connect a secure AI backend to enable real Chta GJK responses. Your message is currently displayed in this browser only.', 'assistant'),450)}
-$('#sendBtn').addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
-document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.focus()}));
-document.querySelectorAll('.history-item').forEach(item=>item.addEventListener('click',()=>{document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected');closeSidebar();toast('Conversation preview selected')}));
-document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':'general')}));
-function applyTheme(theme){const light=theme==='Light'||(theme==='System'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);document.body.classList.toggle('light',light)}
-window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.getItem('chta-gjk-theme-v1')||'System')==='System')applyTheme('System')});
-applyTheme(localStorage.getItem('chta-gjk-theme-v1')||'System');
-const tabContent={general:['General','Choose how Chta GJK feels when you use it.'],appearance:['Appearance','Choose your preferred theme and visual style.'],personalization:['Personalization','Set your preferred language and assistant style.'],data:['Data controls','Manage chat history and data preferences.'],apps:['Connected apps','Connect supported services when integrations are available.'],about:['About Chta GJK','A thoughtfully designed AI chat experience.']};
-function selectTab(tab){const d=tabContent[tab]||tabContent.general;document.querySelectorAll('.settings-nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));const c=$('#settingsContent');c.innerHTML='<h3>'+d[0]+'</h3><p>'+d[1]+'</p>';if(tab==='appearance')c.innerHTML+='<label class="setting-row">Theme <select id="themeSelect"><option>Dark</option><option>Light</option><option>System</option></select></label><label class="setting-row">Accent colour <select><option>Violet / Cyan</option><option>Blue</option><option>Emerald</option></select></label>';else if(tab==='general'||tab==='personalization')c.innerHTML+='<label class="setting-row">Language <select><option>Auto-detect</option><option>English</option><option>हिन्दी</option></select></label><label class="setting-row">Response style <select><option>Balanced</option><option>Concise</option><option>Detailed</option></select></label>';else if(tab==='data')c.innerHTML+='<label class="setting-row">Chat history <span>Saved on this browser</span></label><p class="data-description">Your conversations stay in this browser unless you export a backup.</p><button type="button" class="danger-action" id="clearLocalChats">Clear all local chats</button><p class="data-description">This removes saved conversations from this browser. Export a backup first if you want to keep them.</p>';else if(tab==='apps')c.innerHTML+='<label class="setting-row">Google Drive <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label><label class="setting-row">GitHub <button class="tiny-btn" onclick="toast(\'Integration coming later\')">Connect</button></label>';else if(tab==='about')c.innerHTML+='<p>Version 1.6 · Interface preview</p><p>AI responses, accounts, sync and app integrations are not connected yet.</p>';const sel=$('#themeSelect');if(sel){sel.value=localStorage.getItem('chta-gjk-theme-v1')||'System';applyTheme(sel.value);sel.addEventListener('change',()=>{localStorage.setItem('chta-gjk-theme-v1',sel.value);applyTheme(sel.value)})}}
-document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
-document.addEventListener('click',event=>{if(event.target.id!=='clearLocalChats')return;if(!window.ChtaGJKHistory?.clearAll){toast('Local history controls are unavailable');return;}if(window.confirm('Clear all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory.clearAll();toast('All local chats have been cleared');}});
-
-$('#modelOpen').addEventListener('click',()=>toast('GJK Assistant · model connection pending'));$('#chatMore').addEventListener('click',()=>toast('Conversation menu preview'));selectTab('general');
-
-$('#collapseSidebar').addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
-$('#shareTop').addEventListener('click',()=>toast('Share links will be available when chat sync is connected'));
-$('#exportChat').addEventListener('click',()=>{const rows=[...messages.querySelectorAll('.message')];if(!rows.length){toast('There are no messages to export yet');return;}const lines=rows.map(row=>(row.classList.contains('user')?'You':'Chta GJK')+': '+(row.querySelector('.bubble')?.innerText||''));const blob=new Blob([lines.join('\\n\\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='chta-gjk-conversation.txt';document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);toast('Conversation exported as a text file')});
-$('#chatMore').addEventListener('click',e=>{e.stopPropagation();$('#contextMenu').classList.toggle('hidden')});
-document.addEventListener('click',e=>{if(!e.target.closest('#contextMenu')&&!e.target.closest('#chatMore'))$('#contextMenu').classList.add('hidden')});
-$('#contextMenu').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{toast(b.textContent.trim()+' · preview');$('#contextMenu').classList.add('hidden')}));
-document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');selectTab(b.dataset.panel==='apps'?'apps':b.dataset.panel==='projects'?'projects':b.dataset.panel==='gpts'?'gpts':b.dataset.panel==='saved'?'saved':'general')}));
-tabContent.projects=['Projects','Organize related chats and files into focused workspaces.'];
-tabContent.gpts=['My assistants','Discover and manage custom AI assistants.'];
-tabContent.saved=['Saved items','Your bookmarked answers and useful conversations will appear here.'];
-
-/* Conversation controls and local-only history interactions */
-let activeConversation=null, pendingDelete=null;
-const historyStore=[];
-function makeHistoryItem(title){const btn=document.createElement('button');btn.className='history-item';btn.textContent=title;btn.addEventListener('click',()=>{activeConversation=title;document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');toast('Selected: '+title);closeSidebar()});const more=document.createElement('button');more.className='item-more';more.textContent='···';more.setAttribute('aria-label','Conversation options');more.addEventListener('click',e=>{e.stopPropagation();activeConversation=title;$('#contextMenu').classList.remove('hidden')});btn.append(more);return btn}
-function addHistory(title){const list=$('#historyList');const first=list.querySelector('.history-item');if(first&&first.textContent.trim()===title)return;const item=makeHistoryItem(title);list.prepend(item);activeConversation=title;document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'));item.classList.add('selected')}
-function activeHistoryButton(){return [...document.querySelectorAll('.history-item')].find(x=>x.classList.contains('selected'))}
-function showConfirm(title,desc,action){$('#confirmTitle').textContent=title;$('#confirmText').textContent=desc;pendingDelete=action;$('#confirmModal').classList.remove('hidden')}
-$('#confirmCancel').addEventListener('click',()=>$('#confirmModal').classList.add('hidden'));
-$('#confirmOk').addEventListener('click',()=>{pendingDelete?.();pendingDelete=null;$('#confirmModal').classList.add('hidden')});
-$('#contextMenu').querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{
- const action=b.dataset.action, item=activeHistoryButton();$('#contextMenu').classList.add('hidden');
- if(action==='rename'){const old=item?.childNodes[0]?.textContent?.trim()||activeConversation||'Conversation';const next=prompt('Rename conversation',old);if(next?.trim()){item.childNodes[0].textContent=next.trim();activeConversation=next.trim();toast('Conversation renamed')}}
- if(action==='pin'&&item){const pin=$('#pinnedList');const clone=makeHistoryItem(item.childNodes[0].textContent.trim());clone.classList.add('pinned');pin.querySelector('.empty-pinned')?.remove();pin.prepend(clone);toast('Conversation pinned')}
- if(action==='archive'&&item){item.remove();toast('Conversation archived')}
- if(action==='delete'&&item){showConfirm('Delete conversation?','This will remove the conversation from this local preview.',()=>{item.remove();if(!$('#historyList').children.length)$('#historyList').innerHTML='<span class="empty-pinned">No conversations yet</span>';toast('Conversation deleted')})}
-}));
-const originalAddMessage=addMessage;
-addMessage=function(text,who){
- const before=messages.children.length;originalAddMessage(text,who);const row=messages.children[before];if(!row)return;
- const bubble=row.querySelector('.bubble');
- if(who==='user'){const actions=document.createElement('div');actions.className='message-actions user-actions';actions.innerHTML='<button data-act="edit" title="Edit message">✎ Edit</button><button data-act="copy" title="Copy message">Copy</button>';messages.insertBefore(actions,row.nextSibling);actions.querySelector('[data-act="edit"]').addEventListener('click',()=>{input.value=bubble.textContent;input.focus();bubble.parentElement.remove();actions.remove()});actions.querySelector('[data-act="copy"]').addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Message copied')})}
- else {const actions=messages.children[before+1];if(actions){const buttons=[...actions.querySelectorAll('button')];buttons[1]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Thanks for your feedback')});buttons[2]?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');toast('Feedback noted')});buttons[3]?.addEventListener('click',()=>{toast('Regeneration needs an AI connection')});buttons[4]?.addEventListener('click',()=>{navigator.clipboard?.writeText(bubble.textContent);toast('Response copied for sharing')})}}
+(() => {
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const input=$('#promptInput'),messages=$('#messages'),welcome=$('#welcome'),sidebar=$('#sidebar'),overlay=$('#overlay'),toastNode=$('#toast');
+if(!input||!messages||!welcome||!sidebar||!overlay)return;
+let toastTimer;
+window.toast=message=>{if(!toastNode)return;toastNode.textContent=String(message);toastNode.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastNode.classList.add('hidden'),2400)};
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.renderRichText=source=>{
+ const blocks=[];let safe=esc(String(source??'').replace(/\r\n/g,'\n')).replace(/\x60{3}([\w-]*)\n([\s\S]*?)\x60{3}/g,(_,lang,code)=>{const token='@@CODE'+blocks.length+'@@';blocks.push('<pre class="code-block"><code>'+code.trimEnd()+'</code></pre>');return token});
+ safe=safe.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+ const html=safe.split(/\n{2,}/).map(part=>{if(/^@@CODE\d+@@$/.test(part))return part;if(/^(?:[-*]\s+.+\n?)+$/.test(part))return '<ul>'+part.split('\n').filter(Boolean).map(x=>'<li>'+x.replace(/^[-*]\s+/,'')+'</li>').join('')+'</ul>';if(/^(?:\d+\.\s+.+\n?)+$/.test(part))return '<ol>'+part.split('\n').filter(Boolean).map(x=>'<li>'+x.replace(/^\d+\.\s+/,'')+'</li>').join('')+'</ol>';return '<p>'+part.replace(/\n/g,'<br>')+'</p>'}).join('');
+ return blocks.reduce((out,block,i)=>out.replace('@@CODE'+i+'@@',block),html);
 };
-const oldSend=send;
-send=function(){const value=input.value.trim();if(!value)return;if(!activeConversation||!activeHistoryButton())addHistory(value.length> thirty?value.slice(0,30)+'…':value);oldSend()};
-const thirty=30;
-newChat=function(){activeConversation=null;messages.innerHTML='';welcome.classList.remove('hidden');input.value='';input.focus();document.querySelectorAll('.history-item').forEach(x=>x.classList.remove('selected'))};
-
-/* Rebind controls after wrapping the preview handlers above. */
-$('#sendBtn').removeEventListener('click', oldSend);
-$('#sendBtn').addEventListener('click', send);
-$('#newChat').removeEventListener('click', newChat);
-$('#newChat').addEventListener('click', newChat);
-
-/* Rich visual panels for the workspace destinations. */
-tabContent.explore=['Explore assistants','Discover purpose-built AI helpers for different kinds of work.'];
-tabContent.library=['Library','A home for files, images and saved material you choose to keep.'];
-function renderWorkspaceTab(tab){
- const d=tabContent[tab]||tabContent.general;const c=$('#settingsContent');
- selectTab(tab);
- if(['projects','gpts','saved','explore','library'].includes(tab)){
-  const cards={
-   projects:[['▱','Create a project','Group related chats, files and instructions.'],['✦','Project workspace','A focused space for a bigger goal.']],
-   gpts:[['✧','Writing partner','Draft, rewrite and refine ideas.'],['⌘','Study companion','Break down topics and practice concepts.']],
-   saved:[['☆','Saved answers','Keep useful responses close at hand.'],['▤','Saved files','Find documents you have added to your library.']],
-   explore:[['✎','Writing','Create polished text and brainstorm ideas.'],['◈','Learning','Understand difficult topics step by step.'],['⌘','Coding','Plan and review software projects.'],['▤','Research','Organize information and compare options.']],
-   library:[['▧','Files','Uploaded documents and images will appear here.'],['☆','Saved items','Your saved content will be collected here.']]
-  };
-  c.innerHTML='<h3>'+d[0]+'</h3><p>'+d[1]+'</p><div class="panel-grid">'+cards[tab].map(x=>'<button class="panel-card"><span class="panel-icon">'+x[0]+'</span><strong>'+x[1]+'</strong><small>'+x[2]+'</small></button>').join('')+'</div><div class="empty-panel"><b>Preview workspace</b>These are visual interface previews. Live AI tools, file storage and syncing will be connected in a later development phase.</div>';
-  c.querySelectorAll('.panel-card').forEach(card=>card.addEventListener('click',()=>toast(card.querySelector('strong').textContent+' · preview')));
- }
-}
-document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>renderWorkspaceTab(b.dataset.tab)));
-document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');renderWorkspaceTab(b.dataset.panel==='apps'?'apps':b.dataset.panel)}));
-$('#historyFilter').addEventListener('click',()=>{openModal('searchModal');$('#searchInput').focus();toast('Search your conversation history')});
-
-/* Attachment tray: visual file previews, kept local in this UI prototype. */
-const tray=$('#attachmentTray');
-$('#fileInput').addEventListener('change',e=>{
- const files=[...e.target.files];if(!files.length)return;
- tray.classList.remove('hidden');
- files.forEach(file=>{
-  const chip=document.createElement('div');chip.className='attachment-chip';
-  const symbol=document.createElement('span');symbol.className='file-symbol';symbol.textContent=file.type.startsWith('image/')?'▧':'▤';
-  const name=document.createElement('span');name.className='file-name';name.textContent=file.name;name.title=file.name;
-  const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+file.name);remove.addEventListener('click',()=>{chip.remove();if(!tray.children.length)tray.classList.add('hidden')});
-  chip.append(symbol,name,remove);tray.append(chip);
- });
- toast(files.length+' attachment'+(files.length===1?'':'s')+' added to preview');
- e.target.value='';
-});
-const themeToggle=$('#themeToggle');
-if(localStorage.getItem('cgjk-theme')==='light')document.body.classList.add('light');
-themeToggle.addEventListener('click',()=>{const light=document.body.classList.toggle('light');localStorage.setItem('cgjk-theme',light?'light':'dark');const sel=$('#themeSelect');if(sel)sel.value=light?'Light':'Dark'});
-const themeSelectNow=$('#themeSelect');
-if(themeSelectNow)themeSelectNow.value=document.body.classList.contains('light')?'Light':'Dark';
-
-/* Timestamp metadata for each message in the visual prototype. */
-const addMessageWithTimestamp=addMessage;
-addMessage=function(text,who){
- const before=messages.children.length;
- addMessageWithTimestamp(text,who);
- const row=messages.children[before];
- if(!row||!row.classList.contains('message'))return;
- const stamp=document.createElement('div');
- stamp.className='message-timestamp '+(who==='user'?'timestamp-user':'timestamp-assistant');
- stamp.textContent=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date());
- row.append(stamp);
-};
-
-/* Safe Markdown rendering for assistant preview messages. */
-function escapeMarkup(value){return value.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
-function renderRichText(source){
- const blocks=[];let text=source.replace(/\r\n/g,'\n');const tick=String.fromCharCode(96);
- const fence=tick+tick+tick;
- text=text.replace(new RegExp(fence+'([\\w+-]*)\\n([\\s\\S]*?)'+fence,'g'),(_,lang,code)=>{const token='@@CODEBLOCK'+blocks.length+'@@';blocks.push('<pre class="code-card"><div class="code-head"><span>'+escapeMarkup(lang||'Code')+'</span><button type="button" class="copy-code">Copy code</button></div><code>'+escapeMarkup(code.replace(/\\n$/,''))+'</code></pre>');return token;});
- text=escapeMarkup(text);
- text=text.replace(new RegExp(tick+'([^'+tick+'\\n]+)'+tick,'g'),'<code class="inline-code">$1</code>').replace(/\\*\\*([^*\\n]+)\\*\\*/g,'<strong>$1</strong>').replace(/\\*([^*\\n]+)\\*/g,'<em>$1</em>');
- const lines=text.split('\n'),out=[];let listType='';
- for(const line of lines){const token=line.match(/^@@CODEBLOCK(\\d+)@@$/);if(token){if(listType){out.push('</'+listType+'>');listType='';}out.push(blocks[+token[1]]);continue;}const heading=line.match(/^(#{1,3})\\s+(.+)$/),bullet=line.match(/^\\s*[-*]\\s+(.+)$/),numbered=line.match(/^\\s*\\d+[.)]\\s+(.+)$/);if(bullet||numbered){const type=bullet?'ul':'ol';if(listType!==type){if(listType)out.push('</'+listType+'>');out.push('<'+type+'>');listType=type;}out.push('<li>'+(bullet?bullet[1]:numbered[1])+'</li>');continue;}if(listType){out.push('</'+listType+'>');listType='';}if(heading)out.push('<h'+heading[1].length+'>'+heading[2]+'</h'+heading[1].length+'>');else if(line.trim())out.push('<p>'+line+'</p>');}
- if(listType)out.push('</'+listType+'>');return out.join('');
-}
-const previousRichAdd=addMessage;
-addMessage=function(text,who){const before=messages.children.length;previousRichAdd(text,who);const bubble=messages.children[before]?.querySelector('.bubble');if(bubble)bubble.innerHTML=who==='assistant'?renderRichText(text):escapeMarkup(text).replace(/\n/g,'<br>');};
-messages.addEventListener('click',e=>{const button=e.target.closest('.copy-code');if(!button)return;const code=button.closest('.code-card')?.querySelector('code')?.textContent||'';navigator.clipboard?.writeText(code);button.textContent='Copied';setTimeout(()=>button.textContent='Copy code',1500);});
-const countEl=$('#composerCount');function updateComposerCount(){if(countEl)countEl.textContent=input.value.length?input.value.length+' chars':'';}input.addEventListener('input',updateComposerCount);updateComposerCount();
-/* v1.5 — message-level edit and regenerate controls (local preview only). */
-messages.addEventListener('click', event => {
- const button = event.target.closest('[data-message-action]');
- if (!button) return;
- const action = button.dataset.messageAction;
- const row = button.closest('.message');
- if (!row) return;
- const bubble = row.querySelector('.bubble');
- if (action === 'copy') {
-   const text = bubble?.textContent || '';
-   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied')).catch(()=>toast('Clipboard permission unavailable'));
-   else toast('Clipboard is unavailable in this browser');
- } else if (action === 'edit' && row.classList.contains('user')) {
-   const edited = window.prompt('Edit your message', bubble?.textContent || '');
-   if (edited === null || !edited.trim()) return;
-   bubble.textContent = edited.trim();
-   let next = row.nextElementSibling;
-   while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
-   toast('Message updated. Send it again to continue.');
-   input.value = edited.trim();
-   input.focus();
-   input.dispatchEvent(new Event('input', {bubbles:true}));
- } else if (action === 'regenerate' && row.classList.contains('assistant')) {
-   const rows = [...messages.querySelectorAll('.message')];
-   const index = rows.indexOf(row);
-   const previousUser = rows.slice(0,index).reverse().find(item=>item.classList.contains('user'));
-   if (!previousUser) { toast('No prompt found to regenerate from'); return; }
-   let next = row;
-   while (next) { const remove = next; next = next.nextElementSibling; remove.remove(); }
-   addMessage('This is a local interface preview. A connected AI backend is required to generate a new response. Your original prompt remains saved in this browser.', 'assistant');
-   toast('Preview response refreshed');
- } else if (action === 'helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Thanks for the feedback' : 'Feedback cleared');
- } else if (action === 'not-helpful') {
-   button.classList.toggle('feedback-selected');
-   toast(button.classList.contains('feedback-selected') ? 'Feedback noted' : 'Feedback cleared');
- } else if (action === 'share') {
-   const text = bubble?.textContent || '';
-   if (navigator.share) navigator.share({title:'Chta GJK response',text}).catch(()=>{});
-   else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(()=>toast('Response copied to share'));
-   else toast('Sharing is not available in this browser');
- }
-});
+function closePanels(){$$('.modal,.search-modal').forEach(x=>x.classList.add('hidden'));$('#contextMenu')?.classList.add('hidden');if(!sidebar.classList.contains('open'))overlay.classList.add('hidden')}
+function openModal(id){closePanels();const el=$('#'+id);if(!el)return;el.classList.remove('hidden');overlay.classList.remove('hidden');if(id==='searchModal')setTimeout(()=>$('#searchInput')?.focus(),25)}
+function closeSidebar(){sidebar.classList.remove('open');if(!$('.modal:not(.hidden),.search-modal:not(.hidden)'))overlay.classList.add('hidden')}
+$('#openSidebar')?.addEventListener('click',()=>{sidebar.classList.add('open');overlay.classList.remove('hidden')});
+$('#closeSidebar')?.addEventListener('click',closeSidebar);
+overlay.addEventListener('click',()=>{closeSidebar();closePanels()});
+$$('.modal-close').forEach(b=>b.addEventListener('click',closePanels));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePanels();closeSidebar()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');if($('#searchInput'))$('#searchInput').value='';renderSearch()}});
+$('#settingsOpen')?.addEventListener('click',()=>openModal('settingsModal'));
+$('#profileOpen')?.addEventListener('click',()=>openModal('profileModal'));
+$('#voiceOpen')?.addEventListener('click',()=>openModal('voiceModal'));
+$('#endVoice')?.addEventListener('click',closePanels);
+$('#searchOpen')?.addEventListener('click',()=>{openModal('searchModal');if($('#searchInput'))$('#searchInput').value='';renderSearch()});
+$('#historyFilter')?.addEventListener('click',()=>openModal('searchModal'));
+function renderSearch(){const q=($('#searchInput')?.value||'').trim(),target=$('#searchResults');if(!target)return;if(!q){target.innerHTML='<div class="search-empty">Type to search your saved conversations.</div>';return}const results=window.ChtaGJKHistory?.search(q)||[];if(!results.length){target.innerHTML='<div class="search-empty">No matching conversations found.</div>';return}target.replaceChildren();results.slice(0,30).forEach(r=>{const b=document.createElement('button');b.type='button';b.className='search-result';b.dataset.chatId=r.id;const t=document.createElement('strong');t.textContent=r.title;const s=document.createElement('span');s.className='search-snippet';s.textContent=r.snippet;const m=document.createElement('small');m.textContent=[r.tag?'#'+r.tag:'',r.pinned?'Pinned':'',r.archived?'Archived':''].filter(Boolean).join(' · ')||'Saved conversation';b.append(t,s,m);target.append(b)})}
+$('#searchInput')?.addEventListener('input',renderSearch);
+$('#searchResults')?.addEventListener('click',e=>{const item=e.target.closest('[data-chat-id]');if(item&&window.ChtaGJKHistory?.selectChat(item.dataset.chatId)){closePanels();closeSidebar()}});
+function addMessage(text,role){const row=document.createElement('article');row.className='message '+(role==='user'?'user':'assistant');if(role!=='user'){const mark=document.createElement('div');mark.className='assistant-mark';const img=document.createElement('img');img.src='assets/brand-mark.svg';img.alt='Chta GJK';mark.append(img);row.append(mark)}const content=document.createElement('div');content.className='message-content';const bubble=document.createElement('div');bubble.className='bubble';bubble.innerHTML=window.renderRichText(text);content.append(bubble);const actions=document.createElement('div');actions.className='message-actions';const list=role==='user'?[['edit','Edit'],['copy','Copy']]:[['copy','Copy'],['helpful','Helpful'],['not-helpful','Not helpful'],['regenerate','Regenerate'],['share','Share']];list.forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.dataset.messageAction=key;b.textContent=label;actions.append(b)});content.append(actions);row.append(content);messages.append(row);$('#chatArea')?.scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});return row}
+window.addMessage=addMessage;
+messages.addEventListener('click',async e=>{const b=e.target.closest('[data-message-action]');if(!b)return;const row=b.closest('.message'),text=row?.querySelector('.bubble')?.innerText||'',action=b.dataset.messageAction;if(action==='edit'){input.value=text;input.focus();input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px';row.remove()}else if(action==='copy'){try{await navigator.clipboard.writeText(text);window.toast('Copied to clipboard')}catch(_){window.toast('Clipboard is unavailable in this browser')}}else if(action==='helpful'||action==='not-helpful'){b.classList.toggle('feedback-selected');window.toast('Feedback saved on this screen')}else if(action==='regenerate')window.toast('AI is not connected yet; this is the interface preview');else if(action==='share'){if(navigator.share){try{await navigator.share({title:'Chta GJK response',text})}catch(_){}}else{try{await navigator.clipboard.writeText(text);window.toast('Response copied for sharing')}catch(_){window.toast('Sharing is unavailable')}}}});
+function resize(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'}
+input.addEventListener('input',resize);
+function send(){const text=input.value.trim();if(!text)return;welcome.classList.add('hidden');addMessage(text,'user');input.value='';resize();const btn=$('#sendBtn');if(btn)btn.disabled=true;setTimeout(()=>{addMessage('Your message is visible in this local interface. The AI service is not connected yet, so a real assistant response is not available in this build.','assistant');if(btn)btn.disabled=false;input.focus()},350)}
+$('#sendBtn')?.addEventListener('click',send);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+$$('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt||'';resize();input.focus()}));
+$('#attachToggle')?.addEventListener('click',e=>{e.stopPropagation();$('#attachMenu')?.classList.toggle('hidden')});
+document.addEventListener('click',e=>{if(!e.target.closest('#attachMenu')&&!e.target.closest('#attachToggle'))$('#attachMenu')?.classList.add('hidden')});
+$$('#attachMenu [data-file]').forEach(b=>b.addEventListener('click',()=>{const picker=$('#fileInput');if(!picker)return;picker.accept=b.dataset.file||'*/*';picker.removeAttribute('capture');picker.click();$('#attachMenu')?.classList.add('hidden')}));
+$('#cameraPick')?.addEventListener('click',()=>{const p=$('#fileInput');if(p){p.accept='image/*';p.setAttribute('capture','environment');p.click()}});
+$('#fileInput')?.addEventListener('change',e=>{const tray=$('#attachmentTray'),files=[...(e.target.files||[])];if(!tray||!files.length)return;tray.classList.remove('hidden');files.forEach(file=>{const chip=document.createElement('span');chip.className='attachment-chip';chip.textContent=file.name;chip.title=file.name+' · Local preview only';tray.append(chip)});window.toast(files.length+' file(s) selected · local preview only')});
+function applyTheme(theme){const light=theme==='Light'||(theme==='System'&&window.matchMedia?.('(prefers-color-scheme: light)').matches);document.body.classList.toggle('light',!!light);localStorage.setItem('chta-gjk-theme-v1',theme)}
+const saved=localStorage.getItem('chta-gjk-theme-v1')||'System';document.body.classList.toggle('light',saved==='Light'||(saved==='System'&&window.matchMedia?.('(prefers-color-scheme: light)').matches));
+$('#themeToggle')?.addEventListener('click',()=>{const next=document.body.classList.contains('light')?'Dark':'Light';applyTheme(next);if($('#themeSelect'))$('#themeSelect').value=next;window.toast(next+' theme enabled')});
+window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.getItem('chta-gjk-theme-v1')||'System')==='System')document.body.classList.toggle('light',window.matchMedia('(prefers-color-scheme: light)').matches)});
+const tabs={general:['General','Choose the defaults for your Chta GJK workspace.'],appearance:['Appearance','Adjust the look of the interface.'],personalization:['Personalization','Set language and response preferences.'],data:['Data controls','Manage conversations saved on this device.'],apps:['Connected apps','External app connections are not configured in this build.'],projects:['Projects','Keep related conversations organized.'],gpts:['My assistants','Your custom assistants will appear here.'],saved:['Saved items','Your saved responses and files will appear here.'],about:['About Chta GJK','An independent conversational interface project.']};
+function renderSettings(tab='general'){const content=$('#settingsContent');if(!content)return;$$('.settings-nav button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===tab));const d=tabs[tab]||tabs.general;content.replaceChildren();const h=document.createElement('h3');h.textContent=d[0];const p=document.createElement('p');p.textContent=d[1];content.append(h,p);if(tab==='appearance'){const l=document.createElement('label');l.className='setting-row';l.innerHTML='Theme <select id="themeSelect"><option>System</option><option>Dark</option><option>Light</option></select>';content.append(l);$('#themeSelect').value=localStorage.getItem('chta-gjk-theme-v1')||'System';$('#themeSelect').addEventListener('change',e=>applyTheme(e.target.value))}else if(tab==='general'||tab==='personalization'){const l=document.createElement('label');l.className='setting-row';l.innerHTML='Language <select><option>Auto-detect</option><option>English</option><option>हिन्दी</option></select>';const s=document.createElement('label');s.className='setting-row';s.innerHTML='Response style <select><option>Balanced</option><option>Concise</option><option>Detailed</option></select>';content.append(l,s)}else if(tab==='data'){const note=document.createElement('p');note.className='data-description';note.textContent='Chats and profile preferences are stored in this browser only.';const clear=document.createElement('button');clear.type='button';clear.className='danger-action';clear.textContent='Clear all local chats';clear.addEventListener('click',()=>{if(confirm('Delete all conversations saved in this browser? This cannot be undone.')){window.ChtaGJKHistory?.clearAll();window.toast('Local chat history cleared')}});content.append(note,clear)}else if(['projects','gpts','saved','apps'].includes(tab)){const note=document.createElement('div');note.className='empty-panel';note.textContent=tab==='apps'?'App connections are not enabled yet. No external account is connected.':'This workspace is ready for the next development stage.';content.append(note)}else if(tab==='about'){const v=document.createElement('p');v.textContent='Interface build · Local-first prototype';content.append(v)}}
+$$('.settings-nav button').forEach(b=>b.addEventListener('click',()=>renderSettings(b.dataset.tab)));
+$$('[data-panel]').forEach(b=>b.addEventListener('click',()=>{openModal('settingsModal');renderSettings(b.dataset.panel==='explore'?'gpts':b.dataset.panel)}));
+$('#modelOpen')?.addEventListener('click',()=>window.toast('GJK Assistant · local interface mode'));
+$('#collapseSidebar')?.addEventListener('click',()=>sidebar.classList.toggle('collapsed'));
+$('#chatMore')?.addEventListener('click',e=>{e.stopPropagation();$('#contextMenu')?.classList.toggle('hidden')});
+document.addEventListener('click',e=>{if(!e.target.closest('#contextMenu')&&!e.target.closest('#chatMore'))$('#contextMenu')?.classList.add('hidden')});
+$('#shareTop')?.addEventListener('click',async()=>{const text=[...messages.querySelectorAll('.message')].map(r=>(r.classList.contains('user')?'You: ':'Chta GJK: ')+(r.querySelector('.bubble')?.innerText||'')).join('\n\n');if(!text)return window.toast('There is no conversation to share yet');if(navigator.share){try{await navigator.share({title:'Chta GJK conversation',text})}catch(_){}}else{try{await navigator.clipboard.writeText(text);window.toast('Conversation copied for sharing')}catch(_){window.toast('Sharing is unavailable')}}});
+$('#exportChat')?.addEventListener('click',()=>{const rows=[...messages.querySelectorAll('.message')];if(!rows.length)return window.toast('There are no messages to export yet');const text=rows.map(r=>(r.classList.contains('user')?'You: ':'Chta GJK: ')+(r.querySelector('.bubble')?.innerText||'')).join('\n\n');const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='chta-gjk-conversation.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);window.toast('Conversation exported')});
+renderSettings('general');
+})();
