@@ -97,7 +97,7 @@ def build_instruction_windows(examples, tokenizer, block_size):
         # Short answers use one window with as much prompt context as fits.
         # Long answers are covered in overlapping-context chunks so early
         # assistant tokens are not silently discarded by right truncation.
-        target_chunk = completion_length if completion_length <= block_size + 1 else max(1, block_size // 2)
+        target_chunk = completion_length if completion_length <= block_size else max(1, block_size // 2)
         for target_start in range(len(prompt_ids), len(all_ids), target_chunk):
             target_end = min(len(all_ids), target_start + target_chunk)
             target_count = target_end - target_start
