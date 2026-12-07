@@ -1,14 +1,11 @@
 """Load and validate model/training configuration without ML dependencies."""
 from __future__ import annotations
-
 import json
 from pathlib import Path
 from typing import Any
 
-
 class ConfigError(ValueError):
     """Raised when a platform configuration is invalid."""
-
 
 def load_json(path: str | Path) -> dict[str, Any]:
     source = Path(path)
@@ -22,10 +19,8 @@ def load_json(path: str | Path) -> dict[str, Any]:
         raise ConfigError(f"Configuration root must be a JSON object: {source}")
     return value
 
-
 def validate_model_config(config: dict[str, Any]) -> None:
-    required_positive = ("block_size", "n_embd", "n_head", "n_layer")
-    for key in required_positive:
+    for key in ("block_size", "n_embd", "n_head", "n_layer"):
         value = config.get(key)
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise ConfigError(f"{key} must be a positive integer")
@@ -34,7 +29,12 @@ def validate_model_config(config: dict[str, Any]) -> None:
     dropout = config.get("dropout", 0.1)
     if isinstance(dropout, bool) or not isinstance(dropout, (int, float)) or not 0 <= dropout < 1:
         raise ConfigError("dropout must be a number in [0, 1)")
-
+    tokenizer = config.get("tokenizer", "unicode_character_v1")
+    if tokenizer not in {"unicode_character_v1", "byte_bpe_v1"}:
+        raise ConfigError("tokenizer must be unicode_character_v1 or byte_bpe_v1")
+    vocab_size = config.get("tokenizer_vocab_size", 1024)
+    if isinstance(vocab_size, bool) or not isinstance(vocab_size, int) or vocab_size < 256:
+        raise ConfigError("tokenizer_vocab_size must be an integer >= 256")
 
 def validate_training_config(config: dict[str, Any]) -> None:
     for key in ("steps", "batch_size", "eval_interval", "eval_iters", "seed"):
