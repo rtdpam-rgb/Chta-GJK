@@ -84,6 +84,16 @@ python -m src.chat --checkpoint checkpoints/model.pt
 
 The causal trainer reads the three text JSONL datasets by default. The optional instruction objective accepts `instruction`/`output` records or role-based `messages` and masks user/system prompt tokens so only assistant completion tokens contribute to loss. The chat loop keeps the last four exchanges as temporary context; use `/reset` to clear it and `/exit` to quit. Change the context window with `--history-turns`, and generation with `--temperature` and `--top-k`. Run `python -m unittest discover -s tests -v` to check curriculum arithmetic, JSONL loading, tokenizer behavior, model basics and lexical retrieval. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Use `/lookup QUESTION` to retrieve similar saved question-answer examples. This combines word TF-IDF and character n-gram overlap to tolerate some spelling and word-form differences; it is still not semantic understanding. The held-out evaluator reports tokenizer-dependent next-token loss and perplexity; these do not prove factual accuracy or answer quality. Loss/perplexity values from different tokenizers are not directly comparable. A small task-level smoke benchmark is now available at `data/benchmark.smoke.v1.jsonl`; run it against a checkpoint with `python -m scripts.evaluate_benchmark --checkpoint PATH --benchmark data/benchmark.smoke.v1.jsonl`. It reports greedy exact match and token F1 by category. This tiny set is diagnostic only, not a reliable capability score; inspect predictions and expand a contamination-controlled benchmark before making quality claims. Next work is to build verified, substantially larger datasets and stronger expert-reviewed evaluations. The existing browser frontend remains a separate local demo until a secure backend is implemented.
 
+## Automated AI experiment loop
+
+Chta GJK now has a one-command autopilot that validates datasets/configuration, trains an isolated instruction candidate, runs held-out token evaluation plus task-level benchmark scoring, and bundles a reproducible report:
+
+```bash
+python -m scripts.autopilot --steps 10 --output-dir artifacts/autopilot/local-smoke
+```
+
+The GitHub Actions workflow `.github/workflows/ai-autopilot.yml` also runs on relevant instruction-data/config changes in `foundation/**` and can be started manually from Actions. It uploads the candidate checkpoint, metrics and run manifest as an artifact. Autopilot never auto-promotes a model or uses user conversations. See `docs/AI_AUTOPILOT.md`.
+
 ## AI Platform Foundation
 
 A separate, modular platform layer is being added around the existing experimental model so future training runs and model updates are traceable and safer:
