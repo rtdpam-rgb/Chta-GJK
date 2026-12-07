@@ -23,7 +23,7 @@ For a larger experiment, omit `--steps` to use the training config's step count,
 
 The `Chta GJK AI autopilot` workflow can be started from GitHub Actions using **Run workflow**. It also runs on pushes to `foundation/**` when instruction datasets, benchmark data, instruction configs, the autopilot script or candidate pipeline change. It uses CPU-only PyTorch and uploads a run artifact with 14-day retention.
 
-The workflow file must exist on the selected branch; scheduled runs are not configured. The default manual run uses 100 training steps as a modest experiment, not as a quality guarantee.
+The workflow file must exist on the selected branch; scheduled runs are not configured. Documentation or workflow changes also trigger a small 100-step smoke candidate run so the automation itself is exercised. The default manual run uses 100 training steps as a modest experiment, not as a quality guarantee.
 
 ## Safety and limitations
 
