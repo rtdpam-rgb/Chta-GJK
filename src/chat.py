@@ -4,7 +4,7 @@ import argparse
 import torch
 
 from src.model import TinyGPT
-from src.tokenizer_factory import tokenizer_from_checkpoint
+from src.tokenizer_factory import decode_generated, tokenizer_from_checkpoint
 from src.retrieval import TfidfRetriever, load_qa
 
 
