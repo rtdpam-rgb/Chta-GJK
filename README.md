@@ -75,3 +75,24 @@ python -m src.chat --checkpoint checkpoints/model.pt
 ```
 
 The training script reads all three JSONL datasets by default and reports both training and validation loss. The chat loop keeps the last four exchanges as temporary context; use `/reset` to clear it and `/exit` to quit. Change the context window with `--history-turns`, and generation with `--temperature` and `--top-k`. Run `python -m unittest discover -s tests -v` to check curriculum arithmetic, JSONL loading, tokenizer behavior, model basics and lexical retrieval. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Use `/lookup QUESTION` to retrieve similar saved question-answer examples. This combines word TF-IDF and character n-gram overlap to tolerate some spelling and word-form differences; it is still not semantic understanding. The held-out evaluator reports character prediction loss and perplexity; these do not prove factual accuracy or answer quality. Next work is to build a verified, substantially larger dataset and add task-level answer-quality evaluation before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
+
+## AI Platform Foundation
+
+A separate, modular platform layer is being added around the existing experimental model so future training runs and model updates are traceable and safer:
+- `ai_platform/config.py` validates model and training configuration.
+- `ai_platform/datasets.py` validates JSONL data and records SHA-256 fingerprints and duplicate counts.
+- `ai_platform/experiments.py` creates a versioned run manifest without starting training.
+- `configs/` contains explicit baseline model and training settings.
+- `scripts/validate_dataset.py` and `scripts/prepare_run.py` provide pre-training checks.
+- `docs/AI_PLATFORM_ARCHITECTURE.md` describes the update, evaluation and rollback lifecycle.
+- `.github/workflows/ai-platform-ci.yml` runs foundation tests and configuration/data validation on GitHub Actions.
+
+Run the foundation checks:
+
+```bash
+python -m unittest discover -s tests -p "test_ai_platform.py" -v
+python scripts/validate_dataset.py data/seed.jsonl data/curriculum.jsonl data/language_and_dialogue.jsonl
+python scripts/prepare_run.py
+```
+
+This platform foundation does not replace the current model or automatically train on user conversations. Candidate model updates must be trained, evaluated and approved separately before promotion.
