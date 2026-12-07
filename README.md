@@ -58,7 +58,7 @@ A separate Python training track now lives alongside the existing frontend:
 - `data/seed.jsonl` — a small hand-written Hindi/English starter corpus.
 - `data/curriculum.jsonl` — generated foundational examples for counting (1–1000), tables (1–100), Hindi number names (0–100), alphabets and arithmetic.
 - `data/language_and_dialogue.jsonl` — starter vocabulary, grammar, general-knowledge and conversation examples.
-- `data/instructions.v1.jsonl` — small reviewed starter set for Hindi/English instruction behavior, uncertainty, clarification, privacy and safe responses.
+- `data/instructions.v1.jsonl` — small hand-written starter set for Hindi/English instruction behavior, uncertainty, clarification, privacy and safe responses.
 - `data/instructions.evaluation.v1.jsonl` — separate held-out instruction examples for the first candidate experiment.
 - `data/evaluation.jsonl` — small held-out Hindi/English evaluation set; its examples are not included in default training.
 - `data/generate_curriculum.py` — deterministic corpus generator.
@@ -151,4 +151,4 @@ A standalone UTF-8 byte-level BPE tokenizer is now available while the original 
 python -m scripts.train_tokenizer --vocab-size 1024 --out artifacts/tokenizers/bpe-v1.json
 ```
 
-Load it with `BPETokenizer.load(...)` from `src.bpe_tokenizer`. It supports Hindi, English, numbers, symbols and unseen Unicode text through byte fallback. It is not yet connected to TinyGPT training or inference; see `docs/BPE_TOKENIZER.md` before using it with model checkpoints.
+Load it with `BPETokenizer.load(...)` from `src.bpe_tokenizer`. It supports Hindi, English, numbers, symbols and unseen Unicode text through byte fallback. It is integrated into TinyGPT training, candidate checkpoints, evaluation and inference; see `docs/BPE_TOKENIZER.md` for the versioned checkpoint format.
