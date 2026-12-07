@@ -11,6 +11,7 @@ from ai_platform.config import load_json, validate_model_config, validate_traini
 from ai_platform.datasets import inspect_jsonl
 from ai_platform.experiments import create_run
 from ai_platform.registry import sha256_file
+from ai_platform.training import build_lr_scheduler, train_accumulated_step
 from src.evaluate import evaluate
 from src.instruction_data import (
     load_instruction_examples, split_instruction_examples, build_instruction_windows,
@@ -147,14 +148,28 @@ def train_candidate(model_config_path="configs/model.base.json",
     model = TinyGPT(tokenizer.vocab_size,
                     **{key: value for key, value in architecture.items() if key != "vocab_size"}).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=training_config["learning_rate"])
+    accumulation = training_config.get("gradient_accumulation_steps", 1)
+    precision = training_config.get("precision", "fp32")
+    max_grad_norm = training_config.get("max_grad_norm", 1.0)
+    scheduler = build_lr_scheduler(
+        optimizer,
+        total_steps=training_config["steps"],
+        warmup_steps=training_config.get("warmup_steps", 0),
+        schedule=training_config.get("lr_schedule", "cosine"),
+        min_lr_ratio=training_config.get("min_lr_ratio", 0.1),
+    )
     latest = None
     for step in range(1, training_config["steps"] + 1):
-        x, y = batch(train_data)
-        _, loss = model(x, y)
-        optimizer.zero_grad(set_to_none=True)
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        optimizer.step()
+        train_accumulated_step(
+            model=model,
+            optimizer=optimizer,
+            batch_fn=lambda: batch(train_data),
+            device=device,
+            gradient_accumulation_steps=accumulation,
+            precision=precision,
+            max_grad_norm=max_grad_norm,
+        )
+        scheduler.step()
         if step == 1 or step % training_config["eval_interval"] == 0 or step == training_config["steps"]:
             latest = estimate(model)
 
@@ -164,7 +179,11 @@ def train_candidate(model_config_path="configs/model.base.json",
         "training": {"steps": training_config["steps"], "data": ",".join(training_config["datasets"]),
                      "train_loss": latest["train"], "val_loss": latest["val"],
                      "seed": seed, "run_id": run_dir.name, "tokenizer": tokenizer_type,
-                     "objective": objective},
+                     "objective": objective, "gradient_accumulation_steps": accumulation,
+                     "precision_requested": precision, "precision_effective": precision if device == "cuda" else "fp32",
+                     "lr_schedule": training_config.get("lr_schedule", "cosine"),
+                     "warmup_steps": training_config.get("warmup_steps", 0),
+                     "final_learning_rate": optimizer.param_groups[0]["lr"]},
         **tokenizer_checkpoint_fields(tokenizer),
     }
     if tokenizer_type == "unicode_character_v1":
