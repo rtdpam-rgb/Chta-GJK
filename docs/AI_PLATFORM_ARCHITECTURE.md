@@ -51,7 +51,7 @@ pipeline     & quality gates    & version hashes
 ```bash
 python -m unittest discover -s tests -p "test_ai_platform.py" -v
 python scripts/validate_dataset.py data/seed.jsonl data/curriculum.jsonl data/language_and_dialogue.jsonl
-python scripts/prepare_run.py
+python -m scripts.prepare_run
 ```
 
 The run-preparation command creates a timestamped manifest under `runs/`. It records the training-config hash and each dataset's hash, record count, character count and duplicate count. It intentionally does not start training or overwrite a checkpoint.
