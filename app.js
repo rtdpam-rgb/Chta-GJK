@@ -36,7 +36,17 @@ searchResults?.addEventListener('click',event=>{
  if(window.ChtaGJKHistory?.selectChat(result.dataset.chatId)){closeModals();searchInput.value='';renderSearchResults();closeSidebar();}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openModal('searchModal');$('#searchInput').value='';renderSearchResults();$('#searchInput').focus()}});
-function addMessage(text,who){const row=document.createElement('div');row.className='message '+who;if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;row.append(bubble);const actions=document.createElement('div');actions.className='message-actions';if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}row.append(actions);messages.append(row);$('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'})}
+function addMessage(text,who){
+ const row=document.createElement('div');row.className='message '+who;
+ if(who==='assistant'){const mark=document.createElement('div');mark.className='assistant-mark';mark.innerHTML='<img src="assets/brand-mark.svg" alt="Chta GJK">';row.append(mark)}
+ const content=document.createElement('div');content.className='message-content';
+ const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;content.append(bubble);
+ const actions=document.createElement('div');actions.className='message-actions';
+ if(who==='user'){actions.innerHTML='<button type="button" data-message-action="edit" title="Edit message">Edit</button>';}
+ else{actions.innerHTML='<button type="button" data-message-action="copy" title="Copy response">Copy</button><button type="button" data-message-action="helpful" title="Helpful">♡</button><button type="button" data-message-action="not-helpful" title="Not helpful">♧</button><button type="button" data-message-action="regenerate" title="Regenerate response">↻ Regenerate</button><button type="button" data-message-action="share" title="Share response">Share</button>';}
+ content.append(actions);row.append(content);messages.append(row);
+ $('#chatArea').scrollTo({top:$('#chatArea').scrollHeight,behavior:'smooth'});
+}
 function send(){const text=input.value.trim();if(!text)return;welcome.classList.add('hidden');addMessage(text,'user');input.value='';input.style.height='auto';setTimeout(()=>addMessage('This is a local interface preview. Connect a secure AI backend to enable real Chta GJK responses. Your message is currently displayed in this browser only.', 'assistant'),450)}
 $('#sendBtn').addEventListener('click',send);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,150)+'px'});
 document.querySelectorAll('.suggestion').forEach(c=>c.addEventListener('click',()=>{input.value=c.dataset.prompt;input.focus()}));
@@ -154,16 +164,29 @@ addMessage=function(text,who){
 };
 
 /* Safe Markdown rendering for assistant preview messages. */
-function escapeMarkup(value){return value.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
+function escapeMarkup(value){return String(value).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
 function renderRichText(source){
- const blocks=[];let text=source.replace(/\r\n/g,'\n');const tick=String.fromCharCode(96);
- const fence=tick+tick+tick;
- text=text.replace(new RegExp(fence+'([\\w+-]*)\\n([\\s\\S]*?)'+fence,'g'),(_,lang,code)=>{const token='@@CODEBLOCK'+blocks.length+'@@';blocks.push('<pre class="code-card"><div class="code-head"><span>'+escapeMarkup(lang||'Code')+'</span><button type="button" class="copy-code">Copy code</button></div><code>'+escapeMarkup(code.replace(/\\n$/,''))+'</code></pre>');return token;});
- text=escapeMarkup(text);
- text=text.replace(new RegExp(tick+'([^'+tick+'\\n]+)'+tick,'g'),'<code class="inline-code">$1</code>').replace(/\\*\\*([^*\\n]+)\\*\\*/g,'<strong>$1</strong>').replace(/\\*([^*\\n]+)\\*/g,'<em>$1</em>');
+ const blocks=[];let text=String(source??'').replace(/\r\n?/g,'\n');const tick=String.fromCharCode(96),fence=tick+tick+tick;
+ text=text.replace(new RegExp(fence+'([\\w+-]*)\\n([\\s\\S]*?)'+fence,'g'),(_,lang,code)=>{const token='@@CODEBLOCK'+blocks.length+'@@';blocks.push('<pre class="code-card"><div class="code-head"><span>'+escapeMarkup(lang||'Code')+'</span><button type="button" class="copy-code">Copy code</button></div><code>'+escapeMarkup(code.replace(/\n$/,''))+'</code></pre>');return token;});
  const lines=text.split('\n'),out=[];let listType='';
- for(const line of lines){const token=line.match(/^@@CODEBLOCK(\\d+)@@$/);if(token){if(listType){out.push('</'+listType+'>');listType='';}out.push(blocks[+token[1]]);continue;}const heading=line.match(/^(#{1,3})\\s+(.+)$/),bullet=line.match(/^\\s*[-*]\\s+(.+)$/),numbered=line.match(/^\\s*\\d+[.)]\\s+(.+)$/);if(bullet||numbered){const type=bullet?'ul':'ol';if(listType!==type){if(listType)out.push('</'+listType+'>');out.push('<'+type+'>');listType=type;}out.push('<li>'+(bullet?bullet[1]:numbered[1])+'</li>');continue;}if(listType){out.push('</'+listType+'>');listType='';}if(heading)out.push('<h'+heading[1].length+'>'+heading[2]+'</h'+heading[1].length+'>');else if(line.trim())out.push('<p>'+line+'</p>');}
+ for(const raw of lines){
+  const line=raw.trimEnd(),token=line.match(/^@@CODEBLOCK(\d+)@@$/);
+  if(token){if(listType){out.push('</'+listType+'>');listType='';}out.push(blocks[Number(token[1])]);continue;}
+  const heading=line.match(/^(#{1,3})\s+(.+)$/),bullet=line.match(/^\s*[-*]\s+(.+)$/),numbered=line.match(/^\s*\d+[.)]\s+(.+)$/);
+  if(bullet||numbered){const type=bullet?'ul':'ol';if(listType!==type){if(listType)out.push('</'+listType+'>');out.push('<'+type+'>');listType=type;}out.push('<li>'+inlineMarkup(bullet?bullet[1]:numbered[1])+'</li>');continue;}
+  if(listType){out.push('</'+listType+'>');listType='';}
+  if(!line.trim())continue;
+  if(heading){const level=heading[1].length;out.push('<h'+level+'>'+inlineMarkup(heading[2])+'</h'+level+'>');}
+  else out.push('<p>'+inlineMarkup(line)+'</p>');
+ }
  if(listType)out.push('</'+listType+'>');return out.join('');
+}
+function inlineMarkup(value){
+ let safe=escapeMarkup(value);
+ safe=safe.replace(/\x60([^\x60\n]+)\x60/g,'<code class="inline-code">$1</code>');
+ safe=safe.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+ safe=safe.replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+ return safe;
 }
 const previousRichAdd=addMessage;
 addMessage=function(text,who){const before=messages.children.length;previousRichAdd(text,who);const bubble=messages.children[before]?.querySelector('.bubble');if(bubble)bubble.innerHTML=who==='assistant'?renderRichText(text):escapeMarkup(text).replace(/\n/g,'<br>');};
