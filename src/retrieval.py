@@ -6,14 +6,33 @@ spelling and inflection differences, but it is not semantic understanding.
 import json
 import math
 import re
+import unicodedata
 from collections import Counter
 
 
-TOKEN_PATTERN = re.compile(r"[\w]+", flags=re.UNICODE)
-
-
 def tokenize(text):
-    return [token.casefold() for token in TOKEN_PATTERN.findall(text)]
+    """Split text into Unicode letter/number runs, retaining combining marks.
+
+    Python's regular-expression \\w class omits many Unicode combining marks.
+    That breaks Indic words because vowel signs and virama characters are
+    commonly encoded as marks. Grouping by Unicode category keeps those marks
+    attached to their base letters for Hindi and other scripts.
+    """
+    tokens = []
+    current = []
+    for character in text:
+        category = unicodedata.category(character)
+        if category[0] in {"L", "N"} or category == "Pc":
+            current.append(character)
+        elif category[0] == "M" and current:
+            current.append(character)
+        else:
+            if current:
+                tokens.append("".join(current).casefold())
+                current = []
+    if current:
+        tokens.append("".join(current).casefold())
+    return tokens
 
 
 def character_ngrams(text, min_n=2, max_n=3):
@@ -46,12 +65,12 @@ def load_qa(paths):
                 if not isinstance(text, str):
                     continue
                 user_match = re.search(
-                    r"(?:^|\n)User:\s*(.*?)(?=\nAssistant:)",
+                    r"(?:^|\\n)User:\\s*(.*?)(?=\\nAssistant:)",
                     text,
                     flags=re.DOTALL,
                 )
                 assistant_match = re.search(
-                    r"(?:^|\n)Assistant:\s*(.*)",
+                    r"(?:^|\\n)Assistant:\\s*(.*)",
                     text,
                     flags=re.DOTALL,
                 )
