@@ -7,3 +7,12 @@ venv/
 checkpoints/
 runs/
 .pytest_cache/
+
+# Gulab AI model artifacts
+gulab_outputs/
+training/dataset/
+training/output/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
