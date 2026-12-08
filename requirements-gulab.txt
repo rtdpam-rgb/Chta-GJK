@@ -1,0 +1,11 @@
+# Install a PyTorch build suitable for your machine first:
+# https://pytorch.org/get-started/locally/
+diffusers>=0.32.0
+transformers>=4.46.0
+accelerate>=1.1.0
+safetensors>=0.4.5
+Pillow>=10.4.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.17
+pytest>=8.3.0
