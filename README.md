@@ -75,3 +75,31 @@ python -m src.chat --checkpoint checkpoints/model.pt
 ```
 
 The training script reads all three JSONL datasets by default and reports both training and validation loss. The chat loop keeps the last four exchanges as temporary context; use `/reset` to clear it and `/exit` to quit. Change the context window with `--history-turns`, and generation with `--temperature` and `--top-k`. Run `python -m unittest discover -s tests -v` to check curriculum arithmetic, JSONL loading, tokenizer behavior, model basics and lexical retrieval. This is an educational baseline, not yet a useful general-purpose assistant. The starter corpus is intentionally tiny; it cannot teach the model all of mathematics, Hindi, English or general knowledge. Use `/lookup QUESTION` to retrieve similar saved question-answer examples. This combines word TF-IDF and character n-gram overlap to tolerate some spelling and word-form differences; it is still not semantic understanding. The held-out evaluator reports character prediction loss and perplexity; these do not prove factual accuracy or answer quality. Next work is to build a verified, substantially larger dataset and add task-level answer-quality evaluation before claiming capability. The existing browser frontend remains a separate local demo until a secure backend is implemented.
+
+
+## AI image generation and editing (v1.7 backend)
+
+The image studio is now connected to a server-side image API. The browser never receives the provider API key.
+
+### Requirements
+- Node.js 20 or newer.
+- An OpenAI API key with image API access and billing enabled.
+- Keep the API key in the hosting provider's environment/secret settings. Never commit a real key.
+
+### Run locally
+```bash
+npm install
+cp .env.example .env
+# Add your key to OPENAI_API_KEY in .env
+npm run check
+npm start
+```
+Open http://localhost:3000. The image studio button beside the chat attachment button supports prompt-to-image generation and uploaded-image editing. Generated PNGs and metadata are stored locally in `storage/generated` and SQLite at `storage/chta-gjk.sqlite`; both are excluded from Git.
+
+### API routes
+- `GET /api/health` — server health and whether the provider key is configured (never returns the key).
+- `POST /api/images/generate` — JSON body: `{"prompt":"..."}`.
+- `POST /api/images/edit` — multipart form fields `prompt` and `image`.
+- `GET /api/images` — latest 50 saved image records.
+
+The server applies request rate limits, validates prompts and upload MIME/size, sets security headers, uses parameterized SQLite statements, and returns provider errors to the UI rather than hiding them. Image generation incurs provider usage charges. The static-only preview workflow is no longer sufficient for image generation: deploy/run the Node server and configure its environment variables. Persistent disks are required on hosts where local filesystem storage is ephemeral.
